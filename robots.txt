@@ -1,0 +1,10 @@
+# Anaxx Commerce — robots.txt
+# Everything public is crawlable. The admin dashboard is not.
+
+User-agent: *
+Allow: /
+Disallow: /admin/
+
+# Sitemap — replace YOURDOMAIN.COM with the real domain once it is set
+# (see sitemap.xml, which carries the same placeholder).
+Sitemap: https://YOURDOMAIN.COM/sitemap.xml

@@ -1,0 +1,750 @@
+/* ============================================================
+   ANAXX COMMERCE — Admin CMS
+   Supabase Auth + RLS-protected CRUD. No fake auth.
+   ============================================================ */
+(function () {
+  "use strict";
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function toast(msg) { var t = $("#toast"); if (!t) return; t.textContent = msg; t.classList.add("show"); setTimeout(function () { t.classList.remove("show"); }, 3000); }
+  function alertBox(id, msg, ok) { var el = $("#" + id); if (!el) return; el.className = "alert " + (ok ? "alert-ok" : "alert-error"); el.textContent = msg; el.style.display = ""; setTimeout(function () { el.style.display = "none"; }, 5000); }
+
+  var db = null, user = null, currentView = "dashboard";
+  var cache = { services: [], portfolio: [], pricing: [], faqs: [], testimonials: [], nav: [], socials: [], sections: [], enquiries: [], settings: {}, revisions: [] };
+
+  /* ---------- Auth ---------- */
+  function showLogin() { $("#login-screen").style.display = ""; $("#app-shell").style.display = "none"; }
+  function showApp() { $("#login-screen").style.display = "none"; $("#app-shell").style.display = ""; }
+
+  async function checkAdmin(userId) {
+    /* Server-side role check via RLS: admin_users row must exist */
+    var res = await db.from("admin_users").select("user_id").eq("user_id", userId).maybeSingle();
+    return !!(res.data && res.data.user_id);
+  }
+
+  async function initAuth() {
+    db = window.AnaxxDB && window.AnaxxDB.getClient();
+    if (!db) {
+      $("#login-alert").className = "alert alert-warn";
+      $("#login-alert").textContent = "Supabase is not configured yet. Edit assets/js/config.js with your Supabase URL and anon key (see README).";
+      $("#login-alert").style.display = "";
+      $("#login-btn").disabled = true;
+      return;
+    }
+    var sessionRes = await db.auth.getSession();
+    var session = sessionRes.data && sessionRes.data.session;
+    if (session && session.user) {
+      if (await checkAdmin(session.user.id)) { user = session.user; showApp(); loadAll(); }
+      else { showLogin(); $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = "This account is not an administrator. Contact the site owner."; $("#login-alert").style.display = ""; }
+    } else showLogin();
+
+    db.auth.onAuthStateChange(async function (event, sess) {
+      if (sess && sess.user) {
+        if (await checkAdmin(sess.user.id)) { user = sess.user; showApp(); loadAll(); }
+        else showLogin();
+      } else { user = null; showLogin(); }
+    });
+
+    $("#login-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var email = $("#login-email").value.trim(), password = $("#login-password").value;
+      $("#login-btn").disabled = true; $("#login-btn").textContent = "Signing in…";
+      var res = await db.auth.signInWithPassword({ email: email, password: password });
+      $("#login-btn").disabled = false; $("#login-btn").textContent = "Sign in";
+      if (res.error) { $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = res.error.message; $("#login-alert").style.display = ""; return; }
+      if (!(await checkAdmin(res.data.user.id))) {
+        await db.auth.signOut();
+        $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = "This account is not an administrator."; $("#login-alert").style.display = "";
+      }
+    });
+
+    $("#logout-btn").addEventListener("click", async function () {
+      await db.auth.signOut(); toast("Signed out.");
+    });
+
+    $("#forgot-link").addEventListener("click", async function (e) {
+      e.preventDefault();
+      var email = $("#login-email").value.trim();
+      if (!email) { $("#login-alert").className = "alert alert-warn"; $("#login-alert").textContent = "Enter your admin email above, then click “Forgot password?” again."; $("#login-alert").style.display = ""; return; }
+      var res = await db.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
+      if (res.error) { $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = res.error.message; }
+      else { $("#login-alert").className = "alert alert-ok"; $("#login-alert").textContent = "Password reset email sent. Check your inbox."; }
+      $("#login-alert").style.display = "";
+    });
+  }
+
+  /* ---------- Navigation ---------- */
+  function switchView(view) {
+    currentView = view;
+    $$(".nav-btn[data-view]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-view") === view); });
+    $$(".view").forEach(function (v) { v.style.display = v.id === "view-" + view ? "" : "none"; });
+    $("#view-title").textContent = view.charAt(0).toUpperCase() + view.slice(1).replace("-", " ");
+    $("#sidebar").classList.remove("open");
+    if (view === "dashboard") renderDashboard();
+    if (view === "enquiries") renderEnquiries();
+    if (view === "sections") renderSections();
+    if (view === "services") renderServices();
+    if (view === "portfolio") renderPortfolio();
+    if (view === "pricing") renderPricing();
+    if (view === "faqs") renderFaqs();
+    if (view === "testimonials") renderTestimonials();
+    if (view === "navigation") renderNavSocial();
+    if (view === "media") renderMedia();
+    if (view === "settings") renderSettings();
+    if (view === "revisions") renderRevisions();
+  }
+
+  /* ---------- Data loading ---------- */
+  async function loadAll() {
+    var tables = { services: "services", portfolio: "portfolio_projects", pricing: "pricing_packages", faqs: "faqs", testimonials: "testimonials", nav: "nav_items", socials: "social_links", sections: "sections", enquiries: "enquiries", revisions: "content_revisions" };
+    for (var k in tables) {
+      var res = await db.from(tables[k]).select("*").order(k === "enquiries" || k === "revisions" ? "created_at" : "sort_order", { ascending: k === "enquiries" || k === "revisions" ? false : true });
+      cache[k] = res.data || [];
+    }
+    var s = await db.from("site_settings").select("*");
+    cache.settings = {}; (s.data || []).forEach(function (r) { cache.settings[r.key] = r.value; });
+    renderDashboard();
+  }
+
+  function renderDashboard() {
+    $("#stat-services").textContent = cache.services.length;
+    $("#stat-portfolio").textContent = cache.portfolio.length;
+    $("#stat-pricing").textContent = cache.pricing.length;
+    $("#stat-enquiries").textContent = cache.enquiries.length;
+    var drafts = cache.services.filter(function (x) { return x.status === "draft"; }).length
+      + cache.portfolio.filter(function (x) { return x.status === "draft"; }).length
+      + cache.pricing.filter(function (x) { return x.status === "draft"; }).length
+      + cache.sections.filter(function (x) { return x.status === "draft"; }).length;
+    $("#content-status").innerHTML = drafts > 0
+      ? '<span class="badge badge-draft">● ' + drafts + " draft item(s) unpublished</span>"
+      : '<span class="badge badge-published">● All content published</span>';
+    var recent = cache.enquiries.slice(0, 5);
+    $("#recent-enquiries").innerHTML = recent.length ? recent.map(function (e) {
+      return "<tr><td>" + esc(e.name) + "</td><td>" + esc(e.email || e.phone || "—") + "</td><td>" + esc(new Date(e.created_at).toLocaleString()) + '</td><td><span class="badge badge-' + esc(e.status) + '">' + esc(e.status) + "</span></td></tr>";
+    }).join("") : '<tr><td colspan="4">No enquiries yet.</td></tr>';
+  }
+
+  /* ---------- Generic helpers ---------- */
+  function statusBadge(s) { return '<span class="badge ' + (s === "published" ? "badge-published" : "badge-draft") + '">' + esc(s) + "</span>"; }
+  function openModal(title, bodyHtml) { $("#modal-title").textContent = title; $("#modal-body").innerHTML = bodyHtml; $("#modal").classList.add("open"); }
+  function closeModal() { $("#modal").classList.remove("open"); }
+  function confirmDelete(msg, onYes) {
+    if (!window.confirm(msg)) return;
+    onYes();
+  }
+  async function saveRow(table, row) {
+    if (row.id) { var r = await db.from(table).update(row).eq("id", row.id); if (r.error) throw r.error; return r.data; }
+    var r2 = await db.from(table).insert([row]).select().single(); if (r2.error) throw r2.error; return r2.data;
+  }
+  async function deleteRow(table, id) { var r = await db.from(table).delete().eq("id", id); if (r.error) throw r.error; }
+  async function moveRow(list, idx, dir, table) {
+    var target = idx + dir; if (target < 0 || target >= list.length) return;
+    var a = list[idx], b = list[target];
+    await db.from(table).update({ sort_order: b.sort_order }).eq("id", a.id);
+    await db.from(table).update({ sort_order: a.sort_order }).eq("id", b.id);
+    await loadAll(); switchView(currentView);
+  }
+  async function toggleStatus(list, idx, table) {
+    var item = list[idx]; var next = item.status === "published" ? "draft" : "published";
+    await db.from(table).update({ status: next }).eq("id", item.id);
+    await snapshot(table, item.id, Object.assign({}, item, { status: next }), "Status → " + next);
+    await loadAll(); switchView(currentView); toast("Status updated to " + next + ".");
+  }
+  async function snapshot(entityType, entityId, data, note) {
+    try { await db.from("content_revisions").insert([{ entity_type: entityType, entity_id: String(entityId), snapshot: data, note: note || "" }]); } catch (e) {}
+  }
+
+  /* ---------- Image upload ---------- */
+  async function uploadImage(file, folder) {
+    if (!file) return "";
+    var allowed = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"];
+    if (allowed.indexOf(file.type) === -1) throw new Error("Only image files (JPG, PNG, WebP, GIF, SVG) are allowed.");
+    if (file.size > 5 * 1024 * 1024) throw new Error("Image must be under 5 MB.");
+    var path = (folder || "uploads") + "/" + Date.now() + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    var res = await db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").upload(path, file, { upsert: false });
+    if (res.error) throw res.error;
+    var pub = db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").getPublicUrl(path);
+    return pub.data.publicUrl;
+  }
+
+  /* ---------- Sections ---------- */
+  var SECTION_TYPES = ["hero", "text_image", "services", "portfolio", "pricing", "faq", "testimonials", "contact_cta", "rich_text", "how_it_works", "about"];
+  var LAYOUTS = ["centered", "split", "grid-2", "grid-3", "cards-3", "steps", "accordion"];
+  var STYLES = ["ivory", "sand", "charcoal", "bronze"];
+
+  function renderSections() {
+    var el = $("#sections-list");
+    if (!cache.sections.length) { el.innerHTML = '<div class="empty">No sections yet. Add your first section.</div>'; return; }
+    el.innerHTML = cache.sections.map(function (s, i) {
+      return "<tr><td><strong>" + esc(s.title || s.type) + '</strong><br><span class="hint">' + esc(s.type) + " · " + esc(s.layout) + " · " + esc(s.style_variant) + "</span></td><td>" + statusBadge(s.status) + (s.is_visible ? "" : ' <span class="badge badge-hidden">hidden</span>') + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="toggle" data-i="' + i + '">' + (s.is_visible ? "Hide" : "Show") + '</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
+    }).join("");
+    $$("button[data-act]", el).forEach(function (b) {
+      b.addEventListener("click", async function () {
+        var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), s = cache.sections[i];
+        if (act === "up") return moveRow(cache.sections, i, -1, "sections");
+        if (act === "down") return moveRow(cache.sections, i, 1, "sections");
+        if (act === "edit") return sectionForm(s);
+        if (act === "toggle") { await db.from("sections").update({ is_visible: !s.is_visible }).eq("id", s.id); await loadAll(); renderSections(); }
+        if (act === "status") return toggleStatus(cache.sections, i, "sections");
+        if (act === "del") confirmDelete("Delete section “" + (s.title || s.type) + "”? This cannot be undone.", async function () { await deleteRow("sections", s.id); await loadAll(); renderSections(); toast("Section deleted."); });
+      });
+    });
+  }
+  function sectionForm(s) {
+    s = s || { type: "rich_text", title: "", subtitle: "", layout: "centered", style_variant: "ivory", is_visible: true, status: "published", sort_order: (cache.sections.length + 1) * 10, content: {} };
+    openModal(s.id ? "Edit section" : "Add section",
+      '<form id="section-form"><div class="two-col"><div class="field"><label>Type</label><select id="sf-type">' + SECTION_TYPES.map(function (t) { return '<option value="' + t + '"' + (t === s.type ? " selected" : "") + ">" + t + "</option>"; }).join("") + '</select></div><div class="field"><label>Layout</label><select id="sf-layout">' + LAYOUTS.map(function (t) { return '<option value="' + t + '"' + (t === s.layout ? " selected" : "") + ">" + t + "</option>"; }).join("") + '</select></div></div>' +
+      '<div class="field"><label>Title</label><input id="sf-title" value="' + esc(s.title) + '"></div>' +
+      '<div class="field"><label>Subtitle</label><input id="sf-subtitle" value="' + esc(s.subtitle || "") + '"></div>' +
+      '<div class="field"><label>Body text (for text / rich-text sections)</label><textarea id="sf-body" rows="4">' + esc((s.content && s.content.body) || "") + '</textarea></div>' +
+      '<div class="field"><label>Image URL (for text+image sections; or pick from Media Library)</label><input id="sf-img" value="' + esc((s.content && s.content.image_url) || "") + '"><input type="file" id="sf-file" accept="image/*" style="margin-top:8px"></div>' +
+      '<div class="two-col"><div class="field"><label>Style</label><select id="sf-style">' + STYLES.map(function (t) { return '<option value="' + t + '"' + (t === s.style_variant ? " selected" : "") + ">" + t + "</option>"; }).join("") + '</select></div><div class="field"><label>Status</label><select id="sf-status"><option value="published"' + (s.status === "published" ? " selected" : "") + '>Published</option><option value="draft"' + (s.status === "draft" ? " selected" : "") + '>Draft</option></select></div></div>' +
+      '<div class="field"><label><input type="checkbox" id="sf-visible"' + (s.is_visible ? " checked" : "") + '> Visible on public website</label></div>' +
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="sf-cancel">Cancel</button><button class="btn btn-primary">Save section</button></div></form>');
+    $("#sf-cancel").addEventListener("click", closeModal);
+    $("#section-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      try {
+        var imgUrl = $("#sf-img").value.trim();
+        var f = $("#sf-file").files[0]; if (f) imgUrl = await uploadImage(f, "sections");
+        var content = Object.assign({}, s.content || {}, { body: $("#sf-body").value.trim(), image_url: imgUrl });
+        var row = { type: $("#sf-type").value, title: $("#sf-title").value.trim(), subtitle: $("#sf-subtitle").value.trim(), layout: $("#sf-layout").value, style_variant: $("#sf-style").value, status: $("#sf-status").value, is_visible: $("#sf-visible").checked, sort_order: s.sort_order || 0, content: content };
+        if (s.id) row.id = s.id;
+        await saveRow("sections", row); await snapshot("sections", row.id || "new", row, "Saved"); closeModal(); await loadAll(); renderSections(); toast("Section saved. Use Preview drafts to check before publishing.");
+      } catch (err) { toast("Error: " + err.message); }
+    });
+  }
+
+  /* ---------- Services ---------- */
+  function renderServices() {
+    var el = $("#services-list");
+    if (!cache.services.length) { el.innerHTML = '<div class="empty">No services yet.</div>'; return; }
+    el.innerHTML = cache.services.map(function (s, i) {
+      return "<tr><td><strong>" + esc(s.title) + '</strong><br><span class="hint">' + esc((s.description || "").slice(0, 90)) + "</span></td><td>" + statusBadge(s.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
+    }).join("");
+    $$("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
+      var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), s = cache.services[i];
+      if (act === "up") return moveRow(cache.services, i, -1, "services");
+      if (act === "down") return moveRow(cache.services, i, 1, "services");
+      if (act === "edit") return serviceForm(s);
+      if (act === "status") return toggleStatus(cache.services, i, "services");
+      if (act === "del") confirmDelete("Delete service “" + s.title + "”?", async function () { await deleteRow("services", s.id); await loadAll(); renderServices(); toast("Deleted."); });
+    }); });
+  }
+  function serviceForm(s) {
+    s = s || { title: "", description: "", icon: "store", image_url: "", status: "published", sort_order: (cache.services.length + 1) * 10 };
+    openModal(s.id ? "Edit service" : "Add service",
+      '<form id="svc-form"><div class="field"><label>Title *</label><input id="svc-title" required value="' + esc(s.title) + '"></div><div class="field"><label>Description</label><textarea id="svc-desc" rows="3">' + esc(s.description || "") + '</textarea></div><div class="two-col"><div class="field"><label>Icon key (store, grid, chat, edit, shield, globe)</label><input id="svc-icon" value="' + esc(s.icon || "store") + '"></div><div class="field"><label>Status</label><select id="svc-status"><option value="published"' + (s.status === "published" ? " selected" : "") + '>Published</option><option value="draft"' + (s.status === "draft" ? " selected" : "") + '>Draft</option></select></div></div><div class="field"><label>Image URL (or upload below)</label><input id="svc-img" value="' + esc(s.image_url || "") + '"><input type="file" id="svc-file" accept="image/*" style="margin-top:8px"></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="svc-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
+    $("#svc-cancel").addEventListener("click", closeModal);
+    $("#svc-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      try {
+        var imgUrl = $("#svc-img").value.trim();
+        var f = $("#svc-file").files[0]; if (f) imgUrl = await uploadImage(f, "services");
+        var row = { title: $("#svc-title").value.trim(), description: $("#svc-desc").value.trim(), icon: $("#svc-icon").value.trim(), image_url: imgUrl, status: $("#svc-status").value, sort_order: s.sort_order || 0 };
+        if (s.id) row.id = s.id;
+        await saveRow("services", row); await snapshot("services", row.id || "new", row, "Saved");
+        closeModal(); await loadAll(); renderServices(); toast("Service saved.");
+      } catch (err) { toast("Error: " + err.message); }
+    });
+  }
+
+  /* ---------- Portfolio ---------- */
+  function renderPortfolio() {
+    var el = $("#portfolio-list");
+    if (!cache.portfolio.length) { el.innerHTML = '<div class="empty">No projects yet.</div>'; return; }
+    el.innerHTML = cache.portfolio.map(function (p, i) {
+      return "<tr><td>" + (p.image_url ? '<img class="thumb" src="' + esc(p.image_url) + '" alt=""> ' : "") + "<strong>" + esc(p.title) + "</strong>" + (p.is_demo ? ' <span class="badge badge-draft">DEMO</span>' : "") + '<br><span class="hint">' + esc(p.category || "") + "</span></td><td>" + statusBadge(p.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
+    }).join("");
+    $$("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
+      var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), p = cache.portfolio[i];
+      if (act === "up") return moveRow(cache.portfolio, i, -1, "portfolio_projects");
+      if (act === "down") return moveRow(cache.portfolio, i, 1, "portfolio_projects");
+      if (act === "edit") return portfolioForm(p);
+      if (act === "status") return toggleStatus(cache.portfolio, i, "portfolio_projects");
+      if (act === "del") confirmDelete("Delete project “" + p.title + "”?", async function () { await deleteRow("portfolio_projects", p.id); await loadAll(); renderPortfolio(); toast("Deleted."); });
+    }); });
+  }
+  function portfolioForm(p) {
+    p = p || { title: "", category: "", description: "", image_url: "", project_url: "", is_demo: false, status: "published", sort_order: (cache.portfolio.length + 1) * 10 };
+    openModal(p.id ? "Edit project" : "Add project",
+      '<form id="pf-form"><div class="field"><label>Title *</label><input id="pf-title" required value="' + esc(p.title) + '"></div><div class="field"><label>Category</label><input id="pf-cat" value="' + esc(p.category || "") + '"></div><div class="field"><label>Description</label><textarea id="pf-desc" rows="3">' + esc(p.description || "") + '</textarea></div><div class="field"><label>Image URL (or upload)</label><input id="pf-img" value="' + esc(p.image_url || "") + '"><input type="file" id="pf-file" accept="image/*" style="margin-top:8px"></div><div class="field"><label>Project URL</label><input id="pf-url" value="' + esc(p.project_url || "") + '"></div><div class="two-col"><div class="field"><label><input type="checkbox" id="pf-demo"' + (p.is_demo ? " checked" : "") + '> Demonstration project</label></div><div class="field"><label>Status</label><select id="pf-status"><option value="published"' + (p.status === "published" ? " selected" : "") + '>Published</option><option value="draft"' + (p.status === "draft" ? " selected" : "") + '>Draft</option></select></div></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="pf-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
+    $("#pf-cancel").addEventListener("click", closeModal);
+    $("#pf-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      try {
+        var imgUrl = $("#pf-img").value.trim(); var f = $("#pf-file").files[0]; if (f) imgUrl = await uploadImage(f, "portfolio");
+        var row = { title: $("#pf-title").value.trim(), category: $("#pf-cat").value.trim(), description: $("#pf-desc").value.trim(), image_url: imgUrl, project_url: $("#pf-url").value.trim(), is_demo: $("#pf-demo").checked, status: $("#pf-status").value, sort_order: p.sort_order || 0 };
+        if (p.id) row.id = p.id;
+        await saveRow("portfolio_projects", row); await snapshot("portfolio_projects", row.id || "new", row, "Saved");
+        closeModal(); await loadAll(); renderPortfolio(); toast("Project saved.");
+      } catch (err) { toast("Error: " + err.message); }
+    });
+  }
+
+  /* ---------- Pricing ---------- */
+  function renderPricing() {
+    var el = $("#pricing-list");
+    if (!cache.pricing.length) { el.innerHTML = '<div class="empty">No packages yet.</div>'; return; }
+    el.innerHTML = cache.pricing.map(function (p, i) {
+      return "<tr><td><strong>" + esc(p.name) + '</strong> — ' + esc(p.price) + '<br><span class="hint">' + esc(p.description || "") + "</span></td><td>" + statusBadge(p.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
+    }).join("");
+    $$("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
+      var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), p = cache.pricing[i];
+      if (act === "up") return moveRow(cache.pricing, i, -1, "pricing_packages");
+      if (act === "down") return moveRow(cache.pricing, i, 1, "pricing_packages");
+      if (act === "edit") return pricingForm(p);
+      if (act === "status") return toggleStatus(cache.pricing, i, "pricing_packages");
+      if (act === "del") confirmDelete("Delete package “" + p.name + "”?", async function () { await deleteRow("pricing_packages", p.id); await loadAll(); renderPricing(); toast("Deleted."); });
+    }); });
+  }
+  function pricingForm(p) {
+    p = p || { name: "", price: "Custom quote", description: "", features: [], is_featured: false, status: "published", sort_order: (cache.pricing.length + 1) * 10 };
+    var feats = Array.isArray(p.features) ? p.features.join("\n") : "";
+    openModal(p.id ? "Edit package" : "Add package",
+      '<form id="pr-form"><div class="field"><label>Package name *</label><input id="pr-name" required value="' + esc(p.name) + '"></div><div class="field"><label>Price (e.g. Custom quote, ₦150,000)</label><input id="pr-price" value="' + esc(p.price) + '"></div><div class="field"><label>Description</label><textarea id="pr-desc" rows="2">' + esc(p.description || "") + '</textarea></div><div class="field"><label>Inclusions (one per line)</label><textarea id="pr-feats" rows="5">' + esc(feats) + '</textarea></div><div class="two-col"><div class="field"><label><input type="checkbox" id="pr-feat"' + (p.is_featured ? " checked" : "") + '> Featured package</label></div><div class="field"><label>Status</label><select id="pr-status"><option value="published"' + (p.status === "published" ? " selected" : "") + '>Published</option><option value="draft"' + (p.status === "draft" ? " selected" : "") + '>Draft</option></select></div></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="pr-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
+    $("#pr-cancel").addEventListener("click", closeModal);
+    $("#pr-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var row = { name: $("#pr-name").value.trim(), price: $("#pr-price").value.trim(), description: $("#pr-desc").value.trim(), features: $("#pr-feats").value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean), is_featured: $("#pr-feat").checked, status: $("#pr-status").value, sort_order: p.sort_order || 0 };
+      if (p.id) row.id = p.id;
+      try { await saveRow("pricing_packages", row); await snapshot("pricing_packages", row.id || "new", row, "Saved"); closeModal(); await loadAll(); renderPricing(); toast("Package saved."); }
+      catch (err) { toast("Error: " + err.message); }
+    });
+  }
+
+  /* ---------- FAQs / Testimonials ---------- */
+  function renderFaqs() {
+    var el = $("#faqs-list");
+    if (!cache.faqs.length) { el.innerHTML = '<div class="empty">No FAQs yet.</div>'; return; }
+    el.innerHTML = cache.faqs.map(function (f, i) {
+      return "<tr><td><strong>" + esc(f.question) + '</strong><br><span class="hint">' + esc((f.answer || "").slice(0, 100)) + "</span></td><td>" + statusBadge(f.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
+    }).join("");
+    $$("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
+      var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), f = cache.faqs[i];
+      if (act === "up") return moveRow(cache.faqs, i, -1, "faqs");
+      if (act === "down") return moveRow(cache.faqs, i, 1, "faqs");
+      if (act === "edit") return faqForm(f);
+      if (act === "status") return toggleStatus(cache.faqs, i, "faqs");
+      if (act === "del") confirmDelete("Delete this FAQ?", async function () { await deleteRow("faqs", f.id); await loadAll(); renderFaqs(); toast("Deleted."); });
+    }); });
+  }
+  function faqForm(f) {
+    f = f || { question: "", answer: "", status: "published", sort_order: (cache.faqs.length + 1) * 10 };
+    openModal(f.id ? "Edit FAQ" : "Add FAQ", '<form id="fq-form"><div class="field"><label>Question *</label><input id="fq-q" required value="' + esc(f.question) + '"></div><div class="field"><label>Answer</label><textarea id="fq-a" rows="4">' + esc(f.answer || "") + '</textarea></div><div class="field"><label>Status</label><select id="fq-s"><option value="published"' + (f.status === "published" ? " selected" : "") + '>Published</option><option value="draft"' + (f.status === "draft" ? " selected" : "") + '>Draft</option></select></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="fq-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
+    $("#fq-cancel").addEventListener("click", closeModal);
+    $("#fq-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var row = { question: $("#fq-q").value.trim(), answer: $("#fq-a").value.trim(), status: $("#fq-s").value, sort_order: f.sort_order || 0 };
+      if (f.id) row.id = f.id;
+      try { await saveRow("faqs", row); await snapshot("faqs", row.id || "new", row, "Saved"); closeModal(); await loadAll(); renderFaqs(); toast("FAQ saved."); } catch (err) { toast("Error: " + err.message); }
+    });
+  }
+
+  function renderTestimonials() {
+    var el = $("#testimonials-list");
+    if (!cache.testimonials.length) { el.innerHTML = '<div class="empty">No testimonials yet. Add only genuine client words.</div>'; return; }
+    el.innerHTML = cache.testimonials.map(function (t, i) {
+      return "<tr><td><strong>" + esc(t.name) + '</strong> — ' + esc(t.role || "") + '<br><span class="hint">“' + esc((t.quote || "").slice(0, 100)) + '”</span></td><td>' + statusBadge(t.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
+    }).join("");
+    $$("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
+      var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), t = cache.testimonials[i];
+      if (act === "up") return moveRow(cache.testimonials, i, -1, "testimonials");
+      if (act === "down") return moveRow(cache.testimonials, i, 1, "testimonials");
+      if (act === "edit") return testimonialForm(t);
+      if (act === "status") return toggleStatus(cache.testimonials, i, "testimonials");
+      if (act === "del") confirmDelete("Delete this testimonial?", async function () { await deleteRow("testimonials", t.id); await loadAll(); renderTestimonials(); toast("Deleted."); });
+    }); });
+  }
+  function testimonialForm(t) {
+    t = t || { name: "", role: "", quote: "", rating: 5, status: "published", sort_order: (cache.testimonials.length + 1) * 10 };
+    openModal(t.id ? "Edit testimonial" : "Add testimonial", '<form id="tm-form"><div class="two-col"><div class="field"><label>Name *</label><input id="tm-name" required value="' + esc(t.name) + '"></div><div class="field"><label>Role / business</label><input id="tm-role" value="' + esc(t.role || "") + '"></div></div><div class="field"><label>Quote</label><textarea id="tm-quote" rows="3">' + esc(t.quote || "") + '</textarea></div><div class="two-col"><div class="field"><label>Rating (1–5)</label><input id="tm-rating" type="number" min="1" max="5" value="' + (t.rating || 5) + '"></div><div class="field"><label>Status</label><select id="tm-s"><option value="published"' + (t.status === "published" ? " selected" : "") + '>Published</option><option value="draft"' + (t.status === "draft" ? " selected" : "") + '>Draft</option></select></div></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="tm-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
+    $("#tm-cancel").addEventListener("click", closeModal);
+    $("#tm-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var row = { name: $("#tm-name").value.trim(), role: $("#tm-role").value.trim(), quote: $("#tm-quote").value.trim(), rating: +$("#tm-rating").value || 5, status: $("#tm-s").value, sort_order: t.sort_order || 0 };
+      if (t.id) row.id = t.id;
+      try { await saveRow("testimonials", row); await snapshot("testimonials", row.id || "new", row, "Saved"); closeModal(); await loadAll(); renderTestimonials(); toast("Testimonial saved."); } catch (err) { toast("Error: " + err.message); }
+    });
+  }
+
+  /* ---------- Navigation & Socials ---------- */
+  function renderNavSocial() {
+    var navEl = $("#nav-list");
+    navEl.innerHTML = cache.nav.length ? cache.nav.map(function (n, i) {
+      return "<tr><td><strong>" + esc(n.label) + '</strong> → ' + esc(n.url) + "</td><td>" + statusBadge(n.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
+    }).join("") : '<tr><td colspan="3">No navigation items.</td></tr>';
+    $$("button[data-act]", navEl).forEach(function (b) { b.addEventListener("click", async function () {
+      var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), n = cache.nav[i];
+      if (act === "up") return moveRow(cache.nav, i, -1, "nav_items");
+      if (act === "down") return moveRow(cache.nav, i, 1, "nav_items");
+      if (act === "edit") return navForm(n);
+      if (act === "status") return toggleStatus(cache.nav, i, "nav_items");
+      if (act === "del") confirmDelete("Delete nav item?", async function () { await deleteRow("nav_items", n.id); await loadAll(); renderNavSocial(); toast("Deleted."); });
+    }); });
+    var socEl = $("#social-list");
+    socEl.innerHTML = cache.socials.length ? cache.socials.map(function (s, i) {
+      return "<tr><td><strong>" + esc(s.platform) + '</strong> → ' + esc(s.url) + "</td><td>" + statusBadge(s.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
+    }).join("") : '<tr><td colspan="3">No social links.</td></tr>';
+    $$("button[data-act]", socEl).forEach(function (b) { b.addEventListener("click", async function () {
+      var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), s = cache.socials[i];
+      if (act === "up") return moveRow(cache.socials, i, -1, "social_links");
+      if (act === "down") return moveRow(cache.socials, i, 1, "social_links");
+      if (act === "edit") return socialForm(s);
+      if (act === "status") return toggleStatus(cache.socials, i, "social_links");
+      if (act === "del") confirmDelete("Delete social link?", async function () { await deleteRow("social_links", s.id); await loadAll(); renderNavSocial(); toast("Deleted."); });
+    }); });
+  }
+  function navForm(n) {
+    n = n || { label: "", url: "", status: "published", sort_order: (cache.nav.length + 1) * 10 };
+    openModal(n.id ? "Edit nav item" : "Add nav item", '<form id="nv-form"><div class="field"><label>Label *</label><input id="nv-label" required value="' + esc(n.label) + '"></div><div class="field"><label>URL (e.g. #services or https://…)</label><input id="nv-url" required value="' + esc(n.url) + '"></div><div class="field"><label>Status</label><select id="nv-s"><option value="published"' + (n.status === "published" ? " selected" : "") + '>Published</option><option value="draft"' + (n.status === "draft" ? " selected" : "") + '>Draft</option></select></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="nv-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
+    $("#nv-cancel").addEventListener("click", closeModal);
+    $("#nv-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var row = { label: $("#nv-label").value.trim(), url: $("#nv-url").value.trim(), status: $("#nv-s").value, sort_order: n.sort_order || 0 };
+      if (n.id) row.id = n.id;
+      try { await saveRow("nav_items", row); await snapshot("nav_items", row.id || "new", row, "Saved"); closeModal(); await loadAll(); renderNavSocial(); toast("Saved."); } catch (err) { toast("Error: " + err.message); }
+    });
+  }
+  function socialForm(s) {
+    s = s || { platform: "", url: "", status: "published", sort_order: (cache.socials.length + 1) * 10 };
+    openModal(s.id ? "Edit social link" : "Add social link", '<form id="sc-form"><div class="field"><label>Platform *</label><input id="sc-p" required value="' + esc(s.platform) + '" placeholder="Instagram"></div><div class="field"><label>URL *</label><input id="sc-u" required value="' + esc(s.url) + '"></div><div class="field"><label>Status</label><select id="sc-s"><option value="published"' + (s.status === "published" ? " selected" : "") + '>Published</option><option value="draft"' + (s.status === "draft" ? " selected" : "") + '>Draft</option></select></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="sc-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
+    $("#sc-cancel").addEventListener("click", closeModal);
+    $("#sc-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var row = { platform: $("#sc-p").value.trim(), url: $("#sc-u").value.trim(), status: $("#sc-s").value, sort_order: s.sort_order || 0 };
+      if (s.id) row.id = s.id;
+      try { await saveRow("social_links", row); await snapshot("social_links", row.id || "new", row, "Saved"); closeModal(); await loadAll(); renderNavSocial(); toast("Saved."); } catch (err) { toast("Error: " + err.message); }
+    });
+  }
+
+  /* ---------- Enquiries ---------- */
+  function renderEnquiries() {
+    var el = $("#enquiries-list");
+    var filter = $("#enquiry-filter") ? $("#enquiry-filter").value : "all";
+    var items = cache.enquiries.filter(function (e) { return filter === "all" || e.status === filter; });
+    if (!items.length) { el.innerHTML = '<div class="empty">No enquiries in this view.</div>'; return; }
+    el.innerHTML = items.map(function (e) {
+      return "<tr><td><strong>" + esc(e.name) + '</strong><br><span class="hint">' + esc(e.email || "") + " " + esc(e.phone || "") + "</span></td><td>" + esc((e.message || "").slice(0, 80)) + '</td><td><span class="badge badge-' + esc(e.status) + '">' + esc(e.status) + '</span></td><td>' + esc(new Date(e.created_at).toLocaleString()) + '</td><td><div class="row-actions"><button class="btn btn-outline btn-sm" data-view="' + e.id + '">Open</button><button class="btn btn-danger btn-sm" data-del="' + e.id + '">Delete</button></div></td></tr>';
+    }).join("");
+    $$("button[data-view]", el).forEach(function (b) { b.addEventListener("click", function () { enquiryDetail(b.getAttribute("data-view")); }); });
+    $$("button[data-del]", el).forEach(function (b) { b.addEventListener("click", function () {
+      confirmDelete("Delete this enquiry permanently?", async function () { await deleteRow("enquiries", b.getAttribute("data-del")); await loadAll(); renderEnquiries(); toast("Enquiry deleted."); });
+    }); });
+  }
+  function enquiryDetail(id) {
+    var e = cache.enquiries.find(function (x) { return x.id === id; }); if (!e) return;
+    openModal("Enquiry from " + e.name,
+      "<p><strong>Name:</strong> " + esc(e.name) + "</p><p><strong>Email:</strong> " + esc(e.email || "—") + "</p><p><strong>Phone:</strong> " + esc(e.phone || "—") + "</p><p><strong>Business type:</strong> " + esc(e.business_type || "—") + "</p><p><strong>Received:</strong> " + esc(new Date(e.created_at).toLocaleString()) + "</p><div class='field'><label>Message</label><p style='background:var(--ivory);padding:14px;border-radius:10px'>" + esc(e.message || "") + "</p></div><div class='field'><label>Status</label><select id='en-status'><option value='new'" + (e.status === "new" ? " selected" : "") + ">New</option><option value='contacted'" + (e.status === "contacted" ? " selected" : "") + ">Contacted</option><option value='resolved'" + (e.status === "resolved" ? " selected" : "") + ">Resolved</option></select></div><div class='modal-actions'><button class='btn btn-ghost' id='en-close'>Close</button><button class='btn btn-primary' id='en-save'>Save status</button></div>");
+    $("#en-close").addEventListener("click", closeModal);
+    $("#en-save").addEventListener("click", async function () {
+      await db.from("enquiries").update({ status: $("#en-status").value }).eq("id", e.id);
+      closeModal(); await loadAll(); renderEnquiries(); toast("Status updated.");
+    });
+  }
+
+  /* ---------- Settings ---------- */
+  function renderSettings() {
+    var s = cache.settings;
+    $("#set-business").value = s.business_name || "";
+    $("#set-tagline").value = s.tagline || "";
+    $("#set-hero-title").value = s.hero_title || "";
+    $("#set-hero-sub").value = s.hero_subtitle || "";
+    $("#set-hero-p1").value = s.hero_primary_cta_label || "";
+    $("#set-hero-p1u").value = s.hero_primary_cta_url || "";
+    $("#set-hero-p2").value = s.hero_secondary_cta_label || "";
+    $("#set-hero-p2u").value = s.hero_secondary_cta_url || "";
+    var hi = $("#set-hero-img"); if (hi) hi.value = s.hero_image_url || "";
+    $("#set-about-title").value = s.about_title || "";
+    $("#set-about-body").value = s.about_body || "";
+    $("#set-mission").value = s.about_mission || "";
+    $("#set-whatsapp").value = s.whatsapp_number || "";
+    $("#set-email").value = s.email || "";
+    $("#set-address").value = s.address || "";
+    $("#set-seo-title").value = s.seo_title || "";
+    $("#set-seo-desc").value = s.seo_description || "";
+    $("#set-logo").value = s.logo_url || "";
+    $("#set-favicon").value = s.favicon_url || "";
+    $("#set-og").value = s.og_image_url || "";
+    var d = DESIGN_PRESETS.classic;
+    $("#set-brand-primary").value = s.brand_primary || d.brand_primary; $("#set-brand-primary-hex").value = s.brand_primary || d.brand_primary;
+    $("#set-brand-secondary").value = s.brand_secondary || d.brand_secondary; $("#set-brand-secondary-hex").value = s.brand_secondary || d.brand_secondary;
+    $("#set-brand-accent").value = s.brand_accent || d.brand_accent; $("#set-brand-accent-hex").value = s.brand_accent || d.brand_accent;
+    $("#set-brand-bg").value = s.brand_bg || d.brand_bg; $("#set-brand-bg-hex").value = s.brand_bg || d.brand_bg;
+    $("#set-brand-surface").value = s.brand_surface || d.brand_surface; $("#set-brand-surface-hex").value = s.brand_surface || d.brand_surface;
+    $("#set-button-style").value = s.button_style || d.button_style;
+    $("#set-heading-font").value = s.heading_font || d.heading_font;
+    $("#set-body-font").value = s.body_font || d.body_font;
+    $("#set-border-radius").value = s.border_radius || d.border_radius;
+  }
+  async function saveSettings() {
+    var map = {
+      business_name: $("#set-business").value, tagline: $("#set-tagline").value,
+      hero_title: $("#set-hero-title").value, hero_subtitle: $("#set-hero-sub").value,
+      hero_primary_cta_label: $("#set-hero-p1").value, hero_primary_cta_url: $("#set-hero-p1u").value,
+      hero_secondary_cta_label: $("#set-hero-p2").value, hero_secondary_cta_url: $("#set-hero-p2u").value,
+      hero_image_url: $("#set-hero-img") ? $("#set-hero-img").value : "",
+      about_title: $("#set-about-title").value, about_body: $("#set-about-body").value, about_mission: $("#set-mission").value,
+      whatsapp_number: $("#set-whatsapp").value, email: $("#set-email").value, address: $("#set-address").value,
+      seo_title: $("#set-seo-title").value, seo_description: $("#set-seo-desc").value,
+      logo_url: $("#set-logo").value, favicon_url: $("#set-favicon").value, og_image_url: $("#set-og").value,
+      brand_primary: $("#set-brand-primary-hex").value || $("#set-brand-primary").value,
+      brand_secondary: $("#set-brand-secondary-hex").value || $("#set-brand-secondary").value,
+      brand_accent: $("#set-brand-accent-hex").value || $("#set-brand-accent").value,
+      brand_bg: $("#set-brand-bg-hex").value || $("#set-brand-bg").value,
+      brand_surface: $("#set-brand-surface-hex").value || $("#set-brand-surface").value,
+      button_style: $("#set-button-style").value, heading_font: $("#set-heading-font").value,
+      body_font: $("#set-body-font").value, border_radius: String(Math.max(0, Math.min(32, +$("#set-border-radius").value || 20)))
+    };
+    for (var k in map) {
+      var res = await db.from("site_settings").upsert({ key: k, value: map[k] }, { onConflict: "key" });
+      if (res.error) throw res.error;
+    }
+    await snapshot("site_settings", "all", map, "Settings saved");
+    await loadAll(); toast("Settings saved and published.");
+  }
+
+  /* ---------- Revisions (with restore) ---------- */
+  var TABLE_MAP = { services: "services", portfolio_projects: "portfolio_projects", pricing_packages: "pricing_packages", faqs: "faqs", testimonials: "testimonials", nav_items: "nav_items", social_links: "social_links", sections: "sections", site_settings: "site_settings" };
+  function renderRevisions() {
+    var el = $("#revisions-list");
+    if (!cache.revisions.length) { el.innerHTML = '<div class="empty">No revisions yet. Revisions are recorded when you publish or save content.</div>'; return; }
+    el.innerHTML = cache.revisions.slice(0, 50).map(function (r) {
+      var canRestore = !!TABLE_MAP[r.entity_type] && r.entity_id && r.entity_id !== "new";
+      /* site_settings revisions use entity_id "all" and ARE restorable */
+      return "<tr><td>" + esc(r.entity_type) + " · " + esc(String(r.entity_id).slice(0, 8)) + "</td><td>" + esc(r.note || "") + "</td><td>" + esc(new Date(r.created_at).toLocaleString()) + '</td><td>' + (canRestore ? '<button class="btn btn-outline btn-sm" data-restore="' + r.id + '">Restore</button>' : '<span class="hint">—</span>') + "</td></tr>";
+    }).join("");
+    $$("button[data-restore]", el).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var rev = cache.revisions.find(function (x) { return x.id === b.getAttribute("data-restore"); });
+        if (!rev) return;
+        if (!window.confirm("Restore this revision of " + rev.entity_type + " (" + new Date(rev.created_at).toLocaleString() + ")?\n\nThe current version will be saved as a new revision first, so nothing is lost.")) return;
+        restoreRevision(rev);
+      });
+    });
+  }
+  async function restoreRevision(rev) {
+    var table = TABLE_MAP[rev.entity_type];
+    if (!table) { toast("Restore failed: unsupported revision type."); return; }
+    var snap = rev.snapshot || {};
+    try {
+      /* Site settings: snapshot is a key→value map; restore via upserts */
+      if (rev.entity_type === "site_settings") {
+        await snapshot("site_settings", "all", Object.assign({}, cache.settings), "Auto-saved before restore");
+        var keys = Object.keys(snap);
+        if (!keys.length) { toast("Restore failed: empty snapshot."); return; }
+        for (var i = 0; i < keys.length; i++) {
+          var r = await db.from("site_settings").upsert({ key: keys[i], value: String(snap[keys[i]] == null ? "" : snap[keys[i]]) }, { onConflict: "key" });
+          if (r.error) throw r.error;
+        }
+        await snapshot("site_settings", "all", snap, "Restored from revision " + rev.id.slice(0, 8));
+        await loadAll(); renderRevisions(); toast("Site settings restored successfully.");
+        return;
+      }
+      /* Content rows: verify the row still exists (no silent failure) */
+      var cur = await db.from(table).select("*").eq("id", rev.entity_id).maybeSingle();
+      if (cur.error) throw cur.error;
+      if (!cur.data) { toast("Restore failed: the original record no longer exists (it was deleted)."); return; }
+      /* Preserve current state as a new revision before overwriting */
+      await snapshot(rev.entity_type, rev.entity_id, cur.data, "Auto-saved before restore");
+      /* Strip immutable fields */
+      var clean = Object.assign({}, snap);
+      delete clean.id; delete clean.created_at; delete clean.updated_at;
+      var res = await db.from(table).update(clean).eq("id", rev.entity_id).select();
+      if (res.error) throw res.error;
+      if (!res.data || !res.data.length) { toast("Restore failed: no rows updated. The record may have been deleted."); return; }
+      await snapshot(rev.entity_type, rev.entity_id, clean, "Restored from revision " + rev.id.slice(0, 8));
+      await loadAll(); renderRevisions(); toast("Revision restored successfully.");
+    } catch (err) {
+      toast("Restore failed: " + (err.message || err));
+    }
+  }
+
+  /* ---------- Media library ---------- */
+  var mediaCache = [];
+  function mediaUrl(path) {
+    var pub = db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").getPublicUrl(path);
+    return pub.data.publicUrl;
+  }
+  function findInUse(url) {
+    var hits = [];
+    cache.services.forEach(function (s) { if (s.image_url === url) hits.push("Service: " + s.title); });
+    cache.portfolio.forEach(function (p) { if (p.image_url === url) hits.push("Project: " + p.title); });
+    cache.sections.forEach(function (s) { if (s.content && s.content.image_url === url) hits.push("Section: " + (s.title || s.type)); });
+    var st = cache.settings;
+    if (st.logo_url === url) hits.push("Logo");
+    if (st.favicon_url === url) hits.push("Favicon");
+    if (st.og_image_url === url) hits.push("OG image");
+    if (st.hero_image_url === url) hits.push("Hero image");
+    return hits;
+  }
+  async function renderMedia() {
+    var grid = $("#media-grid"), status = $("#media-status");
+    if (!db) { status.textContent = "Supabase not configured."; return; }
+    status.textContent = "Loading media…";
+    try {
+      var res = await db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").list("", { limit: 100, sortBy: { column: "created_at", order: "desc" } });
+      if (res.error) throw res.error;
+      var files = (res.data || []).filter(function (f) { return f.name && f.name !== ".emptyFolderPlaceholder"; });
+      /* Also list one level of subfolders */
+      var folders = (res.data || []).filter(function (f) { return !f.metadata; });
+      for (var i = 0; i < folders.length; i++) {
+        var sub = await db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").list(folders[i].name, { limit: 100 });
+        if (sub.data) sub.data.forEach(function (f) { if (f.metadata) files.push({ name: folders[i].name + "/" + f.name, metadata: f.metadata, created_at: f.created_at }); });
+      }
+      mediaCache = files;
+      if (!files.length) { grid.innerHTML = '<div class="empty">No images yet. Upload your first image.</div>'; status.textContent = "0 images"; return; }
+      status.textContent = files.length + " image(s) in library";
+      grid.innerHTML = files.map(function (f) {
+        var url = mediaUrl(f.name);
+        var inUse = findInUse(url);
+        return '<div class="media-item"><img src="' + esc(url) + '" alt="' + esc(f.name) + '" loading="lazy"><div class="meta"><div class="name">' + esc(f.name.split("/").pop()) + '</div><div class="hint">' + esc(f.name) + "</div>" + (inUse.length ? '<div class="in-use">⚠ In use: ' + esc(inUse.join(", ")) + "</div>" : "") + '</div><div class="actions"><button class="btn btn-outline btn-sm" data-copy="' + esc(url) + '">Copy URL</button><button class="btn btn-ghost btn-sm" data-replace="' + esc(f.name) + '">Replace</button><button class="btn btn-danger btn-sm" data-delmedia="' + esc(f.name) + '">Delete</button></div></div>';
+      }).join("");
+      $$("button[data-copy]", grid).forEach(function (b) { b.addEventListener("click", function () {
+        var url = b.getAttribute("data-copy");
+        if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast("URL copied."); });
+        else { window.prompt("Copy this URL:", url); }
+      }); });
+      $$("button[data-replace]", grid).forEach(function (b) { b.addEventListener("click", function () {
+        var path = b.getAttribute("data-replace");
+        var input = document.createElement("input"); input.type = "file"; input.accept = "image/*";
+        input.onchange = async function () {
+          var file = input.files[0]; if (!file) return;
+          try {
+            var allowed = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"];
+            if (allowed.indexOf(file.type) === -1) throw new Error("Only image files allowed.");
+            if (file.size > 5 * 1024 * 1024) throw new Error("Image must be under 5 MB.");
+            var res2 = await db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").update(path, file, { upsert: true });
+            if (res2.error) throw res2.error;
+            toast("Image replaced."); renderMedia();
+          } catch (err) { toast("Error: " + err.message); }
+        };
+        input.click();
+      }); });
+      $$("button[data-delmedia]", grid).forEach(function (b) { b.addEventListener("click", function () {
+        var path = b.getAttribute("data-delmedia");
+        var url = mediaUrl(path);
+        var inUse = findInUse(url);
+        if (inUse.length) { toast("Cannot delete — in use by: " + inUse.join(", ")); return; }
+        if (!window.confirm("Delete image “" + path + "” permanently?")) return;
+        db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").remove([path]).then(function (res) {
+          if (res.error) toast("Delete failed: " + res.error.message);
+          else { toast("Image deleted."); renderMedia(); }
+        });
+      }); });
+    } catch (err) {
+      status.textContent = "Could not load media: " + err.message;
+      grid.innerHTML = '<div class="empty">Media library unavailable. Check Storage bucket “media” exists (run schema.sql).</div>';
+    }
+  }
+
+  /* ---------- Design presets ---------- */
+  var DESIGN_PRESETS = {
+    classic: { brand_primary: "#1C1B18", brand_secondary: "#A67C44", brand_accent: "#C9A96A", brand_bg: "#FAF7F1", brand_surface: "#FFFFFF", heading_font: "serif", body_font: "sans", button_style: "pill", border_radius: "20" },
+    forest: { brand_primary: "#1E3A2F", brand_secondary: "#2F6B4F", brand_accent: "#A8C3A0", brand_bg: "#F4F1E8", brand_surface: "#FFFFFF", heading_font: "elegant", body_font: "sans", button_style: "rounded", border_radius: "14" },
+    navy: { brand_primary: "#14213D", brand_secondary: "#B08D2E", brand_accent: "#D4AF37", brand_bg: "#F7F5EF", brand_surface: "#FFFFFF", heading_font: "serif", body_font: "modern", button_style: "pill", border_radius: "18" },
+    plum: { brand_primary: "#3D2C3A", brand_secondary: "#8E5A7A", brand_accent: "#D8A7B1", brand_bg: "#FBF5F7", brand_surface: "#FFFFFF", heading_font: "elegant", body_font: "sans", button_style: "rounded", border_radius: "24" }
+  };
+  function syncColorPair(colorId, hexId) {
+    var c = $(colorId), h = $(hexId);
+    if (!c || !h) return;
+    c.addEventListener("input", function () { h.value = c.value; });
+    h.addEventListener("input", function () { if (/^#[0-9a-fA-F]{6}$/.test(h.value)) c.value = h.value; });
+  }
+
+  /* ---------- Wire up ---------- */
+  document.addEventListener("DOMContentLoaded", function () {
+    $$(".nav-btn[data-view]").forEach(function (b) { b.addEventListener("click", function () { switchView(b.getAttribute("data-view")); }); });
+    $("#mobile-toggle").addEventListener("click", function () { $("#sidebar").classList.toggle("open"); });
+    $("#modal-close").addEventListener("click", closeModal);
+    $("#modal").addEventListener("click", function (e) { if (e.target === this) closeModal(); });
+    $("#add-section-btn").addEventListener("click", function () { sectionForm(null); });
+    $("#add-service-btn").addEventListener("click", function () { serviceForm(null); });
+    $("#add-portfolio-btn").addEventListener("click", function () { portfolioForm(null); });
+    $("#add-pricing-btn").addEventListener("click", function () { pricingForm(null); });
+    $("#add-faq-btn").addEventListener("click", function () { faqForm(null); });
+    $("#add-testimonial-btn").addEventListener("click", function () { testimonialForm(null); });
+    $("#add-nav-btn").addEventListener("click", function () { navForm(null); });
+    $("#add-social-btn").addEventListener("click", function () { socialForm(null); });
+    $("#save-settings-btn").addEventListener("click", async function () { try { await saveSettings(); } catch (err) { toast("Error: " + err.message); } });
+    $("#enquiry-filter").addEventListener("change", renderEnquiries);
+    $("#logo-upload").addEventListener("change", async function () {
+      var f = this.files[0]; if (!f) return;
+      try { var url = await uploadImage(f, "brand"); $("#set-logo").value = url; toast("Logo uploaded — click Save settings to publish."); }
+      catch (err) { toast("Error: " + err.message); }
+    });
+    $("#favicon-upload").addEventListener("change", async function () {
+      var f = this.files[0]; if (!f) return;
+      try { var url = await uploadImage(f, "brand"); $("#set-favicon").value = url; toast("Favicon uploaded — click Save settings."); }
+      catch (err) { toast("Error: " + err.message); }
+    });
+    var heroUp = $("#hero-img-upload");
+    if (heroUp) heroUp.addEventListener("change", async function () {
+      var f = this.files[0]; if (!f) return;
+      try { var url = await uploadImage(f, "library"); $("#set-hero-img").value = url; toast("Hero image uploaded — click Save settings to publish."); }
+      catch (err) { toast("Error: " + err.message); }
+      this.value = "";
+    });
+    /* Media library upload */
+    var mediaUp = $("#media-upload");
+    if (mediaUp) mediaUp.addEventListener("change", async function () {
+      var f = this.files[0]; if (!f) return;
+      try {
+        var url = await uploadImage(f, "library");
+        toast("Uploaded: " + url); renderMedia();
+      } catch (err) { toast("Error: " + err.message); }
+      this.value = "";
+    });
+    /* Design presets + restore */
+    $$(".preset-btn[data-preset]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var p = DESIGN_PRESETS[b.getAttribute("data-preset")]; if (!p) return;
+        $("#set-brand-primary").value = p.brand_primary; $("#set-brand-primary-hex").value = p.brand_primary;
+        $("#set-brand-secondary").value = p.brand_secondary; $("#set-brand-secondary-hex").value = p.brand_secondary;
+        $("#set-brand-accent").value = p.brand_accent; $("#set-brand-accent-hex").value = p.brand_accent;
+        $("#set-brand-bg").value = p.brand_bg; $("#set-brand-bg-hex").value = p.brand_bg;
+        $("#set-brand-surface").value = p.brand_surface; $("#set-brand-surface-hex").value = p.brand_surface;
+        $("#set-button-style").value = p.button_style; $("#set-heading-font").value = p.heading_font;
+        $("#set-body-font").value = p.body_font; $("#set-border-radius").value = p.border_radius;
+        toast("Preset applied — click Save settings to publish.");
+      });
+    });
+    var restoreBtn = $("#restore-defaults");
+    if (restoreBtn) restoreBtn.addEventListener("click", function () {
+      var p = DESIGN_PRESETS.classic;
+      $("#set-brand-primary").value = p.brand_primary; $("#set-brand-primary-hex").value = p.brand_primary;
+      $("#set-brand-secondary").value = p.brand_secondary; $("#set-brand-secondary-hex").value = p.brand_secondary;
+      $("#set-brand-accent").value = p.brand_accent; $("#set-brand-accent-hex").value = p.brand_accent;
+      $("#set-brand-bg").value = p.brand_bg; $("#set-brand-bg-hex").value = p.brand_bg;
+      $("#set-brand-surface").value = p.brand_surface; $("#set-brand-surface-hex").value = p.brand_surface;
+      $("#set-button-style").value = p.button_style; $("#set-heading-font").value = p.heading_font;
+      $("#set-body-font").value = p.body_font; $("#set-border-radius").value = p.border_radius;
+      toast("Defaults restored — click Save settings to publish.");
+    });
+    syncColorPair("#set-brand-primary", "#set-brand-primary-hex");
+    syncColorPair("#set-brand-secondary", "#set-brand-secondary-hex");
+    syncColorPair("#set-brand-accent", "#set-brand-accent-hex");
+    syncColorPair("#set-brand-bg", "#set-brand-bg-hex");
+    syncColorPair("#set-brand-surface", "#set-brand-surface-hex");
+    /* Dark/light toggle (shared localStorage key with public site) */
+    var themeBtn = $("#theme-toggle");
+    if (themeBtn) {
+      function syncTheme() {
+        var dark = document.documentElement.getAttribute("data-theme") === "dark";
+        var icon = themeBtn.querySelector(".theme-icon");
+        if (icon) icon.textContent = dark ? "☀" : "☾";
+        themeBtn.setAttribute("aria-pressed", String(dark));
+        themeBtn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+      }
+      syncTheme();
+      themeBtn.addEventListener("click", function () {
+        var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("anaxx-theme", next); } catch (e) {}
+        syncTheme();
+      });
+    }
+    initAuth();
+  });
+})();

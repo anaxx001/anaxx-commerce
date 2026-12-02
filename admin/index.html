@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anaxx Commerce — Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231C1B18'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='%23C9A96A' font-family='Georgia'>A</text></svg>">
+<link rel="stylesheet" href="../assets/css/admin.css">
+<script src="../assets/js/theme-init.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+        crossorigin="anonymous"></script>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-wrap" id="login-screen">
+  <div class="login-card">
+    <p style="font-family:Georgia,serif;font-size:1.4rem;color:var(--charcoal);margin:0 0 4px">Anaxx Commerce</p>
+    <p class="hint" style="margin-bottom:18px">Administrator sign-in</p>
+    <div id="login-alert" class="alert" style="display:none"></div>
+    <form id="login-form">
+      <div class="field"><label for="login-email">Email</label><input id="login-email" type="email" required autocomplete="email"></div>
+      <div class="field"><label for="login-password">Password</label><input id="login-password" type="password" required autocomplete="current-password"></div>
+      <button class="btn btn-primary btn-block" id="login-btn" type="submit">Sign in</button>
+    </form>
+    <p style="margin-top:14px"><a href="#" id="forgot-link">Forgot password?</a></p>
+    <p class="hint">No public registration. The single administrator account is provisioned in Supabase (see README).</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="admin-shell" id="app-shell" style="display:none">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">Anaxx Commerce</div>
+    <button class="nav-btn active" data-view="dashboard">📊 Dashboard</button>
+    <button class="nav-btn" data-view="sections">🧩 Sections</button>
+    <button class="nav-btn" data-view="services">🛠 Services</button>
+    <button class="nav-btn" data-view="portfolio">🖼 Portfolio</button>
+    <button class="nav-btn" data-view="pricing">💰 Pricing</button>
+    <button class="nav-btn" data-view="faqs">❓ FAQs</button>
+    <button class="nav-btn" data-view="testimonials">⭐ Testimonials</button>
+    <button class="nav-btn" data-view="navigation">🧭 Navigation &amp; Social</button>
+    <button class="nav-btn" data-view="media">🖼 Media Library</button>
+    <button class="nav-btn" data-view="enquiries">✉ Enquiries</button>
+    <button class="nav-btn" data-view="settings">⚙ Site Settings</button>
+    <button class="nav-btn" data-view="revisions">🕘 Revisions</button>
+    <div class="spacer"></div>
+    <a href="../" target="_blank" rel="noopener">↗ View live site</a>
+    <button class="nav-btn" id="logout-btn">⎋ Sign out</button>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="btn btn-ghost btn-sm mobile-nav-toggle" id="mobile-toggle" aria-label="Menu">☰</button>
+        <h2 id="view-title">Dashboard</h2>
+      </div>
+      <span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle dark / light mode"><span class="theme-icon" aria-hidden="true">☾</span></button><a class="btn btn-outline btn-sm" href="../" target="_blank" rel="noopener">Live site ↗</a><a class="btn btn-primary btn-sm" href="../?preview=draft" target="_blank" rel="noopener">👁 Preview drafts</a></span>
+    </div>
+
+    <!-- DASHBOARD -->
+    <section class="view" id="view-dashboard">
+      <div class="stat-grid">
+        <div class="stat"><div class="num" id="stat-services">0</div><div class="lbl">Services</div></div>
+        <div class="stat"><div class="num" id="stat-portfolio">0</div><div class="lbl">Portfolio projects</div></div>
+        <div class="stat"><div class="num" id="stat-pricing">0</div><div class="lbl">Pricing packages</div></div>
+        <div class="stat"><div class="num" id="stat-enquiries">0</div><div class="lbl">Total enquiries</div></div>
+      </div>
+      <div class="panel"><h3>Website content status</h3><p id="content-status"></p><p class="hint">Draft items are saved in the database but hidden from public visitors until published. Use “Publish/Draft” on any row to toggle, then “👁 Preview drafts” (top right) to see drafts privately before publishing.</p><p><a class="btn btn-primary btn-sm" href="../?preview=draft" target="_blank" rel="noopener">👁 Preview drafts privately</a> <a class="btn btn-outline btn-sm" href="../" target="_blank" rel="noopener">View live (published only) ↗</a></p></div>
+      <div class="panel"><h3>Recent enquiries</h3><div class="table-wrap"><table><thead><tr><th>Name</th><th>Contact</th><th>Date</th><th>Status</th></tr></thead><tbody id="recent-enquiries"></tbody></table></div></div>
+    </section>
+
+    <!-- SECTIONS -->
+    <section class="view" id="view-sections" style="display:none">
+      <div class="toolbar"><span class="grow hint">Reorder with ↑ ↓. Hide/show controls public visibility. Publish/Draft controls go-live status.</span><button class="btn btn-primary btn-sm" id="add-section-btn">+ Add section</button></div>
+      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Section</th><th>Status</th><th>Actions</th></tr></thead><tbody id="sections-list"></tbody></table></div></div>
+    </section>
+
+    <!-- SERVICES -->
+    <section class="view" id="view-services" style="display:none">
+      <div class="toolbar"><span class="grow"></span><button class="btn btn-primary btn-sm" id="add-service-btn">+ Add service</button></div>
+      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Service</th><th>Status</th><th>Actions</th></tr></thead><tbody id="services-list"></tbody></table></div></div>
+    </section>
+
+    <!-- PORTFOLIO -->
+    <section class="view" id="view-portfolio" style="display:none">
+      <div class="toolbar"><span class="grow hint">Mark demonstrations with the DEMO flag so visitors know they are not real client work.</span><button class="btn btn-primary btn-sm" id="add-portfolio-btn">+ Add project</button></div>
+      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Project</th><th>Status</th><th>Actions</th></tr></thead><tbody id="portfolio-list"></tbody></table></div></div>
+    </section>
+
+    <!-- PRICING -->
+    <section class="view" id="view-pricing" style="display:none">
+      <div class="toolbar"><span class="grow"></span><button class="btn btn-primary btn-sm" id="add-pricing-btn">+ Add package</button></div>
+      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Package</th><th>Status</th><th>Actions</th></tr></thead><tbody id="pricing-list"></tbody></table></div></div>
+    </section>
+
+    <!-- FAQS -->
+    <section class="view" id="view-faqs" style="display:none">
+      <div class="toolbar"><span class="grow"></span><button class="btn btn-primary btn-sm" id="add-faq-btn">+ Add FAQ</button></div>
+      <div class="panel"><div class="table-wrap"><table><thead><tr><th>FAQ</th><th>Status</th><th>Actions</th></tr></thead><tbody id="faqs-list"></tbody></table></div></div>
+    </section>
+
+    <!-- TESTIMONIALS -->
+    <section class="view" id="view-testimonials" style="display:none">
+      <div class="toolbar"><span class="grow hint">Only add genuine testimonials.</span><button class="btn btn-primary btn-sm" id="add-testimonial-btn">+ Add testimonial</button></div>
+      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Testimonial</th><th>Status</th><th>Actions</th></tr></thead><tbody id="testimonials-list"></tbody></table></div></div>
+    </section>
+
+    <!-- NAVIGATION -->
+    <section class="view" id="view-navigation" style="display:none">
+      <div class="toolbar"><span class="grow"><strong>Navigation items</strong></span><button class="btn btn-primary btn-sm" id="add-nav-btn">+ Add item</button></div>
+      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Item</th><th>Status</th><th>Actions</th></tr></thead><tbody id="nav-list"></tbody></table></div></div>
+      <div class="toolbar"><span class="grow"><strong>Social links</strong></span><button class="btn btn-primary btn-sm" id="add-social-btn">+ Add link</button></div>
+      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Link</th><th>Status</th><th>Actions</th></tr></thead><tbody id="social-list"></tbody></table></div></div>
+    </section>
+
+    <!-- MEDIA LIBRARY -->
+    <section class="view" id="view-media" style="display:none">
+      <div class="toolbar">
+        <span class="grow hint">Central image library (Supabase Storage “media” bucket). Upload once, reuse everywhere. Deleting an image in use is blocked.</span>
+        <label class="btn btn-primary btn-sm" style="cursor:pointer">⬆ Upload image<input type="file" id="media-upload" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml" style="display:none"></label>
+      </div>
+      <div class="panel">
+        <div id="media-status" class="hint" style="margin-bottom:10px">Loading media…</div>
+        <div class="media-grid" id="media-grid"></div>
+      </div>
+    </section>
+
+    <!-- ENQUIRIES -->
+    <section class="view" id="view-enquiries" style="display:none">
+      <div class="toolbar">
+        <select id="enquiry-filter" class="search"><option value="all">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option><option value="resolved">Resolved</option></select>
+        <span class="grow hint">Enquiry data is private — only you can view it.</span>
+      </div>
+      <div class="panel"><div id="enquiries-list"></div></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings" style="display:none">
+      <div class="panel">
+        <h3>Business &amp; Hero</h3>
+        <div class="two-col">
+          <div class="field"><label>Business name</label><input id="set-business"></div>
+          <div class="field"><label>Tagline</label><input id="set-tagline"></div>
+        </div>
+        <div class="field"><label>Hero title</label><input id="set-hero-title"></div>
+        <div class="field"><label>Hero subtitle</label><textarea id="set-hero-sub" rows="3"></textarea></div>
+        <div class="two-col">
+          <div class="field"><label>Primary CTA label</label><input id="set-hero-p1"></div>
+          <div class="field"><label>Primary CTA URL</label><input id="set-hero-p1u"></div>
+          <div class="field"><label>Secondary CTA label</label><input id="set-hero-p2"></div>
+          <div class="field"><label>Secondary CTA URL</label><input id="set-hero-p2u"></div>
+        </div>
+        <div class="field"><label>Hero image URL (optional — replaces the illustrative storefront mock)</label><input id="set-hero-img" placeholder="https://..."></div>
+        <div class="field"><label>Or upload hero image</label><input type="file" id="hero-img-upload" accept="image/*"></div>
+      </div>
+      <div class="panel">
+        <h3>About</h3>
+        <div class="field"><label>About title</label><input id="set-about-title"></div>
+        <div class="field"><label>About body</label><textarea id="set-about-body" rows="6"></textarea></div>
+        <div class="field"><label>Mission</label><textarea id="set-mission" rows="3"></textarea></div>
+      </div>
+      <div class="panel">
+        <h3>Contact</h3>
+        <div class="two-col">
+          <div class="field"><label>WhatsApp number (international, e.g. 2348012345678)</label><input id="set-whatsapp" placeholder="234…"></div>
+          <div class="field"><label>Email</label><input id="set-email" type="email"></div>
+        </div>
+        <div class="field"><label>Address</label><input id="set-address"></div>
+      </div>
+      <div class="panel">
+        <h3>Design &amp; Branding</h3>
+        <p class="hint">Changes apply instantly across the public website. Pick a preset or customise colours, fonts, buttons and corners.</p>
+        <div class="preset-row" style="margin-bottom:14px">
+          <button type="button" class="preset-btn" data-preset="classic">Classic Ivory &amp; Bronze</button>
+          <button type="button" class="preset-btn" data-preset="forest">Forest &amp; Cream</button>
+          <button type="button" class="preset-btn" data-preset="navy">Navy &amp; Gold</button>
+          <button type="button" class="preset-btn" data-preset="plum">Plum &amp; Blush</button>
+          <button type="button" class="preset-btn" id="restore-defaults">↺ Restore defaults</button>
+        </div>
+        <div class="two-col">
+          <div class="field"><label>Primary colour (headings, buttons)</label><div class="color-input"><input type="color" id="set-brand-primary"><input id="set-brand-primary-hex" placeholder="#1C1B18"></div></div>
+          <div class="field"><label>Secondary / accent colour</label><div class="color-input"><input type="color" id="set-brand-secondary"><input id="set-brand-secondary-hex" placeholder="#A67C44"></div></div>
+          <div class="field"><label>Highlight colour</label><div class="color-input"><input type="color" id="set-brand-accent"><input id="set-brand-accent-hex" placeholder="#C9A96A"></div></div>
+          <div class="field"><label>Page background</label><div class="color-input"><input type="color" id="set-brand-bg"><input id="set-brand-bg-hex" placeholder="#FAF7F1"></div></div>
+          <div class="field"><label>Card surface</label><div class="color-input"><input type="color" id="set-brand-surface"><input id="set-brand-surface-hex" placeholder="#FFFFFF"></div></div>
+          <div class="field"><label>Button style</label><select id="set-button-style"><option value="pill">Pill (rounded)</option><option value="rounded">Rounded</option><option value="square">Square</option></select></div>
+          <div class="field"><label>Heading font</label><select id="set-heading-font"><option value="serif">Serif (elegant)</option><option value="elegant">Georgia serif</option><option value="sans">Sans (modern)</option><option value="modern">Modern sans</option></select></div>
+          <div class="field"><label>Body font</label><select id="set-body-font"><option value="sans">Sans (clean)</option><option value="serif">Serif</option><option value="modern">Modern sans</option></select></div>
+          <div class="field"><label>Corner radius (px, 0–32)</label><input id="set-border-radius" type="number" min="0" max="32" value="20"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>SEO &amp; Branding</h3>
+        <div class="field"><label>SEO title</label><input id="set-seo-title"></div>
+        <div class="field"><label>SEO description</label><textarea id="set-seo-desc" rows="2"></textarea></div>
+        <div class="field"><label>Logo URL</label><input id="set-logo"><input type="file" id="logo-upload" accept="image/*" style="margin-top:8px"><p class="hint">Upload replaces the URL above (max 5 MB).</p></div>
+        <div class="field"><label>Favicon URL</label><input id="set-favicon"><input type="file" id="favicon-upload" accept="image/*" style="margin-top:8px"></div>
+        <div class="field"><label>Social share image (OG) URL</label><input id="set-og"></div>
+      </div>
+      <button class="btn btn-primary" id="save-settings-btn">Save &amp; publish settings</button>
+      <p class="hint" style="margin-top:10px">Settings save immediately to the live site (no draft for settings — use Publish/Draft on content rows for staged changes).</p>
+    </section>
+
+    <!-- REVISIONS -->
+    <section class="view" id="view-revisions" style="display:none">
+      <div class="panel"><h3>Revision history</h3><p class="hint">Snapshots recorded on save/publish. Restore any previous version directly — restoring creates a new revision so history is preserved.</p><div class="table-wrap"><table><thead><tr><th>Entity</th><th>Note</th><th>When</th><th>Action</th></tr></thead><tbody id="revisions-list"></tbody></table></div></div>
+    </section>
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-backdrop" id="modal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3 id="modal-title"></h3><button class="btn btn-ghost btn-sm" id="modal-close">✕</button></div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/supabase-client.js"></script>
+<script src="../assets/js/admin.js"></script>
+</body>
+</html>
