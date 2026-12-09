@@ -7,7 +7,23 @@
    ============================================================ */
 (function () {
   "use strict";
-  var ICONS = { store: "🏪", grid: "▦", chat: "💬", edit: "✎", shield: "🛡", globe: "🌐", sparkle: "✦", box: "📦", truck: "🚚", heart: "♥" };
+  /* line icons, drawn inline so they inherit the copper colour and stay
+     sharp on phones. No emoji: mixed emoji + glyphs looked unfinished. */
+  var SVG = function (d, extra) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || "") + ">" + d + "</svg>";
+  };
+  var ICONS = {
+    store: SVG('<path d="M3 9.5 4.6 4h14.8L21 9.5"/><path d="M4 9.5V20h16V9.5"/><path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M9.5 20v-5.5h5V20"/>'),
+    grid: SVG('<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>'),
+    chat: SVG('<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.7 9.7 0 0 1-3.6-.7L3 21l1.8-4.7A8.3 8.3 0 0 1 3.6 11.5 8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>'),
+    edit: SVG('<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M14.5 6.5 17.5 9.5"/>'),
+    shield: SVG('<path d="M12 3 5 6v6c0 4.4 3 8 7 9 4-1 7-4.6 7-9V6l-7-3Z"/><path d="m9.2 12.2 2 2 3.6-4"/>'),
+    globe: SVG('<circle cx="12" cy="12" r="9"/><path d="M3.2 9.5h17.6M3.2 14.5h17.6"/><path d="M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3Z"/>'),
+    sparkle: SVG('<path d="M12 3.5 13.8 9l5.5 1.8-5.5 1.9L12 18.2 10.2 12.7 4.7 10.8 10.2 9 12 3.5Z"/>'),
+    box: SVG('<path d="m12 3 8 4.2v9.6L12 21l-8-4.2V7.2L12 3Z"/><path d="m4.3 7.3 7.7 4 7.7-4M12 21v-9.7"/>'),
+    truck: SVG('<path d="M3 7h10v9H3zM13 10h4.5L21 13.4V16h-8z"/><circle cx="7" cy="18.5" r="1.8"/><circle cx="17.5" cy="18.5" r="1.8"/>'),
+    heart: SVG('<path d="M12 20s-7.5-4.6-7.5-9.4A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.5 3C19.5 15.4 12 20 12 20Z"/>')
+  };
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -79,7 +95,19 @@
     }
     var addr = $("#address-line");
     if (addr) { if (s.address) { addr.textContent = s.address; addr.style.display = ""; } else addr.style.display = "none"; }
-    var heroTitle = $("#hero-title"); if (heroTitle) heroTitle.textContent = s.hero_title || s.tagline || "";
+    /* Hero headline: the last two words get the copper accent, the rest
+       stays off-white (the poster's split headline). Falls back to plain
+       text when the admin title is too short to split. */
+    var heroTitle = $("#hero-title");
+    if (heroTitle) {
+      var ht = String(s.hero_title || s.tagline || "").trim();
+      var hw = ht.split(/\s+/);
+      if (hw.length > 2) {
+        heroTitle.innerHTML = esc(hw.slice(0, -2).join(" ")) + ' <span class="hero-accent">' + esc(hw.slice(-2).join(" ")) + "</span>";
+      } else {
+        heroTitle.textContent = ht;
+      }
+    }
     var heroSub = $("#hero-subtitle"); if (heroSub) heroSub.textContent = s.hero_subtitle || "";
     var p1 = $("#hero-primary-cta"); if (p1) { p1.textContent = s.hero_primary_cta_label || "Explore Our Services"; p1.setAttribute("href", s.hero_primary_cta_url || "#services"); }
     var p2 = $("#hero-secondary-cta"); if (p2) { p2.textContent = s.hero_secondary_cta_label || "View Our Work"; p2.setAttribute("href", s.hero_secondary_cta_url || "#portfolio"); }
@@ -111,21 +139,67 @@
     var items = state.services.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
     if (!items.length) { el.innerHTML = '<div class="empty">Services coming soon.</div>'; return; }
     el.innerHTML = items.map(function (s) {
-      var img = s.image_url ? '<img src="' + esc(s.image_url) + '" alt="" style="width:100%;height:160px;object-fit:cover;border-radius:12px;margin-bottom:14px" loading="lazy">' : '<div class="card-icon">' + esc(icon(s.icon)) + "</div>";
+      var img = s.image_url ? '<img src="' + esc(s.image_url) + '" alt="" style="width:100%;height:160px;object-fit:cover;border-radius:12px;margin-bottom:14px" loading="lazy">' : '<div class="card-icon">' + icon(s.icon) + "</div>";
       var draft = state.preview && s.status === "draft" ? '<span class="draft-badge">DRAFT</span>' : "";
       return '<article class="card reveal"><div>' + img + "</div><h3>" + esc(s.title) + draft + "</h3><p>" + esc(s.description || "") + "</p></article>";
     }).join("");
+  }
+  /* Brand + tier are optional columns. If the database row has them we use
+     them; otherwise we read them off the fields that already exist, so the
+     page works with the current schema and with the seed data. */
+  function brandKey(p) {
+    var b = String(p.brand || "").toLowerCase().trim();
+    if (b === "velora" || b === "neria") return b;
+    var hay = String((p.title || "") + " " + (p.category || "")).toLowerCase();
+    if (hay.indexOf("velora") > -1 || hay.indexOf("wig") > -1 || hay.indexOf("hair") > -1) return "velora";
+    if (hay.indexOf("neria") > -1 || hay.indexOf("néria") > -1 || hay.indexOf("skin") > -1) return "neria";
+    return "default";
+  }
+  function tierOf(p) {
+    if (p.tier) return String(p.tier);
+    var hay = String((p.category || "") + " " + (p.title || "")).toLowerCase();
+    if (hay.indexOf("growth") > -1) return "Growth";
+    if (hay.indexOf("starter") > -1) return "Starter";
+    if (hay.indexOf("care") > -1) return "Care";
+    return "";
   }
   function renderPortfolio() {
     var el = $("#portfolio-grid"); if (!el) return;
     var items = state.portfolio.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
     if (!items.length) { el.innerHTML = '<div class="empty">Portfolio coming soon.</div>'; return; }
+    /* v8 showcase cards. Each project is previewed as a mini storefront in the
+       brand's own palette, built from data we already store (title, tier,
+       category). Nothing is invented: the tiles and the "bar" are pure CSS
+       placeholders, and a demo card always carries its DEMONSTRATION tag. */
     el.innerHTML = items.map(function (p) {
-      var media = p.image_url ? '<img src="' + esc(p.image_url) + '" alt="' + esc(p.title) + '" loading="lazy">' : '<div style="height:220px;background:linear-gradient(135deg,var(--ivory-2),var(--bronze-soft));display:grid;place-items:center;font-family:var(--serif);font-size:1.3rem;color:var(--charcoal);padding:20px;text-align:center">' + esc(p.title) + "</div>";
+      var brand = brandKey(p);
+      var tier = tierOf(p);
+      var mark = (p.wordmark || p.title || "").toUpperCase();
       var demo = p.is_demo ? '<span class="demo-tag">DEMONSTRATION</span>' : "";
       var draft = state.preview && p.status === "draft" ? '<span class="draft-badge">DRAFT</span>' : "";
-      var link = p.project_url ? '<p><a href="' + esc(p.project_url) + '" target="_blank" rel="noopener">View project →</a></p>' : "";
-      return '<article class="card portfolio-card reveal">' + media + '<div class="portfolio-body">' + demo + draft + "<h3>" + esc(p.title) + "</h3>" + (p.category ? '<p class="muted">' + esc(p.category) + "</p>" : "") + "<p>" + esc(p.description || "") + "</p>" + link + "</div></article>";
+      var tierChip = tier ? '<span class="showcase-tier">' + esc(tier) + "</span>" : "";
+      /* A project that has a real screenshot shows that screenshot, clean.
+         One that does not gets the CSS storefront sketch below, so no card
+         is ever an empty box and nothing is faked over a real photo. */
+      var preview = p.image_url
+        ? '<div class="showcase-preview showcase-shot">' +
+            '<img src="' + esc(p.image_url) + '" alt="' + esc(p.title) + ' storefront preview" loading="lazy">' +
+          "</div>"
+        : '<div class="showcase-preview" data-brand="' + esc(brand) + '">' +
+            '<div class="showcase-wordmark">' + esc(mark) + "</div>" +
+            '<div class="showcase-tiles"><span class="showcase-tile"></span><span class="showcase-tile"></span><span class="showcase-tile"></span></div>' +
+            '<div class="showcase-bar">Order on WhatsApp</div>' +
+          "</div>";
+      var link = p.project_url
+        ? '<a class="showcase-link" href="' + esc(p.project_url) + '" target="_blank" rel="noopener">Open the live demo <span class="arrow">→</span></a>'
+        : '<span class="showcase-link is-muted">Demo coming soon</span>';
+      return '<article class="showcase reveal" data-brand="' + esc(brand) + '">' + preview +
+        '<div class="showcase-body">' +
+          '<div class="showcase-tags">' + tierChip + demo + draft + "</div>" +
+          "<h3>" + esc(p.title) + "</h3>" +
+          (p.category ? '<p class="showcase-cat">' + esc(p.category) + "</p>" : "") +
+          "<p>" + esc(p.description || "") + "</p>" + link +
+        "</div></article>";
     }).join("");
   }
   function renderPricing() {
@@ -165,10 +239,35 @@
       return '<article class="card reveal"><p style="font-size:1.05rem">“' + esc(t.quote || "") + '”</p>' + (stars ? '<p style="color:#7A5A2E">' + stars + "</p>" : "") + "<p><strong>" + esc(t.name) + "</strong>" + (t.role ? '<br><span class="muted">' + esc(t.role) + "</span>" : "") + "</p></article>";
     }).join("");
   }
+  /* Proper labels + inline brand glyphs. The database stores the platform as a
+     slug ("x", "tiktok"); printing that raw looked cheap, so each slug maps to a
+     readable name and a small inline SVG. Unknown slugs fall back to a
+     capitalised label with no icon, so a new platform never breaks the row. */
+  var SOCIAL_META = {
+    tiktok: { label: "TikTok", d: "M16.5 3a5.6 5.6 0 0 0 1.4 3.7A5.9 5.9 0 0 0 21.6 8v3a9 9 0 0 1-4.6-1.4v6.1a6.3 6.3 0 1 1-5.4-6.2v3.1a3.2 3.2 0 1 0 2.3 3.1V3h2.6Z" },
+    x: { label: "X", d: "M3 3h4.2l4.6 6.1L16.9 3H21l-6.7 7.8L21.4 21H17l-5-6.6L6 21H3l7.2-8.4L3 3Zm2.9 1.7 11.2 14.6h1.6L7.5 4.7H5.9Z" },
+    instagram: { label: "Instagram", d: "M12 2.2c2.7 0 3 .01 4.1.06 1 .05 1.7.2 2.3.44a4.6 4.6 0 0 1 1.7 1.1c.5.5.8 1 1.1 1.7.2.6.4 1.3.4 2.3.06 1.1.06 1.4.06 4.1s0 3-.06 4.1c0 1-.2 1.7-.4 2.3a4.6 4.6 0 0 1-1.1 1.7 4.6 4.6 0 0 1-1.7 1.1c-.6.2-1.3.4-2.3.4-1.1.06-1.4.06-4.1.06s-3 0-4.1-.06c-1 0-1.7-.2-2.3-.4a4.6 4.6 0 0 1-1.7-1.1 4.6 4.6 0 0 1-1.1-1.7c-.2-.6-.4-1.3-.4-2.3C2.2 15 2.2 14.7 2.2 12s0-3 .06-4.1c0-1 .2-1.7.4-2.3a4.6 4.6 0 0 1 1.1-1.7 4.6 4.6 0 0 1 1.7-1.1c.6-.2 1.3-.4 2.3-.44C9 2.2 9.3 2.2 12 2.2Zm0 1.8c-2.6 0-2.9 0-4 .06-.9 0-1.4.2-1.7.3-.4.2-.7.4-1 .7-.3.3-.5.6-.7 1-.1.3-.3.8-.3 1.7-.06 1.1-.06 1.4-.06 4s0 2.9.06 4c0 .9.2 1.4.3 1.7.2.4.4.7.7 1 .3.3.6.5 1 .7.3.1.8.3 1.7.3 1.1.06 1.4.06 4 .06s2.9 0 4-.06c.9 0 1.4-.2 1.7-.3.4-.2.7-.4 1-.7.3-.3.5-.6.7-1 .1-.3.3-.8.3-1.7.06-1.1.06-1.4.06-4s0-2.9-.06-4c0-.9-.2-1.4-.3-1.7a2.8 2.8 0 0 0-.7-1 2.8 2.8 0 0 0-1-.7c-.3-.1-.8-.3-1.7-.3-1.1-.06-1.4-.06-4-.06Zm0 3.1a4.9 4.9 0 1 1 0 9.8 4.9 4.9 0 0 1 0-9.8Zm0 1.8a3.1 3.1 0 1 0 0 6.2 3.1 3.1 0 0 0 0-6.2Zm5.1-2.3a1.15 1.15 0 1 1 0 2.3 1.15 1.15 0 0 1 0-2.3Z" },
+    facebook: { label: "Facebook", d: "M13.5 21v-8h2.7l.4-3.1h-3.1V7.9c0-.9.25-1.5 1.55-1.5h1.65V3.6c-.3 0-1.3-.13-2.45-.13-2.4 0-4 1.47-4 4.16v2.27H7.5V13h2.7v8h3.3Z" },
+    whatsapp: { label: "WhatsApp", d: "M12 2a9.9 9.9 0 0 0-8.5 15L2 22l5.2-1.4A9.9 9.9 0 1 0 12 2Zm0 1.8a8.1 8.1 0 0 1 0 16.2 8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.1 8.1 0 0 1 12 3.8Zm-3.3 4c-.2 0-.5 0-.7.3-.3.3-.8.8-.8 1.7 0 1 .7 1.9.8 2 .1.2 1.3 2.1 3.3 2.9 1.6.7 2 .6 2.3.5.4 0 1.2-.5 1.3-1 .2-.5.2-.9.1-1l-.6-.3-1.4-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.1-.2.2-.4.1-.2 0-.9-.3-1.7-1.1-.6-.6-1-1.3-1.2-1.5-.1-.2 0-.3.1-.4l.4-.5c.1-.2.2-.3.3-.5v-.4l-.6-1.4c-.1-.4-.3-.4-.4-.4h-.3Z" },
+    youtube: { label: "YouTube", d: "M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8C22 15.2 22 12 22 12s0-3.2-.4-4.8ZM10 15.2V8.8L15.5 12 10 15.2Z" },
+    linkedin: { label: "LinkedIn", d: "M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.5h4V21H3V9.5Zm6.5 0h3.8v1.6h.05c.5-.95 1.8-1.95 3.7-1.95 3.95 0 4.68 2.6 4.68 6V21h-4v-5.1c0-1.2 0-2.8-1.7-2.8-1.7 0-2 1.33-2 2.7V21h-4V9.5Z" }
+  };
+
+  function socialMeta(slug) {
+    var key = String(slug || "").toLowerCase().trim();
+    if (SOCIAL_META[key]) return SOCIAL_META[key];
+    var label = key ? key.charAt(0).toUpperCase() + key.slice(1) : "Link";
+    return { label: label, d: "" };
+  }
+
   function renderSocials() {
     var el = $("#social-links"); if (!el) return;
     var items = state.socials.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
-    el.innerHTML = items.map(function (s) { return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.platform) + "</a>"; }).join("");
+    el.innerHTML = items.map(function (s) {
+      var m = socialMeta(s.platform);
+      var icon = m.d ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="' + m.d + '"/></svg>' : "";
+      return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener" aria-label="' + esc(m.label) + '">' + icon + "<span>" + esc(m.label) + "</span></a>";
+    }).join("");
   }
 
   /* ---------- Dynamic sections: reorder + create ---------- */
@@ -203,10 +302,18 @@
   }
 
   function applySections() {
-    var main = $("#main"); if (!main) return;
+    var main = $("main#main") || $("main"); if (!main) return;
     var secs = state.sections.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
     var used = {};
     var ordered = [];
+    /* Static markup order, captured BEFORE anything is moved. Hand-written
+       sections that have no DB row (e.g. #benefits) are not in state.sections,
+       so they must be re-anchored to their old neighbour after the reorder —
+       otherwise the appendChild pass leaves them stranded at the top of #main. */
+    var originalOrder = [];
+    for (var k = 0; k < main.children.length; k++) {
+      if (main.children[k].tagName === "SECTION") originalOrder.push(main.children[k]);
+    }
     /* Remove previously injected dynamic sections */
     $$(".dynamic-section", main).forEach(function (el) { el.remove(); });
     /* Track which built-in IDs are backed by a DB row */
@@ -241,6 +348,30 @@
     });
     /* Append in order (reorders built-ins + inserts dynamics) */
     ordered.forEach(function (el) { main.appendChild(el); });
+    /* Re-seat static sections that no DB row owns (e.g. #benefits): put each
+       back immediately after the nearest DB-ordered section that preceded it
+       in the static markup, or before the first ordered one if there is none. */
+    originalOrder.forEach(function (el, i) {
+      if (ordered.indexOf(el) !== -1) return;
+      if (el.style.display === "none") return;
+      var anchor = null;
+      for (var j = i - 1; j >= 0; j--) {
+        if (ordered.indexOf(originalOrder[j]) !== -1) { anchor = originalOrder[j]; break; }
+      }
+      if (anchor && anchor.parentNode === main) main.insertBefore(el, anchor.nextSibling);
+      else if (ordered.length) main.insertBefore(el, ordered[0]);
+    });
+    /* The hero is the top of the page by definition: if it is in the DOM and
+       visible, nothing may sit above it. */
+    var hero = document.getElementById("home");
+    if (hero && hero.parentNode === main && hero.style.display !== "none") {
+      var firstSection = null;
+      for (var m = 0; m < main.children.length; m++) {
+        if (main.children[m].tagName === "SECTION") { firstSection = main.children[m]; break; }
+      }
+      if (firstSection && firstSection !== hero) main.insertBefore(hero, firstSection);
+    }
+
     /* FIX: deleted built-in sections must disappear. In DB mode, hide any
        built-in whose type has no row in the database. In seed/preview mode
        (no DB), keep the static markup visible so the demo renders. */
@@ -324,14 +455,28 @@
 
   function initNav() {
     var toggle = $("#nav-toggle"), nav = $("#main-nav");
+    var backdrop = $("#nav-backdrop");
+    function setMenu(open) {
+      if (!nav) return;
+      nav.classList.toggle("open", open);
+      if (toggle) {
+        toggle.setAttribute("aria-expanded", String(open));
+        toggle.setAttribute("aria-label", open ? "Close navigation" : "Toggle navigation");
+        toggle.textContent = open ? "\u2715" : "\u2630";
+      }
+      if (backdrop) backdrop.classList.toggle("open", open);
+      document.body.classList.toggle("nav-locked", open);
+    }
     if (toggle && nav) {
-      toggle.addEventListener("click", function () { var open = nav.classList.toggle("open"); toggle.setAttribute("aria-expanded", String(open)); });
+      toggle.addEventListener("click", function () { setMenu(!nav.classList.contains("open")); });
       /* Keyboard: Escape closes, focus returns to toggle */
       document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape" && nav.classList.contains("open")) { nav.classList.remove("open"); toggle.setAttribute("aria-expanded", "false"); toggle.focus(); }
+        if (e.key === "Escape" && nav.classList.contains("open")) { setMenu(false); toggle.focus(); }
       });
     }
-    if (nav) nav.addEventListener("click", function (e) { if (e.target.tagName === "A") { nav.classList.remove("open"); if (toggle) toggle.setAttribute("aria-expanded", "false"); } });
+    if (nav) nav.addEventListener("click", function (e) { if (e.target.tagName === "A") { setMenu(false); } });
+    if (backdrop) backdrop.addEventListener("click", function () { setMenu(false); });
+    window.addEventListener("resize", function () { if (window.innerWidth > 860) setMenu(false); });
   }
 
   /* Anchor navigation: smooth scroll with sticky-header offset.
@@ -454,6 +599,9 @@
   /* Single entry point for loading content, used on first paint and by the
      retry button (isRetry = true). */
   function loadSite(isRetry) {
+    /* Static pages (privacy.html) have no content sections: never fetch,
+       never show the error card. */
+    if (!document.getElementById("services")) return;
     var existing = document.getElementById("content-error");
     if (existing) {
       if (isRetry) {
@@ -470,7 +618,7 @@
          integrity hash did not match). Honest error, not demo content. */
       var configured = window.ANAXX_CONFIG && window.ANAXX_CONFIG.isConfigured && window.ANAXX_CONFIG.isConfigured();
       if (configured) {
-        showContentError(new Error("Supabase is configured but the SDK did not load. Check the CDN script tag and its integrity hash."));
+        showContentError(new Error("Supabase is configured but its script (assets/js/vendor/supabase-2.120.0.min.js) did not load. Reload the page; if it repeats, that file is missing from the deploy."));
         initImageFade();
         return Promise.resolve();
       }
@@ -527,11 +675,38 @@
 
   function renderAll() {
     applySettings(state.settings); renderNav(); renderServices(); renderPortfolio();
+    /* privacy.html has the theme toggle but no content sections; static page
+       still needs settings + theme wiring. Guarded: missing nodes no-op. */
+    if (!document.getElementById("services")) { initTheme(); return; }
     renderPricing(); renderFaqs(); renderTestimonials(); renderSocials(); applySections(); initReveal();
   }
 
+  function initBackToTop() {
+    var btn = $("#back-to-top");
+    if (!btn) return;
+    var THRESHOLD = 400;
+    function sync() {
+      var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+      var nearTop = y < THRESHOLD;
+      btn.classList.toggle("show", y > 60);
+      btn.classList.toggle("is-top", nearTop);
+      btn.setAttribute("aria-label", nearTop ? "Scroll down" : "Scroll to top");
+      btn.setAttribute("title", nearTop ? "Scroll down" : "Scroll to top");
+    }
+    btn.addEventListener("click", function () {
+      var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+      if (y < THRESHOLD) {
+        window.scrollBy({ top: Math.round(window.innerHeight * 0.85), behavior: "smooth" });
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+    window.addEventListener("scroll", sync, { passive: true });
+    sync();
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
-    initNav(); initTheme(); initForm(); initImageFade(); initScrollSpy(); initAnchors();
+    initNav(); initTheme(); initForm(); initImageFade(); initScrollSpy(); initAnchors(); initBackToTop();
     /* FIX 3: one loader. Seed/preview data only when Supabase is genuinely
        unconfigured; otherwise a real fetch, and an honest error state (with a
        working retry) if that fetch fails. */

@@ -3,127 +3,232 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1C1B18">
 <title>Anaxx Commerce — Admin</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231C1B18'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='%23C9A96A' font-family='Georgia'>A</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%231C1B18'/><text x='50' y='70' font-size='56' text-anchor='middle' fill='%23C9A96A' font-family='Georgia,serif'>A</text></svg>">
+<link rel="icon" href="../assets/images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/images/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../assets/images/apple-touch-icon.png">
 <link rel="stylesheet" href="../assets/css/admin.css">
 <script src="../assets/js/theme-init.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
-        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
-        crossorigin="anonymous"></script>
+<script src="../assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
 <body>
 
-<!-- LOGIN -->
+<!-- ============ LOGIN ============ -->
 <div class="login-wrap" id="login-screen">
+  <div class="login-atmosphere" aria-hidden="true"><span class="lg-glow"></span></div>
   <div class="login-card">
-    <p style="font-family:Georgia,serif;font-size:1.4rem;color:var(--charcoal);margin:0 0 4px">Anaxx Commerce</p>
-    <p class="hint" style="margin-bottom:18px">Administrator sign-in</p>
+    <div class="login-head">
+      <span class="monogram monogram-lg" aria-hidden="true">A</span>
+      <span class="login-brand">
+        <span class="login-brand-name">Anaxx Commerce</span>
+        <span class="login-brand-sub">Admin console</span>
+      </span>
+    </div>
+    <h1 class="login-title">Welcome back</h1>
+    <p class="hint login-sub">Sign in to manage your storefront content.</p>
     <div id="login-alert" class="alert" style="display:none"></div>
     <form id="login-form">
-      <div class="field"><label for="login-email">Email</label><input id="login-email" type="email" required autocomplete="email"></div>
-      <div class="field"><label for="login-password">Password</label><input id="login-password" type="password" required autocomplete="current-password"></div>
+      <div class="field"><label for="login-email">Email</label><input id="login-email" type="email" required autocomplete="email" placeholder="you@example.com"></div>
+      <div class="field"><label for="login-password">Password</label><input id="login-password" type="password" required autocomplete="current-password" placeholder="Enter your password"></div>
       <button class="btn btn-primary btn-block" id="login-btn" type="submit">Sign in</button>
     </form>
-    <p style="margin-top:14px"><a href="#" id="forgot-link">Forgot password?</a></p>
-    <p class="hint">No public registration. The single administrator account is provisioned in Supabase (see README).</p>
+    <p class="login-links"><a href="#" id="forgot-link">Forgot password?</a></p>
+    <p class="login-note">No public registration. The single administrator account is provisioned in Supabase (see README).</p>
   </div>
+  <p class="login-foot">Anaxx Commerce · WhatsApp storefronts for Nigerian sellers</p>
 </div>
 
-<!-- APP -->
+<!-- ============ APP ============ -->
 <div class="admin-shell" id="app-shell" style="display:none">
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="btn btn-ghost btn-sm mobile-nav-toggle" id="mobile-toggle" aria-label="Menu">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <span class="monogram" aria-hidden="true">A</span>
+      <span class="topbar-brand">
+        <span class="brand">Anaxx Commerce</span>
+        <span class="topbar-sub">Admin console</span>
+      </span>
+      <span class="topbar-divider" aria-hidden="true"></span>
+      <h2 id="view-title">Dashboard</h2>
+    </div>
+    <div class="topbar-actions">
+      <button class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle dark / light mode"><span class="theme-icon" aria-hidden="true">☾</span></button>
+      <a class="btn btn-ghost btn-sm topbar-link" href="../" target="_blank" rel="noopener">Live site <span aria-hidden="true">↗</span></a>
+      <a class="btn btn-outline btn-sm topbar-link" href="../?preview=draft" target="_blank" rel="noopener">Preview drafts</a>
+    </div>
+  </header>
+
   <aside class="sidebar" id="sidebar">
-    <div class="brand">Anaxx Commerce</div>
-    <button class="nav-btn active" data-view="dashboard">📊 Dashboard</button>
-    <button class="nav-btn" data-view="sections">🧩 Sections</button>
-    <button class="nav-btn" data-view="services">🛠 Services</button>
-    <button class="nav-btn" data-view="portfolio">🖼 Portfolio</button>
-    <button class="nav-btn" data-view="pricing">💰 Pricing</button>
-    <button class="nav-btn" data-view="faqs">❓ FAQs</button>
-    <button class="nav-btn" data-view="testimonials">⭐ Testimonials</button>
-    <button class="nav-btn" data-view="navigation">🧭 Navigation &amp; Social</button>
-    <button class="nav-btn" data-view="media">🖼 Media Library</button>
-    <button class="nav-btn" data-view="enquiries">✉ Enquiries</button>
-    <button class="nav-btn" data-view="settings">⚙ Site Settings</button>
-    <button class="nav-btn" data-view="revisions">🕘 Revisions</button>
-    <div class="spacer"></div>
-    <a href="../" target="_blank" rel="noopener">↗ View live site</a>
-    <button class="nav-btn" id="logout-btn">⎋ Sign out</button>
+    <div class="sidebar-head">
+      <span class="monogram" aria-hidden="true">A</span>
+      <span class="sidebar-brand">
+        <span class="brand">Anaxx Commerce</span>
+        <span class="sidebar-sub">Content studio</span>
+      </span>
+    </div>
+
+    <div class="sidebar-scroll">
+      <p class="nav-label">Overview</p>
+      <button class="nav-btn active" data-view="dashboard">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
+        <span class="nav-txt">Dashboard</span>
+      </button>
+
+      <p class="nav-label">Content</p>
+      <button class="nav-btn" data-view="sections">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg></span>
+        <span class="nav-txt">Sections</span>
+      </button>
+      <button class="nav-btn" data-view="services">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 01-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 015.4-5.4l-2.6 2.6-2.4-2.4 2-2.2z"/></svg></span>
+        <span class="nav-txt">Services</span>
+      </button>
+      <button class="nav-btn" data-view="portfolio">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M3.5 17l5-5 4 4 3-2.5 5 4.5"/></svg></span>
+        <span class="nav-txt">Portfolio</span>
+      </button>
+      <button class="nav-btn" data-view="pricing">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 12.4l-8.2 8.2a2 2 0 01-2.8 0l-6.2-6.2a2 2 0 01-.6-1.4V5a2 2 0 012-2h8a2 2 0 011.4.6l6.4 6.4a2 2 0 010 2.4z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg></span>
+        <span class="nav-txt">Pricing</span>
+      </button>
+      <button class="nav-btn" data-view="faqs">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 114 2.4c-.9.7-1.6 1.2-1.6 2.3"/><path d="M12 17.4h.01"/></svg></span>
+        <span class="nav-txt">FAQs</span>
+      </button>
+      <button class="nav-btn" data-view="testimonials">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 17l-5.2 2.9 1-5.9L3.5 9.8l5.9-.8L12 3.6z"/></svg></span>
+        <span class="nav-txt">Testimonials</span>
+      </button>
+
+      <p class="nav-label">Storefront</p>
+      <button class="nav-btn" data-view="navigation">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.6 8.4l-2 5.2-5.2 2 2-5.2 5.2-2z"/></svg></span>
+        <span class="nav-txt">Navigation &amp; Social</span>
+      </button>
+      <button class="nav-btn" data-view="media">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 015.5 5h3l2 2.5h8A2.5 2.5 0 0121 10v7a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17V7.5z"/><circle cx="9" cy="13" r="1.4"/><path d="M6 18l3.6-3.4 2.9 2.6 2.4-2 3.1 2.8"/></svg></span>
+        <span class="nav-txt">Media Library</span>
+      </button>
+      <button class="nav-btn" data-view="settings">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h9M17 18h3"/><circle cx="16" cy="6" r="1.8"/><circle cx="10" cy="12" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span>
+        <span class="nav-txt">Site Settings</span>
+      </button>
+
+      <p class="nav-label">Inbox</p>
+      <button class="nav-btn" data-view="enquiries">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.6 7.2l8.4 6 8.4-6"/></svg></span>
+        <span class="nav-txt">Enquiries</span>
+      </button>
+
+      <p class="nav-label">History</p>
+      <button class="nav-btn" data-view="revisions">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 1.8"/></svg></span>
+        <span class="nav-txt">Revisions</span>
+      </button>
+    </div>
+
+    <div class="sidebar-foot">
+      <a class="sidebar-link" href="../" target="_blank" rel="noopener">View live site <span aria-hidden="true">↗</span></a>
+      <a class="sidebar-link" href="../?preview=draft" target="_blank" rel="noopener">Preview drafts</a>
+      <button class="nav-btn nav-btn-quiet" id="logout-btn">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3"/><path d="M10 8l-4 4 4 4M6 12h9"/></svg></span>
+        <span class="nav-txt">Sign out</span>
+      </button>
+    </div>
   </aside>
 
   <main class="main">
-    <div class="topbar">
-      <div style="display:flex;align-items:center;gap:10px">
-        <button class="btn btn-ghost btn-sm mobile-nav-toggle" id="mobile-toggle" aria-label="Menu">☰</button>
-        <h2 id="view-title">Dashboard</h2>
-      </div>
-      <span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle dark / light mode"><span class="theme-icon" aria-hidden="true">☾</span></button><a class="btn btn-outline btn-sm" href="../" target="_blank" rel="noopener">Live site ↗</a><a class="btn btn-primary btn-sm" href="../?preview=draft" target="_blank" rel="noopener">👁 Preview drafts</a></span>
-    </div>
 
     <!-- DASHBOARD -->
     <section class="view" id="view-dashboard">
       <div class="stat-grid">
         <div class="stat"><div class="num" id="stat-services">0</div><div class="lbl">Services</div></div>
-        <div class="stat"><div class="num" id="stat-portfolio">0</div><div class="lbl">Portfolio projects</div></div>
-        <div class="stat"><div class="num" id="stat-pricing">0</div><div class="lbl">Pricing packages</div></div>
-        <div class="stat"><div class="num" id="stat-enquiries">0</div><div class="lbl">Total enquiries</div></div>
+        <div class="stat"><div class="num" id="stat-portfolio">0</div><div class="lbl">Portfolio</div></div>
+        <div class="stat"><div class="num" id="stat-pricing">0</div><div class="lbl">Packages</div></div>
+        <div class="stat"><div class="num" id="stat-enquiries">0</div><div class="lbl">Enquiries</div></div>
       </div>
-      <div class="panel"><h3>Website content status</h3><p id="content-status"></p><p class="hint">Draft items are saved in the database but hidden from public visitors until published. Use “Publish/Draft” on any row to toggle, then “👁 Preview drafts” (top right) to see drafts privately before publishing.</p><p><a class="btn btn-primary btn-sm" href="../?preview=draft" target="_blank" rel="noopener">👁 Preview drafts privately</a> <a class="btn btn-outline btn-sm" href="../" target="_blank" rel="noopener">View live (published only) ↗</a></p></div>
-      <div class="panel"><h3>Recent enquiries</h3><div class="table-wrap"><table><thead><tr><th>Name</th><th>Contact</th><th>Date</th><th>Status</th></tr></thead><tbody id="recent-enquiries"></tbody></table></div></div>
+      <div class="panel">
+        <h3>Website content status</h3>
+        <p id="content-status"></p>
+        <p class="hint">Draft items are saved in the database but hidden from public visitors until published. Use “Publish/Draft” on any row to toggle, then “Preview drafts privately” below to see them before publishing.</p>
+        <div class="panel-actions">
+          <a class="btn btn-primary btn-sm" href="../?preview=draft" target="_blank" rel="noopener">Preview drafts privately</a>
+          <a class="btn btn-outline btn-sm" href="../" target="_blank" rel="noopener">View live (published only) <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <div class="panel panel-flush">
+        <div class="panel-head"><h3>Recent enquiries</h3></div>
+        <div class="table-wrap"><table><thead><tr><th>Name</th><th>Contact</th><th>Date</th><th>Status</th></tr></thead><tbody id="recent-enquiries"></tbody></table></div>
+            <div class="table-fade" aria-hidden="true"></div>
+      </div>
     </section>
 
     <!-- SECTIONS -->
     <section class="view" id="view-sections" style="display:none">
-      <div class="toolbar"><span class="grow hint">Reorder with ↑ ↓. Hide/show controls public visibility. Publish/Draft controls go-live status.</span><button class="btn btn-primary btn-sm" id="add-section-btn">+ Add section</button></div>
-      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Section</th><th>Status</th><th>Actions</th></tr></thead><tbody id="sections-list"></tbody></table></div></div>
+      <div class="toolbar"><span class="grow hint">Reorder with ↑ ↓. Hide/show controls public visibility. Publish/Draft controls go-live status.</span><button class="btn btn-primary btn-sm" id="add-section-btn">Add section</button></div>
+      <div class="panel panel-flush"><div class="table-wrap"><table><thead><tr><th>Section</th><th>Status</th><th>Actions</th></tr></thead><tbody id="sections-list"></tbody></table></div>
+            <div class="table-fade" aria-hidden="true"></div></div>
     </section>
 
     <!-- SERVICES -->
     <section class="view" id="view-services" style="display:none">
-      <div class="toolbar"><span class="grow"></span><button class="btn btn-primary btn-sm" id="add-service-btn">+ Add service</button></div>
-      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Service</th><th>Status</th><th>Actions</th></tr></thead><tbody id="services-list"></tbody></table></div></div>
+      <div class="toolbar"><span class="grow hint">What you sell — shown in the services grid on your site.</span><button class="btn btn-primary btn-sm" id="add-service-btn">Add service</button></div>
+      <div class="panel panel-flush"><div class="table-wrap"><table><thead><tr><th>Service</th><th>Status</th><th>Actions</th></tr></thead><tbody id="services-list"></tbody></table></div>
+            <div class="table-fade" aria-hidden="true"></div></div>
     </section>
 
     <!-- PORTFOLIO -->
     <section class="view" id="view-portfolio" style="display:none">
-      <div class="toolbar"><span class="grow hint">Mark demonstrations with the DEMO flag so visitors know they are not real client work.</span><button class="btn btn-primary btn-sm" id="add-portfolio-btn">+ Add project</button></div>
-      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Project</th><th>Status</th><th>Actions</th></tr></thead><tbody id="portfolio-list"></tbody></table></div></div>
+      <div class="toolbar"><span class="grow hint">Mark demonstrations with the DEMO flag so visitors know they are not real client work.</span><button class="btn btn-primary btn-sm" id="add-portfolio-btn">Add project</button></div>
+      <div class="panel panel-flush"><div class="table-wrap"><table><thead><tr><th>Project</th><th>Status</th><th>Actions</th></tr></thead><tbody id="portfolio-list"></tbody></table></div>
+            <div class="table-fade" aria-hidden="true"></div></div>
     </section>
 
     <!-- PRICING -->
     <section class="view" id="view-pricing" style="display:none">
-      <div class="toolbar"><span class="grow"></span><button class="btn btn-primary btn-sm" id="add-pricing-btn">+ Add package</button></div>
-      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Package</th><th>Status</th><th>Actions</th></tr></thead><tbody id="pricing-list"></tbody></table></div></div>
+      <div class="toolbar"><span class="grow hint">Packages shown on the pricing section of your site.</span><button class="btn btn-primary btn-sm" id="add-pricing-btn">Add package</button></div>
+      <div class="panel panel-flush"><div class="table-wrap"><table><thead><tr><th>Package</th><th>Status</th><th>Actions</th></tr></thead><tbody id="pricing-list"></tbody></table></div>
+            <div class="table-fade" aria-hidden="true"></div></div>
     </section>
 
     <!-- FAQS -->
     <section class="view" id="view-faqs" style="display:none">
-      <div class="toolbar"><span class="grow"></span><button class="btn btn-primary btn-sm" id="add-faq-btn">+ Add FAQ</button></div>
-      <div class="panel"><div class="table-wrap"><table><thead><tr><th>FAQ</th><th>Status</th><th>Actions</th></tr></thead><tbody id="faqs-list"></tbody></table></div></div>
+      <div class="toolbar"><span class="grow hint">Answers to the questions buyers ask before paying.</span><button class="btn btn-primary btn-sm" id="add-faq-btn">Add FAQ</button></div>
+      <div class="panel panel-flush"><div class="table-wrap"><table><thead><tr><th>FAQ</th><th>Status</th><th>Actions</th></tr></thead><tbody id="faqs-list"></tbody></table></div>
+            <div class="table-fade" aria-hidden="true"></div></div>
     </section>
 
     <!-- TESTIMONIALS -->
     <section class="view" id="view-testimonials" style="display:none">
-      <div class="toolbar"><span class="grow hint">Only add genuine testimonials.</span><button class="btn btn-primary btn-sm" id="add-testimonial-btn">+ Add testimonial</button></div>
-      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Testimonial</th><th>Status</th><th>Actions</th></tr></thead><tbody id="testimonials-list"></tbody></table></div></div>
+      <div class="toolbar"><span class="grow hint">Only add genuine testimonials.</span><button class="btn btn-primary btn-sm" id="add-testimonial-btn">Add testimonial</button></div>
+      <div class="panel panel-flush"><div class="table-wrap"><table><thead><tr><th>Testimonial</th><th>Status</th><th>Actions</th></tr></thead><tbody id="testimonials-list"></tbody></table></div>
+            <div class="table-fade" aria-hidden="true"></div></div>
     </section>
 
     <!-- NAVIGATION -->
     <section class="view" id="view-navigation" style="display:none">
-      <div class="toolbar"><span class="grow"><strong>Navigation items</strong></span><button class="btn btn-primary btn-sm" id="add-nav-btn">+ Add item</button></div>
-      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Item</th><th>Status</th><th>Actions</th></tr></thead><tbody id="nav-list"></tbody></table></div></div>
-      <div class="toolbar"><span class="grow"><strong>Social links</strong></span><button class="btn btn-primary btn-sm" id="add-social-btn">+ Add link</button></div>
-      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Link</th><th>Status</th><th>Actions</th></tr></thead><tbody id="social-list"></tbody></table></div></div>
+      <div class="toolbar"><span class="grow"><strong>Navigation items</strong></span><button class="btn btn-primary btn-sm" id="add-nav-btn">Add item</button></div>
+      <div class="panel panel-flush"><div class="table-wrap"><table><thead><tr><th>Item</th><th>Status</th><th>Actions</th></tr></thead><tbody id="nav-list"></tbody></table></div>
+            <div class="table-fade" aria-hidden="true"></div></div>
+      <div class="toolbar"><span class="grow"><strong>Social links</strong></span><button class="btn btn-primary btn-sm" id="add-social-btn">Add link</button></div>
+      <div class="panel panel-flush"><div class="table-wrap"><table><thead><tr><th>Link</th><th>Status</th><th>Actions</th></tr></thead><tbody id="social-list"></tbody></table></div>
+            <div class="table-fade" aria-hidden="true"></div></div>
     </section>
 
     <!-- MEDIA LIBRARY -->
     <section class="view" id="view-media" style="display:none">
       <div class="toolbar">
         <span class="grow hint">Central image library (Supabase Storage “media” bucket). Upload once, reuse everywhere. Deleting an image in use is blocked.</span>
-        <label class="btn btn-primary btn-sm" style="cursor:pointer">⬆ Upload image<input type="file" id="media-upload" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml" style="display:none"></label>
+        <label class="btn btn-primary btn-sm" style="cursor:pointer">Upload image<input type="file" id="media-upload" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml" style="display:none"></label>
       </div>
       <div class="panel">
-        <div id="media-status" class="hint" style="margin-bottom:10px">Loading media…</div>
+        <div id="media-status" class="hint media-status">Loading media…</div>
         <div class="media-grid" id="media-grid"></div>
       </div>
     </section>
@@ -134,7 +239,15 @@
         <select id="enquiry-filter" class="search"><option value="all">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option><option value="resolved">Resolved</option></select>
         <span class="grow hint">Enquiry data is private — only you can view it.</span>
       </div>
-      <div class="panel"><div id="enquiries-list"></div></div>
+      <div class="panel panel-flush">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Message</th><th>Status</th><th>Received</th><th>Actions</th></tr></thead>
+            <tbody id="enquiries-list"></tbody>
+          </table>
+        </div>
+            <div class="table-fade" aria-hidden="true"></div>
+      </div>
     </section>
 
     <!-- SETTINGS -->
@@ -173,7 +286,7 @@
       <div class="panel">
         <h3>Design &amp; Branding</h3>
         <p class="hint">Changes apply instantly across the public website. Pick a preset or customise colours, fonts, buttons and corners.</p>
-        <div class="preset-row" style="margin-bottom:14px">
+        <div class="preset-row">
           <button type="button" class="preset-btn" data-preset="classic">Classic Ivory &amp; Bronze</button>
           <button type="button" class="preset-btn" data-preset="forest">Forest &amp; Cream</button>
           <button type="button" class="preset-btn" data-preset="navy">Navy &amp; Gold</button>
@@ -181,11 +294,11 @@
           <button type="button" class="preset-btn" id="restore-defaults">↺ Restore defaults</button>
         </div>
         <div class="two-col">
-          <div class="field"><label>Primary colour (headings, buttons)</label><div class="color-input"><input type="color" id="set-brand-primary"><input id="set-brand-primary-hex" placeholder="#1C1B18"></div></div>
-          <div class="field"><label>Secondary / accent colour</label><div class="color-input"><input type="color" id="set-brand-secondary"><input id="set-brand-secondary-hex" placeholder="#A67C44"></div></div>
-          <div class="field"><label>Highlight colour</label><div class="color-input"><input type="color" id="set-brand-accent"><input id="set-brand-accent-hex" placeholder="#C9A96A"></div></div>
-          <div class="field"><label>Page background</label><div class="color-input"><input type="color" id="set-brand-bg"><input id="set-brand-bg-hex" placeholder="#FAF7F1"></div></div>
-          <div class="field"><label>Card surface</label><div class="color-input"><input type="color" id="set-brand-surface"><input id="set-brand-surface-hex" placeholder="#FFFFFF"></div></div>
+          <div class="field"><label>Primary colour (headings, buttons)</label><div class="color-input"><input type="color" id="set-brand-primary" value="#1C1B18"><input id="set-brand-primary-hex" placeholder="#1C1B18"></div></div>
+          <div class="field"><label>Secondary / accent colour</label><div class="color-input"><input type="color" id="set-brand-secondary" value="#A67C44"><input id="set-brand-secondary-hex" placeholder="#A67C44"></div></div>
+          <div class="field"><label>Highlight colour</label><div class="color-input"><input type="color" id="set-brand-accent" value="#C9A96A"><input id="set-brand-accent-hex" placeholder="#C9A96A"></div></div>
+          <div class="field"><label>Page background</label><div class="color-input"><input type="color" id="set-brand-bg" value="#FAF7F1"><input id="set-brand-bg-hex" placeholder="#FAF7F1"></div></div>
+          <div class="field"><label>Card surface</label><div class="color-input"><input type="color" id="set-brand-surface" value="#FFFFFF"><input id="set-brand-surface-hex" placeholder="#FFFFFF"></div></div>
           <div class="field"><label>Button style</label><select id="set-button-style"><option value="pill">Pill (rounded)</option><option value="rounded">Rounded</option><option value="square">Square</option></select></div>
           <div class="field"><label>Heading font</label><select id="set-heading-font"><option value="serif">Serif (elegant)</option><option value="elegant">Georgia serif</option><option value="sans">Sans (modern)</option><option value="modern">Modern sans</option></select></div>
           <div class="field"><label>Body font</label><select id="set-body-font"><option value="sans">Sans (clean)</option><option value="serif">Serif</option><option value="modern">Modern sans</option></select></div>
@@ -200,26 +313,55 @@
         <div class="field"><label>Favicon URL</label><input id="set-favicon"><input type="file" id="favicon-upload" accept="image/*" style="margin-top:8px"></div>
         <div class="field"><label>Social share image (OG) URL</label><input id="set-og"></div>
       </div>
-      <button class="btn btn-primary" id="save-settings-btn">Save &amp; publish settings</button>
-      <p class="hint" style="margin-top:10px">Settings save immediately to the live site (no draft for settings — use Publish/Draft on content rows for staged changes).</p>
+      <div class="save-row">
+        <button class="btn btn-primary" id="save-settings-btn">Save &amp; publish settings</button>
+      </div>
+      <p class="hint">Settings save immediately to the live site (no draft for settings — use Publish/Draft on content rows for staged changes).</p>
+      <div class="panel">
+        <h3>Account &amp; security</h3>
+        <p class="hint">Change the password for the admin account you are signed in as. It applies immediately, no reset email needed.</p>
+        <div id="pw-alert" class="alert" style="display:none"></div>
+        <form id="pw-form" autocomplete="off" novalidate>
+          <div class="two-col">
+            <div class="field"><label for="pw-new">New password</label><input id="pw-new" type="password" autocomplete="new-password" placeholder="At least 8 characters"></div>
+            <div class="field"><label for="pw-confirm">Confirm new password</label><input id="pw-confirm" type="password" autocomplete="new-password" placeholder="Repeat the new password"></div>
+          </div>
+          <div class="save-row">
+            <button class="btn btn-primary" id="pw-save-btn" type="submit">Update password</button>
+          </div>
+        </form>
+      </div>
     </section>
 
     <!-- REVISIONS -->
     <section class="view" id="view-revisions" style="display:none">
-      <div class="panel"><h3>Revision history</h3><p class="hint">Snapshots recorded on save/publish. Restore any previous version directly — restoring creates a new revision so history is preserved.</p><div class="table-wrap"><table><thead><tr><th>Entity</th><th>Note</th><th>When</th><th>Action</th></tr></thead><tbody id="revisions-list"></tbody></table></div></div>
+      <div class="panel panel-flush">
+        <div class="panel-head"><h3>Revision history</h3><p class="hint">Snapshots recorded on save/publish. Restore any previous version directly — restoring creates a new revision so history is preserved.</p></div>
+        <div class="table-wrap"><table><thead><tr><th>Entity</th><th>Note</th><th>When</th><th>Action</th></tr></thead><tbody id="revisions-list"></tbody></table></div>
+            <div class="table-fade" aria-hidden="true"></div>
+      </div>
     </section>
   </main>
+
+  <nav class="bottom-nav" aria-label="Quick navigation">
+    <button class="nav-btn bnav-btn active" data-view="dashboard"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span><span class="bnav-txt">Home</span></button>
+    <button class="nav-btn bnav-btn" data-view="sections"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg></span><span class="bnav-txt">Sections</span></button>
+    <button class="nav-btn bnav-btn" data-view="enquiries"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.6 7.2l8.4 6 8.4-6"/></svg></span><span class="bnav-txt">Inbox</span></button>
+    <button class="nav-btn bnav-btn" data-view="media"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M3.5 17l5-5 4 4 3-2.5 5 4.5"/></svg></span><span class="bnav-txt">Media</span></button>
+    <button class="nav-btn bnav-btn" data-view="settings"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h9M17 18h3"/><circle cx="16" cy="6" r="1.8"/><circle cx="10" cy="12" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span><span class="bnav-txt">Settings</span></button>
+  </nav>
+
 </div>
 
 <!-- MODAL -->
 <div class="modal-backdrop" id="modal" role="dialog" aria-modal="true">
   <div class="modal">
-    <div style="display:flex;justify-content:space-between;align-items:center"><h3 id="modal-title"></h3><button class="btn btn-ghost btn-sm" id="modal-close">✕</button></div>
+    <div class="modal-head"><h3 id="modal-title"></h3><button class="btn btn-ghost btn-sm modal-close" id="modal-close" aria-label="Close">✕</button></div>
     <div id="modal-body"></div>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="../assets/js/config.js"></script>
 <script src="../assets/js/supabase-client.js"></script>

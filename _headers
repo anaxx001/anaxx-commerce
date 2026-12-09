@@ -5,7 +5,9 @@
 # Cloudflare Pages parses comment lines as a separate entry, so never put
 # them between a "/*" line and its indented header lines).
 #   default-src 'self'              everything else must come from this site.
-#   script-src  'self' + jsDelivr   our own JS + the PINNED Supabase SDK.
+#   script-src  'self'               our own JS only. The Supabase SDK is
+#                                   self-hosted at assets/js/vendor/ so a CDN
+#                                   outage or an ad-blocker cannot break the site.
 #   style-src   'self' 'unsafe-inline'
 #                                   the app sets inline style attributes and
 #                                   CSS variables at runtime, so inline is needed.
@@ -18,14 +20,14 @@
 # IMPORTANT: if you later add Google Fonts or any other CDN, add its host to
 # the matching directive or the browser blocks it. Google Fonts needs
 # https://fonts.googleapis.com in style-src and https://fonts.gstatic.com in
-# font-src; any new script CDN needs its host in script-src.
+# font-src. Any new third-party script needs its host added to script-src.
 
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; font-src 'self' data:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; font-src 'self' data:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'
 
 /admin/*
   X-Robots-Tag: noindex, nofollow

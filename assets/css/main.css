@@ -87,7 +87,7 @@ p{margin:0 0 1em}
 .header-wa:hover{background:#0E6E3B;color:#fff;text-decoration:none;transform:translateY(-1px)}
 .header-wa:focus-visible{outline:2px solid #0E6E3B;outline-offset:2px}
 .header-wa svg.wa-icon{flex:0 0 auto;display:block}
-@media(max-width:560px){
+@media(max-width:1023px){
   .header-wa{width:44px;height:44px;padding:0;border-radius:50%;font-size:1.05rem}
   .header-wa .header-wa-label{display:none}
   /* keep the wordmark from overflowing when three controls sit next to it */
@@ -96,7 +96,7 @@ p{margin:0 0 1em}
   .brand img{width:34px;height:34px}
   #brand-tagline{display:none}
 }
-@media(max-width:860px){
+@media(max-width:1099px){
   .nav-toggle{display:block}
   .main-nav{position:absolute;top:100%;left:0;right:0;background:#FAF7F1;flex-direction:column;align-items:stretch;padding:14px 4% 18px;border-bottom:1px solid var(--line);display:none;box-shadow:var(--shadow)}
   .main-nav.open{display:flex}
@@ -114,8 +114,14 @@ p{margin:0 0 1em}
 .btn-outline:hover{border-color:var(--bronze);color:#7A5A2E}
 .btn-gold{background:var(--bronze);color:#fff}
 .btn-gold:hover{background:var(--charcoal);color:#FAF7F1}
-.btn-whatsapp{background:#128C4B;color:#fff}
-.btn-whatsapp:hover{background:#0E6E3B;color:#fff}
+.btn-whatsapp{background:#0E7A42;color:#fff}
+.btn-whatsapp:hover{background:#0A6135;color:#fff}
+/* The contact section is .section-charcoal, whose `.section-charcoal a{color:bronze}`
+   rule was winning over this button's white label and turning it bronze-on-green
+   (1.91:1). These overrides restore white text at 5.4:1. */
+.section-charcoal .btn-whatsapp,
+.section-charcoal .btn-whatsapp:hover,
+.section-charcoal .btn-whatsapp:visited{color:#fff}
 .btn-block{width:100%}
 .btn-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
 .center .btn-row{justify-content:center}
@@ -192,6 +198,8 @@ p{margin:0 0 1em}
 
 /* Forms */
 .form-card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius-lg);padding:26px;box-shadow:var(--shadow)}
+/* helper text inside the white form card must use the normal muted ink, not the light-on-dark one */
+.section-charcoal .form-card .muted,.section-charcoal .form-card p{color:var(--muted)}
 .field{margin-bottom:15px}
 .field label{display:block;font-weight:800;font-size:.9rem;color:var(--charcoal);margin-bottom:6px}
 .field input,.field textarea,.field select{width:100%;padding:12px 14px;border:1px solid #B9AE94;border-radius:10px;font:inherit;background:#fff;color:var(--charcoal);min-height:48px}
@@ -227,7 +235,9 @@ html[data-theme="dark"] .content-error .content-error-box{background:#1E1B15;bor
 @media(max-width:860px){.footer-grid{grid-template-columns:1fr}}
 .footer-bottom{border-top:1px solid #4A463C;margin-top:26px;padding-top:16px;font-size:.85rem;color:#D8CFB8}
 .social-row{display:flex;gap:10px;flex-wrap:wrap}
-.social-row a{border:1px solid #6B665A;padding:9px 15px;border-radius:999px;font-size:.9rem;color:#F5EFE0}
+.social-row a{border:1px solid #6B665A;padding:9px 15px;border-radius:999px;font-size:.9rem;color:#F5EFE0;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.social-row svg{width:17px;height:17px;flex:0 0 auto;opacity:.85;transition:opacity .25s ease}
+.social-row a:hover svg{opacity:1}
 .social-row a:hover{border-color:var(--bronze-2);color:var(--bronze-2);text-decoration:none}
 
 /* Toast + reveal (JS-gated so content shows if JS is disabled) */
@@ -362,21 +372,21 @@ html[data-theme="dark"] .hero::before{background:radial-gradient(circle,rgba(201
 .section{position:relative}
 .atmosphere{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 .section>.container,.section>.atmosphere~.container{position:relative;z-index:1}
-.at-glow{position:absolute;width:640px;height:640px;border-radius:50%;top:-260px;right:-160px;background:radial-gradient(circle,rgba(201,169,106,.20),transparent 62%);animation:atDrift 14s ease-in-out infinite alternate;will-change:transform}
+.at-glow{position:absolute;width:640px;height:640px;border-radius:50%;top:-260px;right:-160px;background:radial-gradient(circle,rgba(201,169,106,.34),transparent 64%);animation:atDrift 14s ease-in-out infinite alternate;will-change:transform}
 .at-glow::after{content:"";position:absolute;width:420px;height:420px;border-radius:50%;left:-220px;bottom:-260px;background:radial-gradient(circle,rgba(166,124,68,.12),transparent 62%)}
-@keyframes atDrift{from{transform:translate(0,0)}to{transform:translate(-36px,26px)}}
-.at-waves{position:absolute;left:0;right:0;bottom:-2px;height:120px;opacity:.5;background:
-  radial-gradient(ellipse 60% 100% at 20% 100%,rgba(201,169,106,.10),transparent 70%),
-  radial-gradient(ellipse 55% 90% at 75% 100%,rgba(166,124,68,.08),transparent 70%);
+@keyframes atDrift{from{transform:translate(0,0)}to{transform:translate(-64px,44px)}}
+.at-waves{position:absolute;left:0;right:0;bottom:-2px;height:140px;opacity:.85;background:
+  radial-gradient(ellipse 60% 100% at 20% 100%,rgba(201,169,106,.22),transparent 72%),
+  radial-gradient(ellipse 55% 90% at 75% 100%,rgba(166,124,68,.18),transparent 72%);
   animation:atWave 11s ease-in-out infinite alternate}
-@keyframes atWave{from{transform:translateX(0)}to{transform:translateX(28px)}}
+@keyframes atWave{from{transform:translateX(0)}to{transform:translateX(48px)}}
 .at-dust{position:absolute;top:-140px;left:-140px;right:-140px;bottom:-140px;background-image:
-  radial-gradient(circle,rgba(166,124,68,.55) 1px,transparent 1.6px),
-  radial-gradient(circle,rgba(201,169,106,.45) 1px,transparent 1.6px),
-  radial-gradient(circle,rgba(166,124,68,.35) 1px,transparent 1.6px);
-  background-size:180px 180px,260px 260px,340px 340px;background-position:20px 30px,90px 120px,150px 60px;
-  opacity:.5;animation:atDust 22s linear infinite}
-@keyframes atDust{from{transform:translate3d(0,0,0)}to{transform:translate3d(-70px,-80px,0)}}
+  radial-gradient(circle,rgba(166,124,68,.85) 1.4px,transparent 2.1px),
+  radial-gradient(circle,rgba(201,169,106,.75) 1.4px,transparent 2.1px),
+  radial-gradient(circle,rgba(166,124,68,.6) 1.3px,transparent 2px);
+  background-size:150px 150px,210px 210px,280px 280px;background-position:20px 30px,90px 120px,150px 60px;
+  opacity:.8;animation:atDust 16s linear infinite}
+@keyframes atDust{from{transform:translate3d(0,0,0)}to{transform:translate3d(-120px,-140px,0)}}
 .atmosphere-soft{opacity:.55}
 .atmosphere-soft .at-glow{width:480px;height:480px;top:-200px;right:-120px}
 html[data-theme="dark"] .at-glow{background:radial-gradient(circle,rgba(201,169,106,.14),transparent 62%)}
@@ -442,21 +452,989 @@ html[data-theme="dark"] .float-card strong{color:#F5EFE0}
   .card{padding:28px}
   .footer-grid{gap:40px}
 }
-/* Header: brand left, nav right on desktop; hamburger only on mobile */
-@media(min-width:861px){
+/* Header: brand left, nav right on desktop; hamburger below 1100.
+   1024 was too early: 7 links + WhatsApp + theme toggle wrapped
+   and pushed Contact onto a second row. 1100 is the first width
+   where the whole nav fits on one line. */
+@media(min-width:1100px){
   .header-inner{padding:16px 0}
   .main-nav{margin-left:auto}
   .header-actions{order:3;margin-left:14px}
   .nav-toggle{display:none}
 }
-@media(max-width:860px){
+@media(max-width:1099px){
   .header-actions{margin-left:auto}
   .main-nav{margin-left:0}
 }
-/* Prevent horizontal overflow from atmosphere/float cards (clip avoids breaking sticky header) */
-html,body{overflow-x:clip}
+/* Prevent horizontal overflow from atmosphere/float cards.
+   NOTE: only body gets overflow-x here. Putting overflow-x on <html> breaks
+   position:sticky on .site-header (and body.nav-locked's overflow:hidden then
+   scrolls the whole header + menu off-screen — that was the "hamburger stops
+   working after scrolling" bug). */
+body{overflow-x:clip}
 .hero,.section{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   .at-glow,.at-waves,.at-dust,.float-wa,.float-cat{animation:none!important}
   .atmosphere{opacity:.4}
 }
+
+
+/* ============================================================
+   v5 — pinned header, solid mobile menu, back-to-top,
+        calmer ambient background
+   ============================================================ */
+
+/* Header stays pinned on mobile and desktop. scroll-padding stops
+   in-page anchors from landing under the bar. */
+.site-header{position:sticky;top:0;z-index:60}
+html{scroll-padding-top:86px}
+@media(max-width:860px){html{scroll-padding-top:76px}}
+
+/* Open mobile menu: solid panel, dimmed backdrop, no page visible
+   behind it, and no page scroll while it is open. */
+.nav-backdrop{position:fixed;inset:0;background:rgba(20,18,14,.5);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease;z-index:48}
+.nav-backdrop.open{opacity:1;visibility:visible}
+body.nav-locked{overflow:hidden;touch-action:none}
+@media(max-width:860px){
+  .main-nav{background:#FAF7F1!important;z-index:55;box-shadow:0 18px 44px rgba(20,18,14,.2)}
+  html[data-theme="dark"] .main-nav{background:#14120E!important}
+  .main-nav.open{max-height:calc(100vh - 68px);overflow-y:auto}
+}
+
+/* Scroll-aware back-to-top / scroll-down button */
+.back-to-top{position:fixed;right:16px;bottom:16px;z-index:45;width:46px;height:46px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--charcoal,#1C1B18);color:#F5EFE0;border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 24px rgba(20,18,14,.22);cursor:pointer;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .22s ease,transform .22s ease,visibility .22s}
+.back-to-top.show{opacity:1;visibility:visible;transform:none}
+.back-to-top svg{transition:transform .25s ease}
+.back-to-top.is-top svg{transform:rotate(180deg)}
+html[data-theme="dark"] .back-to-top{background:#EDE6D3;color:#14120E;border-color:rgba(0,0,0,.15)}
+
+/* Background: visible but calm dust. Sparse dots, slow drift. */
+.at-dust{
+  opacity:.5!important;
+  animation-duration:34s!important;
+  background-image:radial-gradient(circle,rgba(140,116,72,.7) 1.1px,transparent 1.7px),
+                   radial-gradient(circle,rgba(166,124,68,.55) .9px,transparent 1.5px);
+  background-size:96px 96px,150px 150px;
+  background-position:0 0,47px 61px;
+}
+html[data-theme="dark"] .at-dust{opacity:.22!important}
+
+@media(prefers-reduced-motion:reduce){
+  .at-dust{animation:none!important}
+  .back-to-top{transition:none}
+  .nav-backdrop{transition:none}
+}
+
+/* ============================================================
+   v6 — site-wide background atmosphere, reliable sticky header,
+        single-column mobile menu with a proper Contact CTA
+   ============================================================ */
+
+/* --- Site-wide fixed atmosphere, behind all content -------------
+   One fixed, pointer-events:none container holding the three cheap
+   layers (glow / waves / dust). Content sits above it because main,
+   header and footer are positioned and z-indexed. */
+.bg-atmosphere{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;contain:strict}
+.bg-atmosphere .at-glow{opacity:.85}
+.bg-atmosphere .at-waves{bottom:0;height:210px;opacity:.75}
+html[data-theme="dark"] .bg-atmosphere .at-glow{opacity:.55}
+html[data-theme="dark"] .bg-atmosphere .at-waves{opacity:.45}
+main,.site-footer{position:relative;z-index:1}
+
+/* --- Sticky header must survive the open-menu scroll lock -------
+   .site-header already has position:sticky + z-index:60 (v5 block).
+   body.nav-locked only stops page scrolling; it must not change which
+   element scrolls, or the pinned header (and the menu inside it) jumps
+   off-screen. Keeping overflow-x off <html> is what fixes that. */
+body.nav-locked{overflow:hidden;touch-action:none;overscroll-behavior:contain}
+
+/* --- Mobile menu: single column, generous tap targets ----------- */
+@media(max-width:860px){
+  .main-nav{
+    position:absolute;top:100%;left:0;right:0;
+    flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;
+    padding:10px 16px 18px;
+    overflow-y:auto;-webkit-overflow-scrolling:touch;
+    border-radius:0 0 18px 18px;
+  }
+  .main-nav.open{padding:10px 16px 18px;max-height:calc(100vh - 68px);max-height:calc(100dvh - 68px)}
+  .main-nav a{
+    display:flex;align-items:center;
+    min-height:52px;padding:12px 10px;
+    font-size:1rem;font-weight:700;letter-spacing:.01em;
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
+  }
+  /* hamburger matches the round theme/WhatsApp buttons */
+  .nav-toggle{
+    width:44px;height:44px;padding:0;border-radius:50%;
+    display:grid;place-items:center;font-size:1.15rem;line-height:1;
+    flex:0 0 44px;
+  }
+
+  /* kill the desktop hover underline artifact in the stacked menu */
+  .main-nav a::after{display:none}
+  .main-nav a.active{background:rgba(201,169,106,.12);border-radius:10px}
+  .main-nav a:active{background:rgba(166,124,68,.14)}
+  .main-nav a:last-child{border-bottom:none}
+
+  /* Contact: one clean full-width button on its own row */
+  .main-nav .nav-cta{
+    margin:14px 0 2px;padding:0 20px;
+    height:52px;min-height:52px;
+    display:flex;align-items:center;justify-content:center;
+    border:0;border-radius:12px;
+    background:var(--charcoal);color:#FAF7F1!important;
+    font-weight:800;font-size:1rem;letter-spacing:.01em;
+    box-shadow:0 10px 22px rgba(28,27,24,.22);
+    white-space:nowrap;overflow:visible;
+  }
+  .main-nav .nav-cta:active{transform:translateY(1px);background:var(--bronze)}
+  html[data-theme="dark"] .main-nav .nav-cta{
+    background:var(--bronze-2);color:#1C1B18!important;
+    box-shadow:0 10px 22px rgba(0,0,0,.45);
+  }
+}
+/* --- Reduced motion: freeze the new background layers ----------- */
+@media(prefers-reduced-motion:reduce){
+  .bg-atmosphere .at-glow,
+  .bg-atmosphere .at-waves,
+  .bg-atmosphere .at-dust{animation:none!important}
+  .bg-atmosphere .at-dust{opacity:.28!important}
+}
+
+/* ---- Brand banner video (top of page, silent, loops) ---- */
+.brand-banner{position:relative;width:100%;line-height:0;background:#050505}
+.brand-banner video{display:block;width:100%;height:auto;max-height:min(62vw,420px);object-fit:cover;pointer-events:none}
+@media(min-width:861px){.brand-banner video{max-height:460px}}
+
+/* ---- Brand text breathing room (mobile) ---- */
+.brand{gap:10px;min-width:0}
+.brand-text{display:flex;flex-direction:column;min-width:0}
+.brand-text #brand-name{white-space:nowrap;letter-spacing:.01em;overflow:visible;text-overflow:clip}
+.brand-text #brand-tagline{white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+@media(max-width:560px){
+  /* name must never truncate: shrink until it fits, tagline may ellipsize */
+  .brand-text #brand-name{font-size:.72rem;max-width:none;white-space:nowrap}
+  .brand-text{min-width:max-content}
+  .brand{gap:8px}
+  .header-wa+.theme-toggle+.nav-toggle{margin-left:auto}
+}
+
+/* ============================================================
+   v7 — opening block (banner → hero), one vertical rhythm,
+        and card breathing room
+   Layout/spacing only. No markup change, no JS, no libraries.
+   Everything below is appended last so it wins the cascade
+   instead of the scattered per-breakpoint padding overrides
+   in v1–v6.
+   ============================================================ */
+
+/* --- 1. Spacing tokens: ONE rhythm for the whole page -------- */
+:root{
+  --sect-y:52px;            /* section top+bottom padding, phone      */
+  --hero-top:32px;          /* hero rides up into the banner fade     */
+  --hero-bottom:44px;
+  --grid-gap:24px;          /* card grid gap (was a flat 16px)        */
+  --card-pad:24px;          /* card inner padding (was 20px)          */
+  --banner-fade:64px;       /* height of the dark → ivory dissolve    */
+  --banner-fade-rgb:250,247,241; /* = ivory, light theme              */
+}
+@media(min-width:561px){:root{--sect-y:56px;--hero-top:44px;--hero-bottom:56px;--grid-gap:26px;--card-pad:24px;--banner-fade:80px}}
+@media(min-width:861px){:root{--sect-y:72px;--hero-top:56px;--hero-bottom:64px;--grid-gap:28px;--card-pad:26px;--banner-fade:92px}}
+@media(min-width:1025px){:root{--sect-y:84px;--hero-top:60px;--hero-bottom:72px;--grid-gap:30px;--card-pad:28px;--banner-fade:104px}}
+@media(min-width:1441px){:root{--sect-y:96px;--hero-top:64px;--hero-bottom:80px;--grid-gap:32px;--card-pad:30px;--banner-fade:112px}}
+
+.section{padding:var(--sect-y) 0}
+/* the hero is the only section that overrides the rhythm: it is the
+   lower half of the opening block, not a standalone band. */
+.hero,.hero.section{padding:var(--hero-top) 0 var(--hero-bottom)}
+
+/* --- 2. Banner → hero: no hard box edge --------------------- */
+/* The video's bottom edge dissolves into the page background with a
+   multi-stop gradient (opaque video → page colour). Nothing overlaps
+   hero text, so contrast is untouched. Colours come from --ivory, so
+   the dark theme gets its own dissolve automatically. */
+html[data-theme="dark"]{--banner-fade-rgb:20,18,14}
+.brand-banner{isolation:isolate}
+.brand-banner::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:var(--banner-fade);
+  background:linear-gradient(to bottom,
+    rgba(var(--banner-fade-rgb),0) 0%,
+    rgba(var(--banner-fade-rgb),.18) 26%,
+    rgba(var(--banner-fade-rgb),.50) 52%,
+    rgba(var(--banner-fade-rgb),.82) 76%,
+    var(--ivory) 100%);
+  pointer-events:none;z-index:2;
+}
+/* a soft bronze seam right where the two blocks meet, so the join
+   reads as intentional rather than as a cut */
+.hero.section::after{
+  content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:min(660px,86%);height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(166,124,68,.30),transparent);
+}
+
+/* --- 3. Hero: text and illustration share one centreline ----- */
+.hero-grid{align-items:center;gap:clamp(30px,4vw,52px)}
+.hero-copy{min-width:0}
+.hero-visual{min-width:0;align-self:center}
+.hero-stage{max-width:min(100%,520px)}
+/* float cards: perch them on the mock's top edge so they never run
+   past the container, sit on the headline / CTA, or cover the mock's
+   own "Order on WhatsApp" bar at the bottom */
+.float-wa{top:-52px;right:0;bottom:auto}
+.float-cat{top:-52px;left:0;bottom:auto}
+@media(max-width:860px){
+  .hero-grid{gap:32px}
+  .hero-stage{max-width:min(100%,460px)}
+}
+
+/* --- 4. Cards: real gaps, real padding ---------------------- */
+.grid{gap:var(--grid-gap)}
+.card{padding:var(--card-pad)}
+.card.portfolio-card{padding:0}
+.form-card{padding:calc(var(--card-pad) + 4px)}
+.contact-grid{gap:var(--grid-gap)}
+.steps{gap:calc(var(--grid-gap) - 8px)}
+.step{padding:var(--card-pad)}
+
+/* --- 5. FAQ follows the same rhythm ------------------------- */
+/* FAQ rows are stacked, so their gap uses the same token as the grids */
+.faq-item{margin-bottom:var(--grid-gap)}
+.faq-q{padding:var(--card-pad)}
+.faq-a{padding:0 var(--card-pad) var(--card-pad)}
+
+/* --- 6. Phones keep the floating chips, just smaller --------
+   They were display:none under 861px, which left the stacked hero
+   looking empty. Tucked inside the stage they clear the CTA row. */
+@media(max-width:860px){
+  .float-card{display:flex;padding:7px 10px;font-size:.72rem;border-radius:11px;box-shadow:0 10px 24px rgba(0,0,0,.16)}
+  .float-card span{font-size:1rem}
+  .float-card strong{font-size:.76rem}
+  .float-card small{font-size:.66rem}
+  .float-wa{top:-52px;right:0;bottom:auto}
+  .float-cat{top:-44px;left:0;bottom:auto}
+  /* the two chips need the room they now take above the mock */
+  .hero-grid{gap:44px}
+}
+
+
+/* ---- Desktop nav CTA: text link, not a pill ---- */
+@media(min-width:1100px){
+  .main-nav a.nav-cta{background:none;color:var(--charcoal)!important;padding:6px 2px;border-radius:0;font-weight:700}
+  .main-nav a.nav-cta:hover{color:#7A5A2E!important;background:none}
+}
+
+/* ---- 1100-1199px: compact desktop nav ----------------------- */
+/* Full-size nav still wrapped by one row in that band, which is
+   exactly what pushed Contact onto its own line. Tighten instead
+   of dropping back to the hamburger. */
+@media(min-width:1100px) and (max-width:1199px){
+  .main-nav{gap:12px}
+  .main-nav a{font-size:.85rem}
+  .header-inner{gap:10px}
+}
+
+
+/* ============================================================
+   v8 — "Cinematic Commerce Studio" art direction
+   Dark cinematic opening, editorial ivory middle, copper light.
+   Appended last so it wins the cascade over v1–v7.
+   No markup-breaking changes: every rule targets classes that
+   already exist (public.js keeps rendering the same data).
+   Transform/opacity motion only. prefers-reduced-motion honoured.
+   ============================================================ */
+
+:root{
+  --c-ink:#0C0B09;
+  --c-char:#151311;
+  --c-esp:#241E18;
+  --c-esp-2:#2D251E;
+  --c-copper:#C08350;
+  --c-copper-lt:#E4B183;
+  --c-copper-dp:#8E5C31;
+  --c-ivory:#F7F0E5;
+  --c-bone:#FFFDF8;
+  --c-hair-dark:rgba(224,169,109,.20);
+  --c-hair-light:#E2D8C6;
+  --c-ink-soft:rgba(247,240,229,.72);
+  --e-out:cubic-bezier(.2,.7,.2,1);
+}
+
+/* ---------- 1. Type: real display face, tight editorial scale ---- */
+body{font-family:Inter,var(--body-font);font-size:16.5px;letter-spacing:.005em}
+h1,h2,h3,h4,.brand{font-family:"Playfair Display",var(--serif);font-weight:600}
+h2{letter-spacing:-.015em}
+.eyebrow{letter-spacing:.24em;font-size:.68rem;color:var(--c-copper-dp)}
+.section-charcoal .eyebrow,.v8-dark .eyebrow{color:var(--c-copper-lt)}
+
+/* ---------- 2. Header: charcoal plate, copper hairline ----------- */
+.site-header{
+  background:rgba(12,11,9,.82);
+  -webkit-backdrop-filter:saturate(140%) blur(14px);
+  backdrop-filter:saturate(140%) blur(14px);
+  border-bottom:1px solid var(--c-hair-dark);
+  box-shadow:0 1px 0 rgba(255,255,255,.03);
+  transition:background .3s ease,border-color .3s ease,box-shadow .3s ease;
+}
+.site-header.scrolled{background:rgba(12,11,9,.96);box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.site-header .brand{color:var(--c-ivory);letter-spacing:-.01em}
+.site-header .brand-mark{background:linear-gradient(145deg,var(--c-copper-lt),var(--c-copper-dp));color:#17130F;font-family:"Playfair Display",serif;font-weight:700}
+.site-header #brand-tagline{color:var(--c-ink-soft)}
+.site-header .main-nav a{color:var(--c-ivory)}
+.site-header .main-nav a:hover,.site-header .main-nav a.active{color:var(--c-copper-lt)}
+.site-header .main-nav a::after{background:var(--c-copper-lt)}
+.site-header .theme-toggle,.site-header .nav-toggle{background:rgba(255,255,255,.06);border-color:var(--c-hair-dark);color:var(--c-ivory)}
+.site-header .theme-toggle:hover{border-color:var(--c-copper);background:rgba(224,169,109,.14)}
+
+/* mobile menu panel + backdrop */
+@media(max-width:1099px){
+  .main-nav{background:#121110!important;border-bottom:1px solid var(--c-hair-dark)}
+  .main-nav a{color:var(--c-ivory)!important;border-bottom-color:rgba(224,169,109,.14)!important}
+  .main-nav a.active{background:rgba(192,131,80,.16)!important;color:var(--c-copper-lt)!important}
+  .main-nav .nav-cta{background:linear-gradient(145deg,var(--c-copper-lt),var(--c-copper))!important;color:#17130F!important;box-shadow:0 10px 26px rgba(0,0,0,.45)!important}
+}
+.nav-backdrop{background:rgba(6,5,4,.72);backdrop-filter:blur(3px)}
+
+/* ---------- 3. Hero: black stage, copper light, big serif -------- */
+.hero,.hero.section{
+  background:
+    radial-gradient(900px 520px at 78% -8%,rgba(192,131,80,.24),transparent 62%),
+    radial-gradient(700px 460px at 4% 12%,rgba(142,92,49,.20),transparent 66%),
+    linear-gradient(180deg,#0E0D0B 0%,#100F0C 46%,#14120F 100%);
+  color:var(--c-ivory);
+  border-bottom:1px solid rgba(224,169,109,.14);
+  isolation:isolate;
+}
+.hero::after{content:none}
+.hero .hero-copy h1{color:var(--c-ivory);font-weight:500;letter-spacing:-.025em;line-height:1.04;font-size:clamp(2.35rem,7.2vw,4.6rem)}
+.hero .lead{color:var(--c-ink-soft);font-size:1.05rem;line-height:1.7;max-width:52ch}
+.hero .muted{color:rgba(247,240,229,.55)}
+.hero-badge{
+  background:rgba(192,131,80,.14);
+  border:1px solid rgba(224,169,109,.34);
+  color:var(--c-copper-lt);
+  letter-spacing:.2em;text-transform:uppercase;font-size:.66rem;font-weight:700;
+  padding:9px 16px;border-radius:999px;
+  backdrop-filter:blur(6px);
+}
+.hero .btn-primary{background:linear-gradient(145deg,var(--c-copper-lt),var(--c-copper));color:#17130F;border:1px solid rgba(255,255,255,.14);box-shadow:0 16px 40px rgba(192,131,80,.28)}
+.hero .btn-primary:hover{background:linear-gradient(145deg,#F0C398,var(--c-copper-lt));color:#17130F;box-shadow:0 22px 52px rgba(224,169,109,.34)}
+.hero .btn-outline{background:transparent;border:1px solid rgba(247,240,229,.32);color:var(--c-ivory)}
+.hero .btn-outline:hover{border-color:var(--c-copper-lt);color:var(--c-copper-lt);background:rgba(224,169,109,.08)}
+.hero .hero-visual .muted{color:rgba(247,240,229,.45)}
+
+/* dark storefront preview inside the hero */
+.hero .storefront-mock{background:#191713;border:1px solid rgba(224,169,109,.20);box-shadow:0 40px 90px rgba(0,0,0,.62),0 0 0 1px rgba(255,255,255,.03) inset}
+.hero .mock-bar{border-bottom-color:rgba(224,169,109,.16);background:#141210}
+.hero .dot{background:#3A322A}
+.hero .dot:nth-child(1){background:#C08350}
+.hero .mock-url{background:#0F0E0C;color:rgba(247,240,229,.55);border:1px solid rgba(224,169,109,.14)}
+.hero .mock-hero{background:linear-gradient(135deg,#2A211A,#3A2C20);color:var(--c-ivory);border:1px solid rgba(224,169,109,.16)}
+.hero .mock-hero strong{color:var(--c-ivory);font-family:"Playfair Display",serif}
+.hero .mock-card{background:#1E1A16;border-color:rgba(224,169,109,.14)}
+.hero .mock-thumb{background:linear-gradient(160deg,#3B2E23,#2A211A)}
+.hero .mock-line{background:#3A322A}
+.hero .mock-price{color:var(--c-copper-lt)}
+.hero .mock-wa{background:rgba(18,140,75,.16);color:#7FE0A8;border:1px solid rgba(127,224,168,.22)}
+.hero .float-card{background:rgba(30,26,22,.94);border:1px solid rgba(224,169,109,.24);color:var(--c-ivory);box-shadow:0 20px 46px rgba(0,0,0,.55);backdrop-filter:blur(8px)}
+.hero .float-card strong{color:var(--c-ivory)}
+.hero .float-card small{color:rgba(247,240,229,.55)}
+
+/* copper halo behind the stage */
+.hero-stage::before{
+  content:"";position:absolute;inset:-14% -10%;z-index:-1;border-radius:50%;
+  background:radial-gradient(circle at 50% 45%,rgba(192,131,80,.30),rgba(192,131,80,0) 62%);
+  filter:blur(8px);
+  animation:v8Halo 12s ease-in-out infinite alternate;
+}
+@keyframes v8Halo{from{opacity:.65;transform:scale(.96)}to{opacity:1;transform:scale(1.06)}}
+
+/* capability strip under the hero CTAs */
+.v8-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.v8-strip span{
+  font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  color:rgba(247,240,229,.72);
+  border:1px solid rgba(224,169,109,.24);border-radius:999px;
+  padding:7px 13px;background:rgba(255,255,255,.03);
+}
+
+/* ---------- 4. Marquee band: obvious, slow, copper --------------- */
+.v8-marquee{
+  position:relative;overflow:hidden;background:var(--c-esp);
+  border-top:1px solid rgba(224,169,109,.16);border-bottom:1px solid rgba(224,169,109,.16);
+  padding:14px 0;z-index:1;
+}
+.v8-marquee-track{display:flex;width:max-content;animation:v8Slide 32s linear infinite}
+.v8-marquee-track>span{
+  font-family:"Playfair Display",serif;font-style:italic;font-size:1rem;color:rgba(247,240,229,.82);
+  padding:0 22px;white-space:nowrap;display:inline-flex;align-items:center;gap:22px;
+}
+.v8-marquee-track>span::after{content:"◆";font-style:normal;font-size:.55rem;color:var(--c-copper)}
+@keyframes v8Slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ---------- 5. Section-level art direction ---------------------- */
+.section:not(.section-charcoal):not(.hero){background:var(--c-ivory)}
+.section-sand{background:var(--c-bone)!important}
+.section-charcoal{background:linear-gradient(180deg,#121110,#171512)!important;color:var(--c-ivory)}
+.section-charcoal h2{color:var(--c-ivory)}
+.section-charcoal .lead{color:var(--c-ink-soft)}
+.section-charcoal .card{background:#1D1A16;border-color:rgba(224,169,109,.18)}
+.section-charcoal .card h3{color:var(--c-ivory)}
+.section-charcoal .card p{color:var(--c-ink-soft)}
+.section-charcoal a{color:var(--c-copper-lt)}
+
+/* editorial eyebrow rule for light sections */
+.section:not(.section-charcoal) .eyebrow{display:inline-flex;align-items:center;gap:10px}
+.section:not(.section-charcoal) .eyebrow::before{content:"";width:26px;height:1px;background:var(--c-copper)}
+
+/* ---------- 6. Services: floating cards ------------------------- */
+#services .grid{grid-template-columns:repeat(4,1fr)}
+@media(max-width:1024px){#services .grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){#services .grid{grid-template-columns:1fr}}
+#services .card{
+  background:var(--c-bone);border:1px solid var(--c-hair-light);border-radius:18px;
+  padding:26px 22px;position:relative;overflow:hidden;box-shadow:0 2px 0 rgba(12,11,9,.03);
+}
+#services .card::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--c-copper),transparent);
+  transform:scaleX(0);transform-origin:center;transition:transform .5s var(--e-out);
+}
+#services .card:hover{transform:translateY(-6px);box-shadow:0 26px 54px rgba(12,11,9,.14);border-color:rgba(192,131,80,.5)}
+#services .card:hover::after{transform:scaleX(1)}
+#services .card-icon{background:linear-gradient(145deg,#F1E4D1,#E4D3B8);color:var(--c-copper-dp);border-radius:14px}
+#services .card h3{font-size:1.12rem}
+
+/* ---------- 7. Portfolio: dark showcase with brand identities ---- */
+#portfolio{background:linear-gradient(180deg,#121110,#1A1713)!important;color:var(--c-ivory)}
+#portfolio h2{color:var(--c-ivory)}
+#portfolio .lead{color:var(--c-ink-soft)}
+#portfolio .eyebrow{color:var(--c-copper-lt)}
+#portfolio .eyebrow::before{background:var(--c-copper-lt)}
+#portfolio #portfolio-grid{gap:26px}
+
+.showcase{
+  background:#1B1814;border:1px solid rgba(224,169,109,.18);border-radius:20px;
+  overflow:hidden;display:flex;flex-direction:column;
+  transition:transform .45s var(--e-out),box-shadow .45s var(--e-out),border-color .45s ease;
+}
+.showcase:hover{transform:translateY(-6px);border-color:rgba(224,169,109,.45);box-shadow:0 34px 70px rgba(0,0,0,.55)}
+.showcase-preview{
+  position:relative;aspect-ratio:16/10;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  padding:18px;isolation:isolate;
+}
+.showcase-preview::before{
+  content:"";position:absolute;inset:0;z-index:-1;transition:transform .8s var(--e-out);
+}
+.showcase:hover .showcase-preview::before{transform:scale(1.06)}
+.showcase-wordmark{font-family:"Playfair Display",serif;font-size:1.45rem;letter-spacing:.22em;line-height:1;margin-bottom:auto}
+.showcase-tier{
+  position:absolute;top:14px;right:14px;font-size:.6rem;font-weight:800;letter-spacing:.16em;
+  text-transform:uppercase;padding:6px 11px;border-radius:999px;
+}
+.showcase-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:16px;opacity:.92}
+.showcase-tile{height:44px;border-radius:7px;position:relative;overflow:hidden}
+.showcase-tile::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(120deg,transparent 40%,rgba(255,255,255,.22) 50%,transparent 60%);
+  transform:translateX(-120%);
+}
+.showcase:hover .showcase-tile::after{animation:v8Sheen 1.1s var(--e-out) forwards}
+@keyframes v8Sheen{to{transform:translateX(120%)}}
+.showcase-bar{
+  margin-top:10px;border-radius:8px;padding:7px 10px;font-size:.66rem;font-weight:700;
+  letter-spacing:.04em;text-align:center;
+}
+.showcase-body{padding:20px 20px 22px;display:flex;flex-direction:column;gap:8px;flex:1}
+.showcase-tags{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.showcase-body h3{color:var(--c-ivory);font-size:1.18rem;margin:0}
+.showcase-cat{font-size:.7rem;text-transform:uppercase;letter-spacing:.14em;color:rgba(247,240,229,.55);margin:0}
+.showcase-body p{color:rgba(247,240,229,.72);font-size:.9rem;line-height:1.62;margin:0}
+.showcase-link{
+  margin-top:auto;padding-top:12px;font-weight:700;font-size:.86rem;color:var(--c-copper-lt)!important;
+  display:inline-flex;align-items:center;gap:7px;text-decoration:none;
+}
+.showcase-link:hover{color:#fff!important;text-decoration:none}
+.showcase-link .arrow{transition:transform .3s var(--e-out)}
+.showcase-link:hover .arrow{transform:translateX(4px)}
+.demo-tag{background:rgba(224,169,109,.16);color:var(--c-copper-lt);border-color:rgba(224,169,109,.34)}
+.draft-badge{background:rgba(224,169,109,.16);color:var(--c-copper-lt);border-color:rgba(224,169,109,.34)}
+
+/* per-brand preview palettes (set from public.js via data-brand) */
+.showcase[data-brand="velora"] .showcase-preview{background:#1F1712;color:#EFDFC6}
+.showcase[data-brand="velora"] .showcase-preview::before{background:radial-gradient(120% 120% at 80% 0%,#4A3624 0%,#2A1F17 55%,#181210 100%)}
+.showcase[data-brand="velora"] .showcase-preview{background:transparent}
+.showcase[data-brand="velora"] .showcase-tier{background:rgba(239,223,198,.14);color:#EFDFC6;border:1px solid rgba(239,223,198,.28)}
+.showcase[data-brand="velora"] .showcase-tile{background:linear-gradient(155deg,#5A4230,#3A2A1E)}
+.showcase[data-brand="velora"] .showcase-bar{background:rgba(239,223,198,.10);color:#EFDFC6}
+.showcase[data-brand="neria"] .showcase-preview{color:#233028}
+.showcase[data-brand="neria"] .showcase-preview::before{background:radial-gradient(120% 120% at 20% 0%,#FBF8F1 0%,#EDE8DC 52%,#DCD5C4 100%)}
+.showcase[data-brand="neria"] .showcase-tier{background:rgba(35,48,40,.10);color:#233028;border:1px solid rgba(35,48,40,.24)}
+.showcase[data-brand="neria"] .showcase-tile{background:linear-gradient(155deg,#C9D2C4,#A8B7A4)}
+.showcase[data-brand="neria"] .showcase-bar{background:rgba(35,48,40,.08);color:#233028}
+.showcase[data-brand="default"] .showcase-preview{color:#EFDFC6}
+.showcase[data-brand="default"] .showcase-preview::before{background:radial-gradient(120% 120% at 70% 0%,#3B2E22 0%,#241D17 60%,#151210 100%)}
+.showcase[data-brand="default"] .showcase-tier{background:rgba(239,223,198,.12);color:#EFDFC6;border:1px solid rgba(239,223,198,.26)}
+.showcase[data-brand="default"] .showcase-tile{background:linear-gradient(155deg,#4A3928,#2C221A)}
+.showcase[data-brand="default"] .showcase-bar{background:rgba(239,223,198,.09);color:#EFDFC6}
+
+/* ---------- 8. Process: numbered journey ------------------------ */
+#how-it-works .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:0;position:relative;margin-top:34px}
+#how-it-works .steps::before{
+  content:"";position:absolute;left:6%;right:6%;top:22px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(192,131,80,.55),transparent);
+}
+#how-it-works .step{
+  background:transparent;border:0;border-radius:0;box-shadow:none;padding:0 16px;
+  position:relative;text-align:left;
+}
+#how-it-works .step:hover{transform:none;box-shadow:none}
+#how-it-works .step-num{
+  width:44px;height:44px;border-radius:50%;margin-bottom:18px;
+  background:var(--c-bone);border:1px solid rgba(192,131,80,.55);color:var(--c-copper-dp);
+  font-family:"Playfair Display",serif;font-size:1.05rem;font-weight:600;
+  box-shadow:0 0 0 6px var(--c-ivory);
+  transition:transform .35s var(--e-out),background .35s ease,color .35s ease;
+}
+#how-it-works .step:hover .step-num{transform:translateY(-3px) scale(1.06);background:var(--c-copper);color:#17130F;border-color:var(--c-copper)}
+#how-it-works .step h3{font-size:1rem;letter-spacing:.01em;margin-bottom:6px}
+#how-it-works .step p{font-size:.87rem;color:var(--muted);line-height:1.6;margin:0}
+@media(max-width:1000px){
+  #how-it-works .steps{grid-template-columns:1fr;gap:22px}
+  #how-it-works .steps::before{left:22px;right:auto;top:22px;bottom:22px;width:1px;height:auto;background:linear-gradient(180deg,transparent,rgba(192,131,80,.5),transparent)}
+  #how-it-works .step{display:grid;grid-template-columns:44px 1fr;column-gap:16px;padding:0}
+  #how-it-works .step-num{grid-row:span 2;margin:0}
+  #how-it-works .step h3{margin-top:2px}
+}
+
+/* ---------- 9. Pricing: quotation only, copper-edged ------------ */
+.price-card{background:var(--c-bone);border:1px solid var(--c-hair-light);position:relative}
+.price-card.featured{border:1px solid var(--c-copper);box-shadow:0 24px 60px rgba(192,131,80,.16)}
+.price-card.featured::before{
+  content:"Most requested";position:absolute;top:-11px;left:50%;transform:translateX(-50%);
+  background:var(--c-copper);color:#17130F;font-size:.6rem;font-weight:800;letter-spacing:.14em;
+  text-transform:uppercase;padding:5px 12px;border-radius:999px;white-space:nowrap;
+}
+.price{font-size:1.3rem;letter-spacing:.01em;color:var(--c-copper-dp)}
+.price-card .btn-outline:hover{background:var(--c-char);color:var(--c-ivory);border-color:var(--c-char)}
+
+/* ---------- 10. About: editorial pull quote --------------------- */
+#about .lead{color:var(--c-copper-dp)!important;font-size:.78rem!important;letter-spacing:.2em;text-transform:uppercase;font-weight:700!important}
+#about h2{line-height:1.06;letter-spacing:-.02em}
+#about-body p{color:#3A342B;font-size:1rem}
+.mission-box{background:var(--c-bone);border-left:2px solid var(--c-copper);border-radius:0 14px 14px 0}
+
+/* ---------- 11. Benefits: quiet grid, real statements ----------- */
+#benefits .card{background:var(--c-bone);border-color:var(--c-hair-light);border-radius:16px}
+#benefits .card h3{font-size:1.06rem}
+
+/* ---------- 12. FAQ: hairline rows ------------------------------ */
+.faq-item{background:transparent;border:0;border-bottom:1px solid var(--c-hair-light);border-radius:0;margin-bottom:0!important}
+.faq-q{background:none;padding:20px 4px;font-family:"Playfair Display",serif;font-size:1.02rem;font-weight:600}
+.faq-q:hover{background:none;color:var(--c-copper-dp)}
+.faq-q span{color:var(--c-copper);font-family:Inter,sans-serif;font-size:1.2rem;transition:transform .3s var(--e-out)}
+.faq-q[aria-expanded="true"] span{transform:rotate(180deg)}
+.faq-a{padding:0 4px 20px;color:#4A443A;font-size:.95rem}
+
+/* ---------- 13. Contact: dark close with copper form ------------ */
+#contact{
+  background:
+    radial-gradient(760px 460px at 82% 0%,rgba(192,131,80,.20),transparent 62%),
+    linear-gradient(180deg,#14120F,#0E0D0B)!important;
+  color:var(--c-ivory);
+}
+#contact h2{color:var(--c-ivory)}
+#contact .lead{color:var(--c-ink-soft)}
+#contact .eyebrow{color:var(--c-copper-lt)}
+#contact .card{background:#1C1915;border-color:rgba(224,169,109,.18)}
+#contact .card h3{color:var(--c-ivory)}
+#contact .card p,#contact .card .muted{color:var(--c-ink-soft)}
+#contact a{color:var(--c-copper-lt)}
+#contact .form-card{background:#1C1915;border:1px solid rgba(224,169,109,.22);box-shadow:0 30px 70px rgba(0,0,0,.5)}
+#contact .form-card .muted,#contact .form-card p{color:rgba(247,240,229,.6)!important}
+#contact .field label{color:var(--c-ivory)}
+#contact .field input,#contact .field textarea,#contact .field select{background:#121110;border-color:rgba(224,169,109,.24);color:var(--c-ivory)}
+#contact .field input::placeholder,#contact .field textarea::placeholder{color:rgba(247,240,229,.4)}
+#contact .field input:focus,#contact .field textarea:focus{outline:none;border-color:var(--c-copper);box-shadow:0 0 0 3px rgba(192,131,80,.18)}
+#contact .btn-primary{background:linear-gradient(145deg,var(--c-copper-lt),var(--c-copper));color:#17130F;box-shadow:0 16px 36px rgba(192,131,80,.26)}
+#contact .btn-whatsapp{background:#128C4B;border:1px solid #0E6E3B}
+
+/* ---------- 14. Footer ----------------------------------------- */
+.site-footer{background:#0B0A08;border-top:1px solid rgba(224,169,109,.16)}
+.site-footer h4{font-size:.82rem;letter-spacing:.2em;text-transform:uppercase;color:var(--c-copper-lt)}
+.footer-grid{grid-template-columns:1.6fr 1fr 1fr}
+.footer-bottom{border-top-color:rgba(224,169,109,.14);color:rgba(247,240,229,.5)}
+.social-row a{border-color:rgba(224,169,109,.28)}
+
+/* ---------- 15. Reveal: more obvious, still cheap --------------- */
+.js .reveal{opacity:0;transform:translateY(26px) scale(.99);transition:opacity .8s var(--e-out),transform .8s var(--e-out)}
+.js .reveal.visible{opacity:1;transform:none}
+
+/* ---------- 16. Motion safety ---------------------------------- */
+@media(prefers-reduced-motion:reduce){
+  .v8-marquee-track{animation:none}
+  .hero-stage::before{animation:none}
+  .showcase:hover .showcase-tile::after{animation:none}
+  .js .reveal{opacity:1;transform:none}
+}
+
+/* ---------- 17. Phone refinements (Churchill is phone-first) ---- */
+@media(max-width:600px){
+  body{font-size:16px}
+  .hero .hero-copy h1{font-size:2.32rem;line-height:1.06}
+  .hero .lead{font-size:.98rem}
+  .v8-strip span{font-size:.63rem;padding:6px 10px}
+  .v8-marquee-track>span{font-size:.9rem;padding:0 14px;gap:14px}
+  #services .card{padding:22px 18px}
+  .showcase-preview{aspect-ratio:4/3;padding:15px}
+  .showcase-wordmark{font-size:1.2rem;letter-spacing:.18em}
+  .showcase-tiles{gap:6px}
+  .showcase-tile{height:38px}
+  .faq-q{padding:18px 2px;font-size:.97rem}
+  .section-charcoal,#portfolio,#contact{padding-left:0;padding-right:0}
+}
+
+/* ---------- 18. Stacking fixes for the v8 hero stage ------------- */
+.hero-stage{position:relative;z-index:0}
+.hero .hero-visual{position:relative}
+#portfolio .grid-2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:760px){#portfolio .grid-2{grid-template-columns:1fr}}
+#services .grid[class*="grid-3"]{grid-template-columns:repeat(4,1fr)}
+@media(max-width:1024px){#services .grid[class*="grid-3"]{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){#services .grid[class*="grid-3"]{grid-template-columns:1fr}}
+
+/* ---------- 19. v8 corrections ---------------------------------- */
+/* the banner is now dissolving into a near-black stage, not ivory,
+   so the old light fade is replaced with the hero's own base tone */
+.brand-banner::after{
+  background:linear-gradient(to bottom,
+    rgba(14,13,11,0) 0%,
+    rgba(14,13,11,.22) 28%,
+    rgba(14,13,11,.58) 56%,
+    rgba(14,13,11,.88) 80%,
+    #0E0D0B 100%)!important;
+}
+/* Contact is the last nav item and picks up .nav-cta; on desktop it
+   must read as plain text, per the agreed header rule */
+@media(min-width:1100px){
+  .site-header .main-nav .nav-cta{
+    background:none!important;color:var(--c-ivory)!important;
+    padding:0!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+  }
+  .site-header .main-nav .nav-cta:hover{color:var(--c-copper-lt)!important;background:none!important}
+}
+/* six services in the database: a tidy 3x2 reads better than 4+2 */
+#services .grid[class*="grid-3"]{grid-template-columns:repeat(3,1fr)}
+@media(max-width:1024px){#services .grid[class*="grid-3"]{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){#services .grid[class*="grid-3"]{grid-template-columns:1fr}}
+
+/* ---------- 20. Showcase: real screenshots vs CSS sketch ---------- */
+.showcase-shot{padding:0;justify-content:flex-start;background:#100E0C;aspect-ratio:16/10}
+.showcase-shot img{
+  width:100%;height:100%;object-fit:cover;object-position:top center;display:block;
+  transition:transform .8s var(--e-out);
+}
+.showcase:hover .showcase-shot img{transform:scale(1.035)}
+.showcase-shot .showcase-tier{
+  z-index:2;background:rgba(12,11,9,.74);color:var(--c-copper-lt);
+  border:1px solid rgba(224,169,109,.34);backdrop-filter:blur(6px);
+}
+.showcase-link.is-muted{color:rgba(247,240,229,.42)!important;font-weight:600;cursor:default}
+.showcase-link.is-muted:hover{color:rgba(247,240,229,.42)!important}
+#portfolio .grid-2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+@media(max-width:700px){#portfolio .grid-2{grid-template-columns:1fr}}
+
+/* ---------- 21. Tier chip moves out of the image ---------- */
+.showcase-tier{
+  position:static!important;align-self:flex-start;display:inline-block;
+  font-size:.6rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+  padding:5px 10px;border-radius:999px;
+  background:rgba(224,169,109,.14);color:var(--c-copper-lt);border:1px solid rgba(224,169,109,.32);
+}
+.showcase-shot img{object-position:top left}
+.showcase-preview{aspect-ratio:16/10}
+.showcase[data-brand="neria"] .showcase-tier{background:rgba(35,48,40,.10);color:#233028;border:1px solid rgba(35,48,40,.24)}
+.demo-tag,.draft-badge{position:static}
+
+/* ---------- 22. Chip legibility + screenshot crop softening ---------- */
+.showcase[data-brand="neria"] .showcase-tier{
+  background:rgba(224,169,109,.14)!important;color:var(--c-copper-lt)!important;
+  border:1px solid rgba(224,169,109,.32)!important;
+}
+.showcase-shot{position:relative}
+.showcase-shot::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:38%;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(16,14,12,0),rgba(16,14,12,.55));
+}
+.showcase:hover .showcase-shot::after{opacity:.75;transition:opacity .4s ease}
+
+/* ---------- 23. Inline SVG service icons ---------- */
+.card-icon svg{width:24px;height:24px;display:block}
+.card-icon{color:var(--c-copper-dp)}
+
+/* ---------- 24. Pricing cards: aligned buttons ---------- */
+.price-card{display:flex;flex-direction:column}
+.price-card .price{min-height:2.6em;display:flex;align-items:center}
+.price-card .check-list{flex:1}
+.price-card .btn{margin-top:18px}
+
+/* ---------- 25. Mobile hero collage: no collisions ---------- */
+@media(max-width:640px){
+  .hero-visual .float-card{display:none!important}
+  .hero-stage{padding:0}
+  .storefront-mock{max-width:100%;margin:0 auto}
+  .hero .hero-visual{margin-top:6px}
+  .mock-emoji, .mock-wa{font-size:.8rem}
+}
+
+/* ============================================================
+   26. HERO v9 — "navy stage" restyle (poster reference)
+   Scope: the opening section only. Nothing below the hero is
+   touched. Vanilla CSS, no libraries, no new fonts.
+   Palette: near-black navy base, emerald as a second accent
+   beside the existing copper, geometric sans headline.
+   Motion: transform/opacity only, frozen under
+   prefers-reduced-motion (block at the end).
+   ============================================================ */
+:root{
+  --hx-navy-0:#101A2C;      /* top, meets the banner dissolve   */
+  --hx-navy-1:#0C1626;
+  --hx-navy-2:#0A1220;      /* bottom, darkest                  */
+  --hx-em:#D9A441;
+  --hx-em-dp:#C9A96A;
+  --hx-copper:#C9A96A;
+  --hx-copper-dp:#A67C44;
+  --hx-white:#F4F1EA;       /* warm off-white headline          */
+  --hx-body:#CBD6E6;        /* hero body copy (AA on navy)      */
+  --hx-hair:rgba(201,169,106,.26);
+  --hx-sans:system-ui,-apple-system,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+
+/* ---------- 26.1 The stage ---------------------------------- */
+.hero,.hero.section{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:
+    radial-gradient(760px 480px at 86% 4%,rgba(217,164,65,.11),transparent 62%),
+    radial-gradient(700px 440px at 2% 96%,rgba(166,124,68,.13),transparent 66%),
+    linear-gradient(180deg,var(--hx-navy-0) 0%,var(--hx-navy-1) 54%,var(--hx-navy-2) 100%);
+  color:var(--hx-white);
+  border-bottom:1px solid rgba(217,164,65,.20);
+}
+.hero>.container{position:relative;z-index:2}
+
+/* banner -> hero: the video dissolves into the SAME navy, so there
+   is no pale band at the join (overrides the v8 warm-black fade) */
+.brand-banner::after{
+  background:linear-gradient(to bottom,
+    rgba(16,26,44,0) 0%,
+    rgba(16,26,44,.24) 30%,
+    rgba(16,26,44,.58) 58%,
+    rgba(16,26,44,.88) 82%,
+    #101A2C 100%)!important;
+}
+
+/* ---------- 26.2 Two radial glows behind the content -------- */
+.hero-glows{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.hero-glow{position:absolute;border-radius:50%;pointer-events:none;will-change:transform,opacity;transform:translate3d(0,0,0)}
+.hero-glow-em{
+  width:min(820px,116vw);aspect-ratio:1;right:-16%;top:-14%;
+  background:radial-gradient(circle,rgba(217,164,65,.26) 0%,rgba(217,164,65,.09) 44%,rgba(217,164,65,0) 70%);
+  animation:hxGlowA 19s ease-in-out infinite alternate;
+}
+.hero-glow-cu{
+  width:min(720px,104vw);aspect-ratio:1;left:-18%;bottom:-26%;
+  background:radial-gradient(circle,rgba(201,169,106,.24) 0%,rgba(166,124,68,.08) 46%,rgba(166,124,68,0) 72%);
+  animation:hxGlowB 23s ease-in-out infinite alternate;
+}
+@keyframes hxGlowA{from{opacity:.75;transform:translate3d(0,0,0) scale(1)}to{opacity:1;transform:translate3d(5%,6%,0) scale(1.10)}}
+@keyframes hxGlowB{from{opacity:.9;transform:translate3d(0,0,0) scale(1.05)}to{opacity:.62;transform:translate3d(-6%,-5%,0) scale(.95)}}
+
+/* ---------- 26.3 Eyebrow: caps between two hairlines -------- */
+.hero .hero-eyebrow{
+  display:flex;align-items:center;gap:14px;
+  margin:0 0 20px;max-width:min(560px,100%);padding:0;
+}
+.hero .hero-eyebrow .he-rule{flex:1 1 auto;height:1px;min-width:18px}
+.hero .hero-eyebrow .he-rule:first-child{background:linear-gradient(90deg,rgba(201,169,106,0),rgba(201,169,106,.62))}
+.hero .hero-eyebrow .he-rule:last-child{background:linear-gradient(90deg,rgba(201,169,106,.62),rgba(201,169,106,0))}
+.hero .hero-eyebrow .he-text{
+  font-family:var(--hx-sans);
+  font-size:.66rem;font-weight:700;line-height:1;
+  letter-spacing:.24em;text-transform:uppercase;
+  color:var(--hx-copper);white-space:nowrap;
+}
+
+/* ---------- 26.4 Headline: geometric sans, huge contrast ---- */
+.hero .hero-copy h1{
+  font-family:var(--hx-sans);
+  font-weight:800;
+  font-size:clamp(2.55rem,4.2vw,3.65rem);
+  line-height:.98;
+  letter-spacing:-.035em;
+  color:var(--hx-white);
+  margin:0 0 20px;
+  text-wrap:balance;
+}
+.hero .hero-copy h1 .hero-accent{
+  display:block;
+  color:var(--hx-copper);
+  font-weight:800;
+}
+.hero .lead{color:var(--hx-body);font-size:1.06rem;line-height:1.7;max-width:50ch}
+.hero .muted{color:rgba(203,214,230,.72)}
+.hero .hero-visual .muted{color:rgba(214,224,238,.78)}
+
+/* ---------- 26.5 Buttons: emerald pill + ghost -------------- */
+.hero .btn{font-family:var(--hx-sans);letter-spacing:.01em}
+.hero .btn-primary{
+  background:linear-gradient(180deg,var(--hx-em) 0%,var(--hx-em-dp) 100%);
+  color:#06140F;
+  border:1px solid rgba(201,169,106,.72);
+  box-shadow:0 14px 34px rgba(217,164,65,.26),inset 0 1px 0 rgba(255,255,255,.30);
+}
+.hero .btn-primary:hover{
+  background:linear-gradient(180deg,#18CE90 0%,var(--hx-em) 100%);
+  color:#06140F;border-color:rgba(201,169,106,.98);
+  box-shadow:0 18px 44px rgba(217,164,65,.38),inset 0 1px 0 rgba(255,255,255,.36);
+}
+.hero .btn-primary:focus-visible{outline:2px solid var(--hx-copper);outline-offset:3px}
+.hero .btn-outline{
+  background:rgba(244,241,234,.02);
+  border:1px solid rgba(244,241,234,.34);
+  color:var(--hx-white);
+}
+.hero .btn-outline:hover{
+  border-color:rgba(244,241,234,.72);
+  background:rgba(244,241,234,.08);
+  color:#fff;
+}
+.hero .btn-outline:focus-visible{outline:2px solid var(--hx-em);outline-offset:3px}
+
+/* ---------- 26.6 Glass trust card (one, proof of style) ----- */
+.hero .hero-glass{
+  display:inline-flex;align-items:center;flex-wrap:wrap;
+  gap:10px 14px;margin-top:24px;padding:13px 20px;
+  border-radius:16px;max-width:100%;
+  background:rgba(18,34,58,.58);
+  border:1px solid var(--hx-hair);
+  box-shadow:0 20px 48px rgba(2,6,16,.48),inset 0 1px 0 rgba(255,255,255,.08);
+  -webkit-backdrop-filter:blur(12px) saturate(125%);
+  backdrop-filter:blur(12px) saturate(125%);
+}
+/* graceful degrade: no backdrop-filter support -> opaque-ish panel,
+   so the text never floats over a busy background */
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+  .hero .hero-glass{background:rgba(16,28,48,.94)}
+}
+.hero .hero-glass .hg-item{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:var(--hx-sans);font-size:.72rem;font-weight:600;
+  letter-spacing:.015em;color:#E7EDF6;line-height:1.3;white-space:nowrap;
+}
+.hero .hero-glass .hg-dot{width:6px;height:6px;border-radius:50%;flex:0 0 6px;box-shadow:0 0 10px currentColor}
+.hero .hero-glass .hg-dot-em{background:var(--hx-em);color:var(--hx-em)}
+.hero .hero-glass .hg-dot-cu{background:var(--hx-copper);color:var(--hx-copper)}
+.hero .hero-glass .hg-sep{width:1px;height:18px;background:rgba(201,169,106,.24);flex:0 0 1px}
+
+/* ---------- 26.7 Storefront mock re-lit for the navy stage -- */
+.hero .storefront-mock{
+  background:#0E1A2C;
+  border:1px solid rgba(201,169,106,.22);
+  box-shadow:0 40px 90px rgba(2,6,14,.62),0 0 0 1px rgba(255,255,255,.04) inset;
+}
+.hero .mock-bar{background:#0B1524;border-bottom-color:rgba(201,169,106,.18)}
+.hero .dot{background:#2E425E}
+.hero .dot:nth-child(1){background:var(--hx-em)}
+.hero .mock-url{background:#091322;color:rgba(203,214,230,.66);border:1px solid rgba(201,169,106,.18)}
+.hero .mock-hero{background:linear-gradient(135deg,#123528,#0F2A3E);color:var(--hx-white);border:1px solid rgba(217,164,65,.24)}
+.hero .mock-hero strong{color:var(--hx-white)}
+.hero .mock-card{background:#111E30;border-color:rgba(201,169,106,.18)}
+.hero .mock-thumb{background:linear-gradient(160deg,#1B3348,#132538)}
+.hero .mock-line{background:#2A3B52}
+.hero .mock-price{color:var(--hx-copper)}
+.hero .mock-wa{background:rgba(217,164,65,.16);color:#7FE7BE;border:1px solid rgba(217,164,65,.36)}
+.hero .float-card{
+  background:rgba(14,26,44,.92);
+  border:1px solid rgba(201,169,106,.28);
+  color:var(--hx-white);
+  box-shadow:0 20px 46px rgba(2,6,16,.58);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+}
+.hero .float-card strong{color:var(--hx-white)}
+.hero .float-card small{color:rgba(203,214,230,.66)}
+/* stage halo: emerald with a copper rim */
+.hero-stage::before{
+  background:radial-gradient(circle at 50% 45%,rgba(217,164,65,.20) 0%,rgba(166,124,68,.10) 46%,rgba(0,0,0,0) 70%);
+}
+
+/* ---------- 26.8 Dark theme must not break the hero -------- */
+/* html[data-theme="dark"] rules in sections 1-2 outrank single
+   class selectors, so the hero is re-stated at the same weight. */
+html[data-theme="dark"] .hero,
+html[data-theme="dark"] .hero.section{
+  background:
+    radial-gradient(760px 480px at 86% 4%,rgba(217,164,65,.12),transparent 62%),
+    radial-gradient(700px 440px at 2% 96%,rgba(166,124,68,.14),transparent 66%),
+    linear-gradient(180deg,var(--hx-navy-0) 0%,var(--hx-navy-1) 54%,var(--hx-navy-2) 100%);
+  color:var(--hx-white);
+}
+html[data-theme="dark"] .hero .hero-copy h1{color:var(--hx-white)}
+html[data-theme="dark"] .hero .hero-copy h1 .hero-accent{color:var(--hx-copper)}
+html[data-theme="dark"] .hero .lead{color:var(--hx-body)}
+html[data-theme="dark"] .hero .btn-primary{
+  background:linear-gradient(180deg,var(--hx-em) 0%,var(--hx-em-dp) 100%);
+  color:#06140F;border-color:rgba(201,169,106,.72);
+}
+html[data-theme="dark"] .hero .btn-primary:hover{background:linear-gradient(180deg,#18CE90,var(--hx-em));color:#06140F}
+html[data-theme="dark"] .hero .btn-outline{background:rgba(244,241,234,.02);border-color:rgba(244,241,234,.34);color:var(--hx-white)}
+html[data-theme="dark"] .hero .storefront-mock{background:#0E1A2C;border-color:rgba(201,169,106,.22)}
+html[data-theme="dark"] .hero .mock-card{background:#111E30;border-color:rgba(201,169,106,.18)}
+html[data-theme="dark"] .hero .mock-hero{background:linear-gradient(135deg,#123528,#0F2A3E);color:var(--hx-white)}
+html[data-theme="dark"] .hero .mock-hero strong{color:var(--hx-white)}
+html[data-theme="dark"] .hero .mock-url{background:#091322;color:rgba(203,214,230,.66)}
+html[data-theme="dark"] .hero .mock-line{background:#2A3B52}
+html[data-theme="dark"] .hero .hero-glass{background:rgba(18,34,58,.58);border-color:var(--hx-hair)}
+html[data-theme="dark"] .hero .hero-eyebrow .he-text{color:var(--hx-copper)}
+
+/* ---------- 26.9 Phones (390px first) ----------------------- */
+@media(max-width:600px){
+  .hero,.hero.section{padding-top:10px;padding-bottom:calc(var(--hero-bottom) - 12px)}
+  .hero .hero-eyebrow{gap:10px;margin-bottom:14px;max-width:100%}
+  .hero .hero-eyebrow .he-text{font-size:.58rem;letter-spacing:.15em}
+  .hero .hero-copy h1{font-size:clamp(2.1rem,10.2vw,2.9rem);line-height:.99;letter-spacing:-.03em;margin-bottom:14px}
+  .hero .lead{font-size:.97rem;line-height:1.58}
+  .hero .btn-row{gap:10px;margin-top:18px}
+  .hero .btn-row .btn{flex:1 1 100%;justify-content:center}
+  .hero .btn-lg{padding-top:14px;padding-bottom:14px}
+  .hero .hero-glass{display:flex;width:100%;padding:11px 13px;gap:6px 12px;margin-top:16px}
+  .hero .hero-glass .hg-item{font-size:.72rem}
+  .hero .hero-glass .hg-sep{display:none}
+}
+
+/* ---------- 26.10 Motion safety ----------------------------- */
+@media(prefers-reduced-motion:reduce){
+  .hero-glow{animation:none!important}
+  .hero-glow-em{opacity:.85;transform:none}
+  .hero-glow-cu{opacity:.8;transform:none}
+  .hero .btn:hover{transform:none}
+}
+
+/* Dark theme: pages without content sections (privacy) must flip their
+   main background too, else pale text sits on ivory. */
+html[data-theme="dark"] main{background:transparent}
+html[data-theme="dark"] .bg-ivory,html[data-theme="dark"] main .section{background:transparent!important}
+html[data-theme="dark"] .section:not(.section-charcoal):not(.hero){background:transparent!important}
+
+/* Dark theme: ID-scoped card rules (services/benefits/pricing) beat the
+   generic dark override, so re-state them with matching specificity. */
+html[data-theme="dark"] #services .card{background:#1E1B15;border-color:#3E382C}
+html[data-theme="dark"] #benefits .card{background:#1E1B15;border-color:#3E382C}
+html[data-theme="dark"] .price-card{background:#1E1B15;border-color:#3E382C}
+html[data-theme="dark"] #services .card h3,html[data-theme="dark"] #benefits .card h3,html[data-theme="dark"] .price-card h3{color:#F5EFE0}
+html[data-theme="dark"] #services .card p,html[data-theme="dark"] #benefits .card p,html[data-theme="dark"] .price-card p{color:#C4B99E}
+html[data-theme="dark"] .card-icon{background:#2A2418;color:var(--c-copper-lt)}

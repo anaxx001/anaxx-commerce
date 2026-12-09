@@ -9,6 +9,8 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function toast(msg) { var t = $("#toast"); if (!t) return; t.textContent = msg; t.classList.add("show"); setTimeout(function () { t.classList.remove("show"); }, 3000); }
   function alertBox(id, msg, ok) { var el = $("#" + id); if (!el) return; el.className = "alert " + (ok ? "alert-ok" : "alert-error"); el.textContent = msg; el.style.display = ""; setTimeout(function () { el.style.display = "none"; }, 5000); }
+  /* Persistent inline alert (stays until the next attempt) */
+  function stuckAlert(id, msg, ok) { var el = $("#" + id); if (!el) return; el.className = "alert " + (ok ? "alert-ok" : "alert-error"); el.textContent = msg; el.style.display = ""; }
 
   var db = null, user = null, currentView = "dashboard";
   var cache = { services: [], portfolio: [], pricing: [], faqs: [], testimonials: [], nav: [], socials: [], sections: [], enquiries: [], settings: {}, revisions: [] };
@@ -26,8 +28,11 @@
   async function initAuth() {
     db = window.AnaxxDB && window.AnaxxDB.getClient();
     if (!db) {
+      var reason = (window.AnaxxDB && window.AnaxxDB.getStatus) ? window.AnaxxDB.getStatus() : "config";
       $("#login-alert").className = "alert alert-warn";
-      $("#login-alert").textContent = "Supabase is not configured yet. Edit assets/js/config.js with your Supabase URL and anon key (see README).";
+      $("#login-alert").textContent = reason === "sdk"
+        ? "The Supabase library did not load (assets/js/vendor/supabase-2.120.0.min.js). Reload the page; if it keeps failing, that file is missing from the deploy."
+        : "Supabase is not configured yet. Edit assets/js/config.js with your Supabase URL and anon key (see README).";
       $("#login-alert").style.display = "";
       $("#login-btn").disabled = true;
       return;
@@ -653,6 +658,30 @@
     h.addEventListener("input", function () { if (/^#[0-9a-fA-F]{6}$/.test(h.value)) c.value = h.value; });
   }
 
+  /* ---------- Change password (signed-in admin, no reset email) ---------- */
+  async function changePassword() {
+    var newPw = $("#pw-new") ? $("#pw-new").value : "";
+    var confirmPw = $("#pw-confirm") ? $("#pw-confirm").value : "";
+    if (!db) { stuckAlert("pw-alert", "Not connected to Supabase. Reload the page and sign in again.", false); return; }
+    if (!newPw || !confirmPw) { stuckAlert("pw-alert", "Fill in both password fields.", false); return; }
+    if (newPw.length < 8) { stuckAlert("pw-alert", "Password must be at least 8 characters.", false); return; }
+    if (newPw !== confirmPw) { stuckAlert("pw-alert", "The two passwords do not match.", false); return; }
+    var btn = $("#pw-save-btn");
+    if (btn) { btn.disabled = true; btn.textContent = "Updating…"; }
+    try {
+      /* supabase-js v2: updateUser on the live session — no email round trip */
+      var res = await db.auth.updateUser({ password: newPw });
+      if (res.error) throw res.error;
+      var form = $("#pw-form"); if (form) form.reset();
+      stuckAlert("pw-alert", "Password updated. Use the new password next time you sign in.", true);
+      toast("Password updated.");
+    } catch (err) {
+      stuckAlert("pw-alert", "Could not update password: " + ((err && err.message) || "unknown error"), false);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Update password"; }
+    }
+  }
+
   /* ---------- Wire up ---------- */
   document.addEventListener("DOMContentLoaded", function () {
     $$(".nav-btn[data-view]").forEach(function (b) { b.addEventListener("click", function () { switchView(b.getAttribute("data-view")); }); });
@@ -668,6 +697,8 @@
     $("#add-nav-btn").addEventListener("click", function () { navForm(null); });
     $("#add-social-btn").addEventListener("click", function () { socialForm(null); });
     $("#save-settings-btn").addEventListener("click", async function () { try { await saveSettings(); } catch (err) { toast("Error: " + err.message); } });
+    var pwForm = $("#pw-form");
+    if (pwForm) pwForm.addEventListener("submit", function (e) { e.preventDefault(); changePassword(); });
     $("#enquiry-filter").addEventListener("change", renderEnquiries);
     $("#logo-upload").addEventListener("change", async function () {
       var f = this.files[0]; if (!f) return;

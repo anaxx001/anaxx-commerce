@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Anaxx Commerce — Your business deserves its own space online</title>
-<meta name="description" content="Custom online storefronts for small and medium-sized businesses. Catalogue setup, WhatsApp ordering, maintenance and deployment.">
+<meta name="description" content="Template-based online storefronts for small and medium-sized businesses. Catalogue setup, WhatsApp ordering, maintenance and deployment.">
 <meta property="og:title" content="Anaxx Commerce — Your business deserves its own space online">
-<meta property="og:description" content="Custom online storefronts for small and medium-sized businesses.">
+<meta property="og:description" content="Template-based online storefronts for small and medium-sized businesses.">
 <meta property="og:type" content="website">
 <!-- FIX 4: og:image and favicon are real tags now, so public.js can update them
      from site_settings (og_image_url / favicon_url). Relative paths are used
@@ -17,22 +17,39 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
-<link rel="stylesheet" href="assets/css/main.css">
+<link rel="icon" href="assets/images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/images/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#1C1B18">
+<!-- v8 type: real display + text faces so the serif headline is not Georgia -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/css/main.css?v=amber2">
 <script src="assets/js/theme-init.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
-        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
-        crossorigin="anonymous"></script>
+<script defer src="assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
+
+<!-- SITE-WIDE BACKGROUND ATMOSPHERE
+     Fixed, behind all content, pointer-events:none. Three cheap layers
+     (glow / waves / dust) animated with transform+opacity only. The
+     prefers-reduced-motion block in main.css freezes them. -->
+<div class="bg-atmosphere" aria-hidden="true">
+  <span class="at-glow"></span>
+  <span class="at-waves"></span>
+  <span class="at-dust"></span>
+</div>
 
 <header class="site-header">
   <div class="container header-inner">
     <a class="brand" href="#home" aria-label="Anaxx Commerce home">
       <span class="brand-mark" id="brand-mark">A</span>
       <img id="brand-logo" alt="" style="display:none">
-      <span><span id="brand-name">Anaxx Commerce</span><br><small id="brand-tagline" style="font-family:var(--sans);font-weight:500;font-size:.72rem;color:#7A7568"></small></span>
+      <span class="brand-text"><span id="brand-name">Anaxx Commerce</span><small id="brand-tagline" style="font-family:var(--sans);font-weight:500;font-size:.72rem;color:#7A7568"></small></span>
     </a>
     <div class="header-actions">
       <a class="header-wa" id="header-whatsapp-btn" href="#" target="_blank" rel="noopener" style="display:none" aria-label="Chat on WhatsApp" title="Chat on WhatsApp">
@@ -44,6 +61,12 @@
     <nav class="main-nav" id="main-nav" aria-label="Main navigation"></nav>
   </div>
 </header>
+<div class="brand-banner" aria-hidden="true">
+  <video autoplay muted loop playsinline preload="metadata" poster="assets/media/anaxx-logo.jpg" tabindex="-1">
+    <source src="assets/media/anaxx-banner.mp4" type="video/mp4">
+  </video>
+</div>
+
 
 <main id="main">
   <div id="preview-badge" class="container" style="display:none;margin-top:14px">
@@ -52,17 +75,30 @@
 
   <!-- HERO / BANNER -->
   <section class="hero section" id="home" data-section="hero">
-    <div class="atmosphere" aria-hidden="true"><span class="at-glow"></span><span class="at-waves"></span><span class="at-dust"></span></div>
+    <div class="hero-glows" aria-hidden="true">
+      <span class="hero-glow hero-glow-em"></span>
+      <span class="hero-glow hero-glow-cu"></span>
+    </div>
     <div class="container hero-grid">
       <div class="hero-copy">
-        <span class="hero-badge hero-anim" style="--d:.05s">✦ Digital Commerce Studio</span>
-        <h1 id="hero-title" class="hero-anim" style="--d:.15s">Your business deserves its own space online.</h1>
+        <p class="hero-eyebrow hero-anim" style="--d:.05s">
+          <span class="he-rule" aria-hidden="true"></span>
+          <span class="he-text">Digital Commerce Studio · Port Harcourt</span>
+          <span class="he-rule" aria-hidden="true"></span>
+        </p>
+        <h1 id="hero-title" class="hero-anim" style="--d:.15s">Your business deserves its own <span class="hero-accent">space online.</span></h1>
         <p class="lead hero-anim" id="hero-subtitle" style="--d:.25s"></p>
         <div class="btn-row hero-anim" style="--d:.35s">
-          <a class="btn btn-primary btn-lg" id="hero-primary-cta" href="#services">Explore Our Services</a>
-          <a class="btn btn-outline btn-lg" id="hero-secondary-cta" href="#portfolio">View Our Work</a>
+          <a class="btn btn-primary btn-lg" id="hero-primary-cta" href="#services">Explore the services</a>
+          <a class="btn btn-outline btn-lg" id="hero-secondary-cta" href="#portfolio">See a live demo</a>
         </div>
-        <p class="muted hero-anim" style="margin-top:18px;font-size:.9rem;--d:.45s">Custom storefronts · Catalogue setup · WhatsApp ordering · Ongoing care</p>
+        <div class="hero-glass hero-anim" style="--d:.45s">
+          <span class="hg-item"><span class="hg-dot hg-dot-em" aria-hidden="true"></span>Store live in days</span>
+          <span class="hg-sep" aria-hidden="true"></span>
+          <span class="hg-item"><span class="hg-dot hg-dot-cu" aria-hidden="true"></span>WhatsApp ordering built in</span>
+          <span class="hg-sep" aria-hidden="true"></span>
+          <span class="hg-item"><span class="hg-dot hg-dot-em" aria-hidden="true"></span>You own everything</span>
+        </div>
       </div>
       <div class="hero-visual hero-anim" style="--d:.3s">
         <div class="hero-stage">
@@ -82,10 +118,18 @@
           <div class="float-card float-wa" aria-hidden="true"><span>💬</span><div><strong>New order</strong><small>via WhatsApp</small></div></div>
           <div class="float-card float-cat" aria-hidden="true"><span>▦</span><div><strong>Catalogue</strong><small>always up to date</small></div></div>
         </div>
-        <p class="muted center" style="font-size:.82rem;margin-top:12px">Illustrative storefront — yours will be designed around your brand.</p>
+        <p class="muted center" style="font-size:.82rem;margin-top:12px">Illustrative storefront — yours is built on our template, wrapped in your brand.</p>
       </div>
     </div>
   </section>
+
+  <!-- v8 capability marquee: deliberate, slow, copper -->
+  <div class="v8-marquee" aria-hidden="true">
+    <div class="v8-marquee-track">
+      <span>Storefront setup</span><span>Catalogue build-out</span><span>WhatsApp ordering</span><span>Domain &amp; deployment</span><span>Store care</span><span>Template, priced by quotation</span>
+      <span>Storefront setup</span><span>Catalogue build-out</span><span>WhatsApp ordering</span><span>Domain &amp; deployment</span><span>Store care</span><span>Template, priced by quotation</span>
+    </div>
+  </div>
 
   <!-- SERVICES -->
   <section class="section" id="services" data-section="services">
@@ -99,11 +143,10 @@
 
   <!-- PORTFOLIO -->
   <section class="section section-sand" id="portfolio" data-section="portfolio">
-    <div class="atmosphere atmosphere-soft" aria-hidden="true"><span class="at-glow"></span></div>
     <div class="container">
       <p class="eyebrow">Portfolio</p>
-      <h2 data-section-title>Our work</h2>
-      <p class="lead" data-section-subtitle>Demonstration storefronts showing what your store could look like.</p>
+      <h2 data-section-title>See before you decide</h2>
+      <p class="lead" data-section-subtitle>Live demonstration storefronts, one per template tier. Every card is marked as a demo because that is exactly what it is.</p>
       <div class="grid grid-2" id="portfolio-grid" style="margin-top:28px"><div class="skeleton"></div></div>
     </div>
   </section>
@@ -117,7 +160,7 @@
       <div class="steps" style="margin-top:28px">
         <div class="step reveal"><div class="step-num">1</div><h3>Enquiry</h3><p>Tell us about your business through our contact form or WhatsApp.</p></div>
         <div class="step reveal"><div class="step-num">2</div><h3>Consultation</h3><p>We discuss your goals, products, and the look you want for your store.</p></div>
-        <div class="step reveal"><div class="step-num">3</div><h3>Development</h3><p>We design and build your custom storefront around your brand.</p></div>
+        <div class="step reveal"><div class="step-num">3</div><h3>Build</h3><p>We set the store up on the template, wrapped in your colours, fonts and logo.</p></div>
         <div class="step reveal"><div class="step-num">4</div><h3>Catalogue &amp; Testing</h3><p>Your products are set up, and everything is tested on mobile and desktop.</p></div>
         <div class="step reveal"><div class="step-num">5</div><h3>Launch &amp; Support</h3><p>We deploy your store, configure your domain, and stay with you after launch.</p></div>
       </div>
@@ -126,12 +169,12 @@
 
   <!-- PRICING -->
   <section class="section section-sand" id="pricing" data-section="pricing">
-    <div class="atmosphere atmosphere-soft" aria-hidden="true"><span class="at-glow"></span></div>
     <div class="container">
       <p class="eyebrow">Pricing</p>
       <h2 data-section-title>Pricing</h2>
       <p class="lead" data-section-subtitle>Three simple packages. Final quotes are tailored to your catalogue and needs.</p>
       <div class="grid grid-3" id="pricing-grid" style="margin-top:28px"><div class="skeleton"></div></div>
+      <p class="center" style="margin:26px auto 0;max-width:56ch;font-size:.9rem;color:#6B6459">Pricing is quotation only. We look at your catalogue size and what you actually need, then send one clear figure. No naira figures on this site, no hidden add-ons.</p>
     </div>
   </section>
 
@@ -140,7 +183,8 @@
     <div class="container split">
       <div>
         <p class="eyebrow">About</p>
-        <h2 id="about-title">A digital commerce studio built for growing businesses</h2>
+        <p class="lead" id="about-studio" style="margin:0 0 6px;font-weight:600;color:#7A5A2E">A founder-led digital commerce studio</p>
+        <h2 id="about-title">YOUR BUSINESS DESERVES ITS OWN SPACE ONLINE.</h2>
         <div id="about-body"></div>
       </div>
       <div>
@@ -153,12 +197,30 @@
     </div>
   </section>
 
-  <!-- TESTIMONIALS -->
-  <section class="section" id="testimonials" data-section="testimonials">
+  <!-- WHAT YOU CAN EXPECT (static: no testimonials, no invented quotes or stats) -->
+  <section class="section section-sand" id="benefits" data-section="benefits">
     <div class="container">
-      <p class="eyebrow">Testimonials</p>
-      <h2 data-section-title>Kind words</h2>
-      <div class="grid grid-3" id="testimonials-grid" style="margin-top:24px"><div class="skeleton"></div></div>
+      <p class="eyebrow">What to expect</p>
+      <h2>What You Can Expect</h2>
+      <p class="lead">No hype, no borrowed praise. Just what working with us actually looks like.</p>
+      <div class="grid grid-2" style="margin-top:28px">
+        <div class="card reveal">
+          <h3>You own the store and the content</h3>
+          <p>The storefront, the catalogue and the product photos belong to your business. The domain is registered in your name, so nothing is locked to us if you ever want to take it elsewhere.</p>
+        </div>
+        <div class="card reveal">
+          <h3>Orders arrive already written out</h3>
+          <p>When a customer taps order, the message lands in your WhatsApp with the product, quantity and option they picked already filled in. No guessing what they meant.</p>
+        </div>
+        <div class="card reveal">
+          <h3>It works on a cheap Android phone</h3>
+          <p>The store is built light. It opens on a budget phone over mobile data, not only on a fast connection in a showroom.</p>
+        </div>
+        <div class="card reveal">
+          <h3>You never touch code</h3>
+          <p>Changing a price, adding a product or swapping a photo is a normal job for us. Send the details on WhatsApp and it gets done.</p>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -216,23 +278,27 @@
       </div>
       <div>
         <h4>Explore</h4>
-        <p><a href="#services">Services</a><br><a href="#portfolio">Portfolio</a><br><a href="#pricing">Pricing</a><br><a href="#contact">Contact</a></p>
+        <p><a href="#services">Services</a><br><a href="#portfolio">Portfolio</a><br><a href="#pricing">Pricing</a><br><a href="#contact">Contact</a><br><a href="privacy.html">Privacy Policy</a></p>
       </div>
       <div>
         <h4>Follow</h4>
         <div class="social-row" id="social-links"></div>
       </div>
     </div>
-    <div class="footer-bottom">© <span id="year"></span> <span id="footer-brand-2">Anaxx Commerce</span>. All rights reserved. · <a href="admin/">Admin</a></div>
+    <div class="footer-bottom">© <span id="year"></span> <span id="footer-brand-2">Anaxx Commerce</span>. All rights reserved. · <a href="privacy.html">Privacy Policy</a> · <a href="admin/">Admin</a></div>
   </div>
 </footer>
 
 <div class="toast" id="toast" role="status"></div>
+<div class="nav-backdrop" id="nav-backdrop" aria-hidden="true"></div>
+<button class="back-to-top" id="back-to-top" type="button" aria-label="Scroll to top" title="Scroll to top">
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
 
-<script src="assets/js/footer-year.js"></script>
-<script src="assets/js/config.js"></script>
-<script src="assets/js/supabase-client.js"></script>
-<script src="assets/js/seed.js"></script>
-<script src="assets/js/public.js"></script>
+<script defer src="assets/js/footer-year.js"></script>
+<script defer src="assets/js/config.js"></script>
+<script defer src="assets/js/supabase-client.js"></script>
+<script defer src="assets/js/seed.js"></script>
+<script defer src="assets/js/public.js"></script>
 </body>
 </html>
