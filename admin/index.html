@@ -317,8 +317,9 @@
         <button class="btn btn-primary" id="save-settings-btn">Save &amp; publish settings</button>
       </div>
       <p class="hint">Settings save immediately to the live site (no draft for settings — use Publish/Draft on content rows for staged changes).</p>
-      <div class="panel">
-        <h3>Account &amp; security</h3>
+      <div class="panel" id="recovery-panel">
+        <h3 id="recovery-panel-title">Account &amp; security</h3>
+        <div id="recovery-banner" class="alert alert-ok" style="display:none">Recovery link accepted. Set a new password below to finish.</div>
         <p class="hint">Change the password for the admin account you are signed in as. It applies immediately, no reset email needed.</p>
         <div id="pw-alert" class="alert" style="display:none"></div>
         <form id="pw-form" autocomplete="off" novalidate>

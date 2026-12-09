@@ -25,6 +25,68 @@
     return !!(res.data && res.data.user_id);
   }
 
+  /* ---------- Recovery link handling ----------
+     A password-recovery link (from the reset email, or from the admin
+     generate-link endpoint) lands here with the session in one of three shapes:
+       #access_token=...&type=recovery   (implicit flow, the default)
+       ?code=...                          (PKCE flow)
+       ?token_hash=...&type=recovery      (server verify link)
+     supabase-js reads the hash itself on client creation, but only if we then
+     ask for the session; PKCE and token_hash need an explicit exchange. Without
+     this the link opened the login screen with no session and looked broken. */
+  var recoveryMode = false;
+
+  function recoveryParams() {
+    var q = null;
+    try { q = new URLSearchParams(window.location.search); } catch (e) { q = null; }
+    var hash = window.location.hash || "";
+    var inHash = /(^|[#&])type=recovery/.test(hash) || /(^|[#&])error_description=/.test(hash);
+    var code = q && q.get("code");
+    var tokenHash = q && q.get("token_hash");
+    var typed = q && q.get("type") === "recovery";
+    var flagged = false;
+    try { flagged = sessionStorage.getItem("anaxx-recovery") === "1"; } catch (e) {}
+    return { active: !!(inHash || code || tokenHash || typed || flagged), code: code, tokenHash: tokenHash, hash: hash };
+  }
+
+  async function establishRecoverySession(p) {
+    try {
+      if (p.code) {
+        var ex = await db.auth.exchangeCodeForSession(p.code);
+        if (ex.error) throw ex.error;
+      } else if (p.tokenHash) {
+        var vo = await db.auth.verifyOtp({ type: "recovery", token_hash: p.tokenHash });
+        if (vo.error) throw vo.error;
+      } else {
+        /* implicit flow: supabase-js already parsed the hash off the URL */
+        var gs = await db.auth.getSession();
+        if (!gs.data || !gs.data.session) {
+          var m = /error_description=([^&]+)/.exec(p.hash || "");
+          throw new Error(m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : "the link did not produce a session (it may have expired or already been used)");
+        }
+      }
+    } catch (err) {
+      return (err && err.message) || "unknown error";
+    }
+    try { window.history.replaceState(null, "", window.location.pathname); } catch (e) {}
+    try { sessionStorage.setItem("anaxx-recovery", "1"); } catch (e) {}
+    return null;
+  }
+
+  function showRecoveryUI() {
+    recoveryMode = true;
+    var banner = $("#recovery-banner"); if (banner) banner.style.display = "";
+    var heading = $("#recovery-panel-title"); if (heading) heading.textContent = "Set a new password";
+    var title = $("#view-title"); if (title) title.textContent = "Set a new password";
+    switchView("settings");
+    toast("Recovery link accepted. Set a new password.");
+    setTimeout(function () {
+      var el = $("#recovery-panel");
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      var pw = $("#pw-new"); if (pw && pw.focus) pw.focus();
+    }, 400);
+  }
+
   async function initAuth() {
     db = window.AnaxxDB && window.AnaxxDB.getClient();
     if (!db) {
@@ -37,14 +99,27 @@
       $("#login-btn").disabled = true;
       return;
     }
+    var rec = recoveryParams();
+    var recError = null;
+    if (rec.active) recError = await establishRecoverySession(rec);
+
     var sessionRes = await db.auth.getSession();
     var session = sessionRes.data && sessionRes.data.session;
-    if (session && session.user) {
-      if (await checkAdmin(session.user.id)) { user = session.user; showApp(); loadAll(); }
+    if (recError) {
+      showLogin();
+      $("﻿#login-alert").className = "alert alert-error";
+      $("﻿#login-alert").textContent = "That recovery link could not be used: " + recError + ". Request a fresh one with “Forgot password?”.";
+      $("﻿#login-alert").style.display = "";
+    } else if (session && session.user) {
+      if (await checkAdmin(session.user.id)) {
+        user = session.user; showApp();
+        if (rec.active) loadAll().then(showRecoveryUI); else loadAll();
+      }
       else { showLogin(); $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = "This account is not an administrator. Contact the site owner."; $("#login-alert").style.display = ""; }
     } else showLogin();
 
     db.auth.onAuthStateChange(async function (event, sess) {
+      if (recoveryMode) return;
       if (sess && sess.user) {
         if (await checkAdmin(sess.user.id)) { user = sess.user; showApp(); loadAll(); }
         else showLogin();
@@ -65,6 +140,8 @@
     });
 
     $("#logout-btn").addEventListener("click", async function () {
+      try { sessionStorage.removeItem("anaxx-recovery"); } catch (e) {}
+      recoveryMode = false;
       await db.auth.signOut(); toast("Signed out.");
     });
 
@@ -675,6 +752,12 @@
       var form = $("#pw-form"); if (form) form.reset();
       stuckAlert("pw-alert", "Password updated. Use the new password next time you sign in.", true);
       toast("Password updated.");
+      /* recovery is finished: drop the sticky flag and the banner */
+      try { sessionStorage.removeItem("anaxx-recovery"); } catch (e) {}
+      recoveryMode = false;
+      var rb = $("#recovery-banner"); if (rb) rb.style.display = "none";
+      var rh = $("#recovery-panel-title"); if (rh) rh.textContent = "Account & security";
+      if (currentView === "settings") { var vt = $("#view-title"); if (vt) vt.textContent = "Settings"; }
     } catch (err) {
       stuckAlert("pw-alert", "Could not update password: " + ((err && err.message) || "unknown error"), false);
     } finally {
