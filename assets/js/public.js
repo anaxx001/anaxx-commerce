@@ -455,6 +455,16 @@
       }
       if (firstSection && firstSection !== hero) main.insertBefore(hero, firstSection);
     }
+    /* The reorder above only ever appends SECTION elements, so a decorative
+       non-section block sits between sections (the seasonal divider) is
+       dragged to the top of #main and then jumps back down, which is a real
+       layout shift. Re-seat it on its own anchor so it never moves. */
+    var seasonDivider = main.querySelector(".season-divider");
+    var faqAnchor = document.getElementById("faq");
+    if (seasonDivider && faqAnchor && faqAnchor.parentNode === main &&
+        seasonDivider.nextElementSibling !== faqAnchor) {
+      main.insertBefore(seasonDivider, faqAnchor);
+    }
 
     /* FIX: deleted built-in sections must disappear. In DB mode, hide any
        built-in whose type has no row in the database. In seed/preview mode
