@@ -42,7 +42,7 @@
 # so each block below covers its own path only (no broad /* rule that
 # would collide on Cache-Control).
 #
-# assets/css/* carries a ?v= string on its <link> (currently v=xmas2).
+# assets/css/* carries a ?v= string on its <link> (currently v=xmas4).
 # Bump that string in index.html / privacy.html / admin/index.html
 # every time a stylesheet changes, otherwise visitors keep the old CSS
 # for a year, which is exactly what "immutable" means.
@@ -72,6 +72,14 @@
 # is genuinely immutable. "! Cache-Control" removes the rule above for
 # this path only; without it the header comes back joined and unusable.
 /assets/js/vendor/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+# public.js is the one script tag that carries a ?v= string, so it can be
+# frozen like the CSS. Every other file in /assets/js/ is unversioned and
+# keeps the daily revalidation above (including admin.js, which changes
+# often and must not be frozen for a year).
+/assets/js/public.js*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
