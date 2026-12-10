@@ -926,21 +926,21 @@
   async function renderStoreDetail() {
     var s = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
     if (!s) { switchView("stores"); return; }
-    $("view-title").textContent = s.name;
+    $("#view-title").textContent = s.name;
     var meta = [];
     meta.push("<span>slug <code>" + esc(s.slug) + "</code></span>");
     meta.push("<span>" + esc(s.currency || "NGN") + "</span>");
     meta.push("<span>theme " + esc(s.theme || "navy-amber") + "</span>");
     if (s.whatsapp_number) meta.push("<span>WhatsApp " + esc(s.whatsapp_number) + "</span>");
     if (s.owner_email) meta.push("<span>" + esc(s.owner_email) + "</span>");
-    $("store-summary").innerHTML =
+    $("#store-summary").innerHTML =
       (s.logo_url ? '<img class="store-logo" src="' + esc(s.logo_url) + '" alt="">' : "") +
       '<div class="store-summary-txt"><strong>' + esc(s.name) + "</strong>" +
       (s.tagline ? '<span class="hint">' + esc(s.tagline) + "</span>" : "") +
       '<div class="store-meta">' + meta.join("") + "</div></div>";
 
     /* status pill in the toolbar (one tap to publish / unpublish) */
-    var slot = $("store-status-slot");
+    var slot = $("#store-status-slot");
     if (slot) {
       slot.innerHTML = statusPill(s);
       var pill = slot.querySelector("button[data-sact='toggle']");
@@ -955,7 +955,7 @@
     }
 
     /* copyable public link, so he can send it to the vendor */
-    var linkRow = $("store-linkrow");
+    var linkRow = $("#store-linkrow");
     if (linkRow) {
       var url = storePreviewUrl(s.slug, null);
       linkRow.hidden = false;
@@ -969,13 +969,13 @@
         '<span class="hint">' + (s.status === "live"
           ? "Live \u2014 anyone with this link sees the store."
           : "Draft \u2014 this link opens the preview for you only until you publish the store.") + "</span>";
-      var copyBtn = $("store-copy-btn");
+      var copyBtn = $("#store-copy-btn");
       if (copyBtn) copyBtn.addEventListener("click", function () { copyText(url, copyBtn); });
-      var linkInput = $("store-link-input");
+      var linkInput = $("#store-link-input");
       if (linkInput) linkInput.addEventListener("focus", function () { linkInput.select(); });
     }
 
-    var previewBtn = $("store-preview-btn");
+    var previewBtn = $("#store-preview-btn");
     if (previewBtn) {
       previewBtn.onclick = function () { openPreview(s.slug, null); };
     }
@@ -984,7 +984,7 @@
       .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
     if (res.error) {
       cache.storeProducts = [];
-      $("store-products-list").innerHTML = '<tr><td colspan="3"><div class="empty">Could not load products: ' + esc(res.error.message) + "</div></td></tr>";
+      $("#store-products-list").innerHTML = '<tr><td colspan="3"><div class="empty">Could not load products: ' + esc(res.error.message) + "</div></td></tr>";
       return;
     }
     cache.storeProducts = res.data || [];
