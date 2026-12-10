@@ -61,14 +61,19 @@
 /assets/video/*
   Cache-Control: public, max-age=31536000, immutable
 
-# The Supabase SDK is self-hosted with its version in the filename, so it
-# is genuinely immutable. The rest of assets/js/ is not versioned, so it
-# revalidates daily instead of freezing for a year.
-/assets/js/vendor/*
-  Cache-Control: public, max-age=31536000, immutable
-
+# The rest of assets/js/ is not versioned, so it revalidates daily instead
+# of freezing for a year. Declared FIRST on purpose: Cloudflare joins two
+# matching Cache-Control rules into one conflicting value, so the narrower
+# rule below detaches this one before setting its own.
 /assets/js/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# The Supabase SDK is self-hosted with its version in the filename, so it
+# is genuinely immutable. "! Cache-Control" removes the rule above for
+# this path only; without it the header comes back joined and unusable.
+/assets/js/vendor/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
 
 # Images are not versioned: a long max-age with a short
 # stale-while-revalidate, not immutable, so a replaced logo still lands.
