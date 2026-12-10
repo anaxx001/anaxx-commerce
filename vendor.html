@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#12151C">
+<title>Vendor portal — Anaxx Commerce</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%2312151C'/><text x='50' y='70' font-size='56' text-anchor='middle' fill='%23C9A96A' font-family='Georgia,serif'>A</text></svg>">
+<link rel="icon" href="assets/images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/css/admin.css?v=vend1">
+<link rel="stylesheet" href="assets/css/vendor.css?v=vend1">
+<script src="assets/js/theme-init.js"></script>
+<script src="assets/js/vendor/supabase-2.120.0.min.js"></script>
+</head>
+<body class="vendor-body">
+
+<!-- ============ SIGNED OUT ============ -->
+<div class="login-wrap vendor-auth" id="auth-screen" hidden>
+  <div class="login-card">
+    <div class="login-head">
+      <span class="monogram monogram-lg" aria-hidden="true">A</span>
+      <span class="login-brand">
+        <span class="login-brand-name">Anaxx Commerce</span>
+        <span class="login-brand-sub">Vendor portal</span>
+      </span>
+    </div>
+
+    <div class="vendor-tabs" role="tablist">
+      <button type="button" class="vendor-tab is-active" data-auth-mode="in" role="tab">Sign in</button>
+      <button type="button" class="vendor-tab" data-auth-mode="up" role="tab">First time here</button>
+    </div>
+
+    <div id="auth-alert" class="alert" style="display:none"></div>
+
+    <form id="mode-signin">
+      <h1 class="login-title">Your store, your login</h1>
+      <p class="hint login-sub">Sign in to manage your own products and prices.</p>
+      <div class="field"><label for="si-email">Email</label><input id="si-email" type="email" required autocomplete="username" placeholder="you@example.com"></div>
+      <div class="field"><label for="si-pw">Password</label><input id="si-pw" type="password" required autocomplete="current-password" placeholder="Your password"></div>
+      <button class="btn btn-primary btn-block" id="signin-btn" type="submit">Sign in</button>
+      <p class="login-note">Forgot the password? Anaxx can set a new one for you. Password emails are unreliable on this site, so ask him instead of waiting for a link.</p>
+    </form>
+
+    <form id="mode-signup" hidden>
+      <h1 class="login-title">Create your sign-in</h1>
+      <p class="hint login-sub">Use the exact email Anaxx attached to your store. The login connects to your store the moment it exists.</p>
+      <div class="field"><label for="su-email">Email</label><input id="su-email" type="email" required autocomplete="username" placeholder="the email Anaxx has for you"></div>
+      <div class="field"><label for="su-pw">Password (8+ characters)</label><input id="su-pw" type="password" required minlength="8" autocomplete="new-password" placeholder="Choose a password"></div>
+      <div class="field"><label for="su-pw2">Repeat password</label><input id="su-pw2" type="password" required minlength="8" autocomplete="new-password" placeholder="Same password again"></div>
+      <button class="btn btn-primary btn-block" id="signup-btn" type="submit">Create my sign-in</button>
+      <p class="login-note">No email yet? Message Anaxx on WhatsApp and he will attach your store to your email.</p>
+    </form>
+
+    <p class="login-links"><button type="button" class="linkbtn" id="auth-signout-btn" hidden>Sign out</button></p>
+  </div>
+  <p class="login-foot">Anaxx Commerce &middot; WhatsApp storefronts for Nigerian sellers</p>
+</div>
+
+<!-- ============ SIGNED IN, NO STORE ATTACHED ============ -->
+<div class="vendor-shell" id="pending-screen" hidden>
+  <header class="vendor-topbar">
+    <span class="monogram" aria-hidden="true">A</span>
+    <span class="vendor-topbar-txt"><strong>Anaxx Commerce</strong><span>Vendor portal</span></span>
+  </header>
+  <main class="vendor-main">
+    <section class="card vendor-card">
+      <h1 class="vendor-h1">Your store isn't connected yet</h1>
+      <p class="vendor-copy">You're signed in as <strong id="pending-email"></strong>, but no store is attached to that email.</p>
+      <p class="vendor-copy">Message Anaxx with this exact email and he'll connect your store. Then reload this page.</p>
+      <div class="vendor-row">
+        <button class="btn btn-primary" type="button" onclick="location.reload()">Reload page</button>
+        <button class="btn btn-ghost" id="pending-signout-btn" type="button">Sign out</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ============ PORTAL ============ -->
+<div class="vendor-shell" id="portal-screen" hidden>
+  <header class="vendor-topbar">
+    <span class="monogram" aria-hidden="true">A</span>
+    <span class="vendor-topbar-txt"><strong>Anaxx Commerce</strong><span>Vendor portal</span></span>
+    <button class="btn btn-ghost btn-sm" id="signout-btn" type="button">Sign out</button>
+  </header>
+
+  <main class="vendor-main">
+
+    <section class="vendor-store-head">
+      <img class="vendor-logo" id="vendor-logo" alt="" hidden>
+      <div class="vendor-store-id">
+        <h1 class="vendor-h1" id="vendor-store-name">Your store</h1>
+        <div class="vendor-store-meta"><span id="vendor-store-status"></span><span class="vendor-email" id="vendor-who"></span></div>
+      </div>
+    </section>
+    <p class="vendor-note" id="vendor-status-note"></p>
+    <p class="vendor-note vendor-note-quiet">Your store name, status and theme are managed by Anaxx. He can also edit your products, so a change may appear here without you making it.</p>
+
+    <section class="card vendor-card">
+      <h2 class="vendor-h2">Your store link</h2>
+      <div class="vendor-linkrow">
+        <input id="vendor-link-input" class="vendor-link" type="text" readonly>
+        <button class="btn btn-primary btn-sm" id="vendor-copy-btn" type="button">Copy</button>
+      </div>
+      <div class="vendor-row">
+        <a class="btn btn-outline btn-sm" id="vendor-preview-btn" href="#" target="_blank" rel="noopener">Open my store</a>
+        <button class="btn btn-ghost btn-sm" id="vendor-brand-btn" type="button">Store details</button>
+      </div>
+      <p class="hint" id="vendor-link-note">Send this link to customers. They order through WhatsApp.</p>
+    </section>
+
+    <section class="vendor-products-head">
+      <h2 class="vendor-h2">Products <span class="vendor-count" id="vendor-product-count"></span></h2>
+      <button class="btn btn-primary btn-sm" id="add-product-btn" type="button">+ Add product</button>
+    </section>
+    <div id="vendor-products" class="vendor-products"></div>
+
+    <section class="card vendor-card vendor-account">
+      <h2 class="vendor-h2">Password</h2>
+      <p class="hint">Signed in as <strong id="pw-email"></strong>. Changed it? Use the new one next time.</p>
+      <div id="pw-alert" class="alert" style="display:none"></div>
+      <form id="pw-form">
+        <div class="field"><label for="pw-new">New password</label><input id="pw-new" type="password" autocomplete="new-password" placeholder="At least 8 characters"></div>
+        <div class="field"><label for="pw-confirm">Repeat new password</label><input id="pw-confirm" type="password" autocomplete="new-password" placeholder="Same password again"></div>
+        <button class="btn btn-outline" id="pw-save-btn" type="submit">Update password</button>
+      </form>
+    </section>
+
+    <p class="vendor-foot">Anaxx Commerce &middot; store managed with Anaxx</p>
+  </main>
+</div>
+
+<!-- ============ HARD FAILURE ============ -->
+<div class="vendor-shell" id="fatal-screen" hidden>
+  <header class="vendor-topbar">
+    <span class="monogram" aria-hidden="true">A</span>
+    <span class="vendor-topbar-txt"><strong>Anaxx Commerce</strong><span>Vendor portal</span></span>
+  </header>
+  <main class="vendor-main">
+    <section class="card vendor-card">
+      <h1 class="vendor-h1">Can't open the portal</h1>
+      <p class="vendor-copy" id="fatal-msg">Something went wrong.</p>
+    </section>
+  </main>
+</div>
+
+<!-- ============ MODAL ============ -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <h3 id="modal-title">Product</h3>
+      <button class="btn btn-ghost btn-sm modal-close" id="modal-close" type="button" aria-label="Close">&times;</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/supabase-client.js"></script>
+<script src="assets/js/vendor.js?v=vend1"></script>
+</body>
+</html>

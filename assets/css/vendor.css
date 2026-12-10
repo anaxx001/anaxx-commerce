@@ -1,0 +1,180 @@
+/* ============================================================
+   ANAXX COMMERCE — Vendor portal
+   Reuses admin.css tokens (charcoal / bronze / ivory) so the vendor
+   side looks like the same product, but laid out for one store on a
+   phone: single column, 44px targets, no sidebar.
+   ============================================================ */
+
+.vendor-body{
+  background:var(--ivory);
+  color:var(--ink);
+  margin:0;
+  min-height:100svh;
+}
+.vendor-body [hidden]{display:none !important;}
+
+/* ---------- auth screen ---------- */
+.vendor-auth .login-card{max-width:420px;}
+.vendor-tabs{
+  display:flex;gap:6px;margin:14px 0 18px;padding:5px;
+  background:var(--ivory-2);border:1px solid var(--line);border-radius:999px;
+}
+.vendor-tab{
+  flex:1 1 0;min-height:40px;border:0;background:transparent;cursor:pointer;
+  font:inherit;font-size:.9rem;font-weight:600;color:var(--muted);
+  border-radius:999px;padding:0 10px;transition:background .18s var(--ease),color .18s var(--ease);
+}
+.vendor-tab.is-active{background:var(--surface);color:var(--charcoal);box-shadow:var(--shadow-sm);}
+.vendor-tab:focus-visible{outline:none;box-shadow:var(--ring);}
+.linkbtn{
+  border:0;background:none;padding:0;font:inherit;font-size:.9rem;
+  color:var(--bronze);text-decoration:underline;cursor:pointer;min-height:44px;
+}
+
+/* ---------- shell ---------- */
+.vendor-shell{min-height:100svh;display:flex;flex-direction:column;background:var(--ivory);}
+.vendor-topbar{
+  position:sticky;top:0;z-index:20;
+  min-height:var(--topbar-h);
+  display:flex;align-items:center;gap:10px;
+  padding:10px 16px;
+  background:var(--surface);
+  border-bottom:1px solid var(--line);
+}
+.vendor-topbar .monogram{
+  width:34px;height:34px;flex:0 0 34px;
+  display:grid;place-items:center;border-radius:10px;
+  background:var(--charcoal);color:var(--bronze-2);
+  font-family:var(--serif);font-size:1.1rem;line-height:1;
+}
+.vendor-topbar-txt{display:flex;flex-direction:column;gap:1px;min-width:0;margin-right:auto;}
+.vendor-topbar-txt strong{font-size:.94rem;color:var(--charcoal);letter-spacing:.01em;}
+.vendor-topbar-txt span{font-size:.72rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;}
+
+.vendor-main{
+  width:100%;max-width:720px;margin:0 auto;
+  padding:18px 16px 56px;
+  display:flex;flex-direction:column;gap:16px;
+}
+
+/* ---------- headings ---------- */
+.vendor-h1{
+  font-family:var(--serif);font-size:1.5rem;line-height:1.2;margin:0;
+  color:var(--charcoal);font-weight:600;letter-spacing:-.01em;
+}
+.vendor-h2{
+  font-family:var(--serif);font-size:1.12rem;line-height:1.25;margin:0;
+  color:var(--charcoal);font-weight:600;
+}
+.vendor-copy{font-size:.95rem;line-height:1.55;color:var(--ink);margin:0 0 4px;}
+.vendor-copy strong{font-weight:600;}
+
+/* ---------- store head ---------- */
+.vendor-store-head{display:flex;align-items:center;gap:14px;padding-top:4px;}
+.vendor-logo{
+  width:52px;height:52px;flex:0 0 52px;object-fit:cover;
+  border-radius:14px;border:1px solid var(--line);background:var(--surface);
+}
+.vendor-store-id{display:flex;flex-direction:column;gap:6px;min-width:0;}
+.vendor-store-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.vendor-email{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere;}
+.vendor-note{font-size:.86rem;line-height:1.5;color:var(--muted);margin:0;}
+.vendor-note-quiet{font-size:.8rem;opacity:.85;}
+
+/* ---------- cards ---------- */
+.vendor-card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-sm);
+  padding:16px;
+  display:flex;flex-direction:column;gap:12px;
+}
+.vendor-card .hint{font-size:.8rem;color:var(--muted);margin:0;}
+.vendor-row{display:flex;gap:10px;flex-wrap:wrap;}
+
+/* ---------- store link ---------- */
+.vendor-linkrow{display:flex;gap:8px;align-items:stretch;}
+.vendor-link{
+  flex:1 1 auto;min-width:0;min-height:44px;
+  padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--surface-2);color:var(--ink);
+  font-size:.86rem;font-family:var(--sans);
+  text-overflow:ellipsis;
+}
+.vendor-linkrow .btn{flex:0 0 auto;min-height:44px;padding:0 16px;}
+
+/* ---------- products ---------- */
+.vendor-products-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-top:6px;
+}
+.vendor-count{font-size:.8rem;color:var(--muted);font-family:var(--sans);font-weight:400;}
+.vendor-products{display:flex;flex-direction:column;gap:10px;}
+.vendor-products .empty{
+  padding:26px 18px;text-align:center;font-size:.9rem;color:var(--muted);
+  background:var(--surface);border:1px dashed var(--line-strong);border-radius:var(--radius);
+}
+.vp-card{
+  display:grid;grid-template-columns:56px minmax(0,1fr);
+  gap:12px;padding:12px;
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);box-shadow:var(--shadow-sm);
+}
+.vp-card.is-hidden{background:var(--surface-2);border-style:dashed;}
+.vp-thumb{
+  width:56px;height:56px;border-radius:10px;object-fit:cover;
+  background:var(--sand);border:1px solid var(--line);display:block;
+}
+.vp-thumb-empty{
+  display:grid;place-items:center;font-family:var(--serif);font-size:1.3rem;
+  color:var(--bronze);
+}
+.vp-card-main{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.vp-card-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.vp-card-title strong{
+  font-size:.96rem;font-weight:600;color:var(--charcoal);
+  overflow-wrap:anywhere;
+}
+.vp-cat{font-size:.75rem;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;}
+.vp-price{font-size:.95rem;color:var(--ink);font-weight:600;}
+.vp-was{font-size:.82rem;color:var(--muted);font-weight:400;margin-left:6px;}
+.vp-card-actions{
+  grid-column:1 / -1;display:flex;gap:8px;flex-wrap:wrap;
+}
+.vp-card-actions .btn{min-height:44px;flex:1 1 auto;padding:0 12px;}
+
+/* ---------- account ---------- */
+.vendor-account{margin-top:8px;}
+.vendor-foot{
+  text-align:center;font-size:.76rem;color:var(--muted);
+  margin:22px 0 0;letter-spacing:.02em;
+}
+
+/* ---------- dark ---------- */
+html[data-theme="dark"] .vendor-body,
+html[data-theme="dark"] .vendor-shell{background:var(--surface-2);}
+html[data-theme="dark"] .vendor-topbar{background:var(--surface);}
+html[data-theme="dark"] .vendor-h1,
+html[data-theme="dark"] .vendor-h2,
+html[data-theme="dark"] .vp-card-title strong,
+html[data-theme="dark"] .vendor-topbar-txt strong{color:#F5EFE0;}
+html[data-theme="dark"] .vendor-link{background:#181510;border-color:#4A463C;color:#EDE6D6;}
+html[data-theme="dark"] .vendor-tab.is-active{background:var(--surface);color:#F5EFE0;}
+
+/* ---------- phone ---------- */
+@media (max-width:520px){
+  .vendor-main{padding:14px 12px 48px;gap:14px;}
+  .vendor-h1{font-size:1.32rem;}
+  .vendor-card{padding:14px;border-radius:var(--radius);}
+  .vendor-store-head{gap:12px;}
+  .vendor-logo{width:46px;height:46px;flex:0 0 46px;}
+  .vendor-products-head .btn{min-height:44px;}
+  .vendor-linkrow{flex-wrap:wrap;}
+  .vendor-linkrow .btn{flex:1 1 100%;}
+  .vp-card-actions .btn{flex:1 1 100%;}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .vendor-tab{transition:none;}
+}

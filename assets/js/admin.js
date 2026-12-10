@@ -801,7 +801,7 @@
   var STORE_CURRENCIES = ["NGN", "USD", "GBP", "GHS"];
   var STOCK_STATES = ["in_stock", "low_stock", "sold_out"];
   var storesState = { ready: false, error: "", activeId: null };
-  cache.stores = []; cache.storeProducts = [];
+  cache.stores = []; cache.storeProducts = []; cache.storeMembers = [];
 
   /* Public storefront base. Preview always opens the real published page,
      so what the owner sees is exactly what a shopper sees. */
@@ -810,6 +810,25 @@
     var u = STORE_PUBLIC_BASE + "/store.html?s=" + encodeURIComponent(slug || "");
     if (productId) u += "#p-" + encodeURIComponent(productId);
     return u;
+  }
+  /* Where a store actually lives. The owner builds each storefront himself as
+     a separate static site and registers its address here, so live_url wins.
+     The built-in /store renderer is only a fallback for stores without one. */
+  function storeOpenUrl(s) {
+    if (!s) return "";
+    var live = (s.live_url || "").trim();
+    if (live) return live;
+    return storePreviewUrl(s.slug, null);
+  }
+  function openStore(s, productId) {
+    var url = storeOpenUrl(s);
+    if (!url) return toast("This store has no link yet. Add its live URL or a slug.");
+    if (s && (s.live_url || "").trim()) {
+      window.open(url, "_blank", "noopener");
+      return;
+    }
+    if (!s.slug) return toast("This store has no slug yet. Save it first.");
+    window.open(storePreviewUrl(s.slug, productId), "_blank", "noopener");
   }
   function openPreview(slug, productId) {
     if (!slug) return toast("This store has no slug yet. Save it first.");
@@ -855,7 +874,7 @@
 
   async function loadStores() {
     var res = await db.from("stores")
-      .select("id,name,slug,status,owner_email,whatsapp_number,tagline,logo_url,theme,currency,created_at,store_products(count)")
+      .select("id,name,slug,status,owner_email,whatsapp_number,tagline,logo_url,theme,currency,live_url,repo_url,cloudflare_project,customer_name,tier,notes,created_at,store_products(count)")
       .order("created_at", { ascending: false });
     if (res.error) {
       storesState.ready = false;
@@ -870,6 +889,12 @@
       delete r.store_products;
       return r;
     });
+    /* vendor logins: a separate tolerant query, so a missing
+       store_members table never breaks the whole Stores view */
+    try {
+      var vm = await db.from("store_members").select("id,store_id,email,user_id");
+      cache.storeMembers = vm.error ? [] : (vm.data || []);
+    } catch (e) { cache.storeMembers = []; }
   }
 
   function renderStores() {
@@ -883,11 +908,25 @@
       return;
     }
     el.innerHTML = cache.stores.map(function (s) {
-      return '<tr><td><strong>' + esc(s.name) + '</strong><br><code class="hint">' + esc(s.slug) + "</code>" + (s.owner_email ? '<br><span class="hint">' + esc(s.owner_email) + "</span>" : "") +
+      var mem = (cache.storeMembers || []).filter(function (m) { return m.store_id === s.id; });
+      var memLine = mem.length
+        ? '<br><span class="hint">vendor login: ' + esc(mem[0].email) + (mem[0].user_id ? "" : " (not signed up yet)") + (mem.length > 1 ? " +" + (mem.length - 1) : "") + "</span>"
+        : '<br><span class="hint">no vendor login</span>';
+      var liveUrl = (s.live_url || "").trim();
+      var where = liveUrl
+        ? '<br><a class="hint store-live-link" href="' + esc(liveUrl) + '" target="_blank" rel="noopener">' + esc(liveUrl.replace(/^https?:\/\//, "")) + "</a>"
+        : '<br><span class="hint">no live link yet</span>';
+      return '<tr><td><strong>' + esc(s.name) + '</strong><br><code class="hint">' + esc(s.slug) + "</code>" +
+        (s.customer_name ? '<br><span class="hint">' + esc(s.customer_name) + "</span>" : "") +
+        (s.owner_email ? '<br><span class="hint">' + esc(s.owner_email) + "</span>" : "") + where + memLine +
         "</td><td>" + statusPill(s) +
         "</td><td>" + s.product_count +
-        '</td><td><div class="row-actions"><button class="btn btn-outline btn-sm" data-sact="open" data-id="' + esc(s.id) + '">Open</button>' +
-        '<button class="btn btn-outline btn-sm" data-sact="preview" data-slug="' + esc(s.slug) + '" data-id="' + esc(s.id) + '">Preview</button>' +
+        '</td><td><div class="row-actions">' +
+        (liveUrl
+          ? '<button class="btn btn-outline btn-sm" data-sact="live" data-id="' + esc(s.id) + '">Open site</button>'
+          : "") +
+        '<button class="btn btn-outline btn-sm" data-sact="open" data-id="' + esc(s.id) + '">Manage</button>' +
+        '<button class="btn btn-ghost btn-sm" data-sact="copy" data-id="' + esc(s.id) + '">Copy link</button>' +
         '<button class="btn btn-ghost btn-sm" data-sact="edit" data-id="' + esc(s.id) + '">Edit</button>' +
         '<button class="btn btn-ghost btn-sm" data-sact="archive" data-id="' + esc(s.id) + '">' + (s.status === "archived" ? "Restore" : "Archive") + "</button></div></td></tr>";
     }).join("");
@@ -895,8 +934,10 @@
       b.addEventListener("click", async function () {
         var id = b.getAttribute("data-id"), act = b.getAttribute("data-sact");
         var s = cache.stores.filter(function (x) { return x.id === id; })[0];
-        if (!s && act !== "preview") return;
-        if (act === "preview") return openPreview(b.getAttribute("data-slug"), null);
+        if (!s) return;
+        if (act === "preview") return openStore(s, null);
+        if (act === "live") return window.open(storeOpenUrl(s), "_blank", "noopener");
+        if (act === "copy") return copyText(storeOpenUrl(s), b);
         if (act === "open") { storesState.activeId = id; return switchView("store-detail"); }
         if (act === "edit") return storeForm(s);
         if (act === "toggle") {
@@ -957,18 +998,24 @@
     /* copyable public link, so he can send it to the vendor */
     var linkRow = $("#store-linkrow");
     if (linkRow) {
-      var url = storePreviewUrl(s.slug, null);
+      var url = storeOpenUrl(s);
+      var external = !!(s.live_url || "").trim();
       linkRow.hidden = false;
       linkRow.innerHTML =
-        '<label class="store-link-label" for="store-link-input">Store link</label>' +
+        '<label class="store-link-label" for="store-link-input">' + (external ? "Live store link" : "Store link") + "</label>" +
         '<div class="store-link-controls">' +
           '<input id="store-link-input" type="text" readonly value="' + esc(url) + '" aria-label="Public store link">' +
           '<button type="button" class="btn btn-outline btn-sm" id="store-copy-btn">Copy</button>' +
           '<a class="btn btn-ghost btn-sm" href="' + esc(url) + '" target="_blank" rel="noopener">Open</a>' +
         "</div>" +
-        '<span class="hint">' + (s.status === "live"
-          ? "Live \u2014 anyone with this link sees the store."
-          : "Draft \u2014 this link opens the preview for you only until you publish the store.") + "</span>";
+        '<span class="hint">' + (external
+          ? "This is the storefront you built and deployed. Hand this link to the vendor."
+          : (s.status === "live"
+            ? "Built-in storefront \u2014 anyone with this link sees the store."
+            : "Built-in storefront (draft) \u2014 only your preview opens it until you publish.")) + "</span>";
+      if (!external) {
+        linkRow.innerHTML += '<span class="hint">No live URL saved for this store, so the link above points at the built-in <code>/store?s=' + esc(s.slug) + '</code> page. Tap Edit to add the deployed address.</span>';
+      }
       var copyBtn = $("#store-copy-btn");
       if (copyBtn) copyBtn.addEventListener("click", function () { copyText(url, copyBtn); });
       var linkInput = $("#store-link-input");
@@ -977,8 +1024,11 @@
 
     var previewBtn = $("#store-preview-btn");
     if (previewBtn) {
-      previewBtn.onclick = function () { openPreview(s.slug, null); };
+      previewBtn.textContent = (s.live_url || "").trim() ? "Open live site" : "Preview store";
+      previewBtn.onclick = function () { openStore(s, null); };
     }
+
+    renderVendorPanel(s);
 
     var res = await db.from("store_products").select("*").eq("store_id", s.id)
       .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
@@ -989,6 +1039,130 @@
     }
     cache.storeProducts = res.data || [];
     renderStoreProducts();
+  }
+
+  /* ---------- Vendor logins (Phase 3 — per-vendor access) ----------
+     There is no service_role key in this browser, so the admin cannot
+     create an auth user for a vendor. What he does instead is attach the
+     vendor's email to the store here; the vendor then creates her own
+     sign-in at vendor.html with that same email, and the page claims the
+     invitation by email (RPC claim_store_invite). Until she does, the row
+     sits unclaimed with user_id empty. */
+  var VENDOR_PORTAL_URL = "https://anaxx-commerce.pages.dev/vendor.html";
+  function vendorPortalUrl() {
+    // same origin when we are running on the live site, so previews stay local
+    if (/^https?:/.test(window.location.protocol)) return window.location.origin + "/vendor.html";
+    return VENDOR_PORTAL_URL;
+  }
+
+  async function renderVendorPanel(s) {
+    var body = $("#store-vendor-body");
+    var cap = $("#store-vendor-caption");
+    if (!body) return;
+    if (cap) cap.textContent = s.status === "live" ? "store is live" : "store is " + (s.status || "draft");
+
+    var res = await db.from("store_members")
+      .select("id,email,role,user_id,created_at")
+      .eq("store_id", s.id)
+      .order("created_at", { ascending: true });
+
+    if (res.error) {
+      var missing = /does not exist|schema cache/i.test(res.error.message || "");
+      body.innerHTML = '<div class="empty">' + (missing
+        ? "Vendor logins are not set up in this database yet. Run <code>database/migration_007_store_members.sql</code> in Supabase, then reload."
+        : "Could not load vendor logins: " + esc(res.error.message)) + "</div>";
+      return;
+    }
+
+    var rows = res.data || [];
+    var portal = vendorPortalUrl();
+
+    body.innerHTML =
+      (rows.length
+        ? '<div class="vendor-rows">' + rows.map(function (m, i) {
+            return '<div class="vendor-rowitem">' +
+              '<div class="vendor-rowitem-txt">' +
+                '<strong>' + esc(m.email) + "</strong>" +
+                '<span class="hint">' + esc(m.role || "owner") + " &middot; " +
+                  (m.user_id ? "sign-in active" : "invite waiting \u2014 she has not signed up yet") + "</span>" +
+              "</div>" +
+              '<div class="row-actions">' +
+                '<button class="btn btn-outline btn-sm" data-vact="portal" data-i="' + i + '">Vendor link</button>' +
+                '<button class="btn btn-danger btn-sm" data-vact="revoke" data-i="' + i + '">Revoke</button>' +
+              "</div></div>";
+          }).join("") + "</div>"
+        : '<div class="empty">No vendor login attached. The store runs on your admin only right now.</div>') +
+      '<div class="vendor-actions">' +
+        '<button class="btn btn-primary btn-sm" id="vendor-add-btn">' + (rows.length ? "Attach another email" : "Attach a vendor by email") + "</button>" +
+        '<span class="hint">The vendor creates her own password at the vendor link. You never see or set it.</span>' +
+      "</div>";
+
+    var addBtn = $("#vendor-add-btn");
+    if (addBtn) addBtn.addEventListener("click", function () { vendorAccessForm(s, rows); });
+
+    $$("button[data-vact]", body).forEach(function (b) {
+      b.addEventListener("click", async function () {
+        var m = rows[+b.getAttribute("data-i")];
+        if (!m) return;
+        if (b.getAttribute("data-vact") === "portal") {
+          return copyText(portal, b);
+        }
+        if (!window.confirm("Revoke access for " + m.email + "? Her login stops working for this store immediately.")) return;
+        b.disabled = true;
+        var r = await db.from("store_members").delete().eq("id", m.id);
+        if (r.error) { b.disabled = false; return toast("Could not revoke: " + r.error.message); }
+        await renderVendorPanel(s);
+        toast("Access revoked for " + m.email + ".");
+      });
+    });
+  }
+
+  function vendorAccessForm(s, existing) {
+    var portal = vendorPortalUrl();
+    var suggestion = (s.owner_email || "").trim();
+    openModal("Attach a vendor by email",
+      '<form id="vendor-form">' +
+      '<div id="vendor-form-alert" class="alert" style="display:none"></div>' +
+      '<p class="hint" style="margin-top:0">Type the email the vendor will use. She then opens the vendor page, taps <strong>First time here</strong> and creates her own password with that exact email. The store connects to her automatically.</p>' +
+      '<div class="field"><label for="vaf-email">Vendor email</label>' +
+        '<input id="vaf-email" type="email" required inputmode="email" autocomplete="off" value="' + esc(suggestion) + '" placeholder="vendor@example.com"></div>' +
+      '<div class="field"><label>Vendor link to send her</label>' +
+        '<div class="store-link-controls"><input id="vaf-link" type="text" readonly value="' + esc(portal) + '">' +
+        '<button type="button" class="btn btn-outline btn-sm" id="vaf-copy">Copy</button></div></div>' +
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="vaf-cancel">Cancel</button>' +
+        '<button class="btn btn-primary">Attach email</button></div>' +
+      "</form>");
+
+    $("#vaf-cancel").addEventListener("click", closeModal);
+    $("#vaf-copy").addEventListener("click", function () { copyText(portal, $("#vaf-copy")); });
+    $("#vendor-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var msg = $("#vendor-form-alert");
+      msg.style.display = "none";
+      var email = ($("#vaf-email").value || "").trim().toLowerCase();
+      if (!email || email.indexOf("@") === -1) {
+        msg.className = "alert alert-error"; msg.textContent = "Enter a valid email."; msg.style.display = ""; return;
+      }
+      if ((existing || []).some(function (m) { return (m.email || "").toLowerCase() === email; })) {
+        msg.className = "alert alert-error"; msg.textContent = "That email is already attached to this store."; msg.style.display = ""; return;
+      }
+      var btn = $("#vendor-form").querySelector(".btn-primary");
+      btn.disabled = true; btn.textContent = "Attaching\u2026";
+      var r = await db.from("store_members").insert([{ store_id: s.id, email: email, role: "owner" }]);
+      btn.disabled = false; btn.textContent = "Attach email";
+      if (r.error) {
+        msg.className = "alert alert-error"; msg.textContent = "Could not attach: " + r.error.message; msg.style.display = ""; return;
+      }
+      /* keep owner_email in step so the store row shows a contact */
+      if (!s.owner_email) {
+        await db.from("stores").update({ owner_email: email }).eq("id", s.id);
+        s.owner_email = email;
+        await loadStores();
+      }
+      closeModal();
+      await renderVendorPanel(s);
+      toast("Email attached. Send her the vendor link so she can create her password.");
+    });
   }
 
   function renderStoreProducts() {
@@ -1035,11 +1209,14 @@
 
   function storeForm(s) {
     var isNew = !s;
-    s = s || { name: "", slug: "", owner_email: "", whatsapp_number: "", tagline: "", logo_url: "", theme: "navy-amber", currency: "NGN", status: "draft" };
-    openModal(isNew ? "New store" : "Edit store",
+    s = s || { name: "", slug: "", owner_email: "", whatsapp_number: "", tagline: "", logo_url: "", theme: "navy-amber", currency: "NGN", status: "draft", live_url: "", customer_name: "", tier: "", repo_url: "", cloudflare_project: "", notes: "" };
+    openModal(isNew ? "Register a store" : "Edit store",
       '<form id="store-form"><div id="store-alert" class="alert" style="display:none"></div>' +
+      '<div class="field"><label>Live store URL</label><input id="st-live" type="url" inputmode="url" value="' + esc(s.live_url || "") + '" placeholder="https://velora-starter.pages.dev"><span class="hint">The address of the storefront you built and deployed. This is the link you hand the vendor, and it is what Open and Preview use.</span></div>' +
       '<div class="field"><label>Store name</label><input id="st-name" value="' + esc(s.name) + '" required placeholder="Glow Beauty"></div>' +
-      '<div class="field"><label>Slug (URL key)</label><input id="st-slug" value="' + esc(s.slug) + '" required placeholder="glow-beauty"><span class="hint">Lowercase, dashes only. Auto-filled from the name until you edit it.</span></div>' +
+      '<div class="field"><label>Label / slug</label><input id="st-slug" value="' + esc(s.slug) + '" required placeholder="glow-beauty"><span class="hint">Short key for this store in your admin. Lowercase, dashes only. Auto-filled from the name until you edit it.</span></div>' +
+      '<div class="two-col"><div class="field"><label>Customer name</label><input id="st-customer" value="' + esc(s.customer_name || "") + '" placeholder="Ada Okafor"></div>' +
+      '<div class="field"><label>Pack / tier</label><input id="st-tier" value="' + esc(s.tier || "") + '" placeholder="Starter"></div></div>' +
       '<div class="two-col"><div class="field"><label>Owner email</label><input id="st-email" type="email" value="' + esc(s.owner_email || "") + '" placeholder="vendor@email.com"></div>' +
       '<div class="field"><label>WhatsApp number</label><input id="st-wa" value="' + esc(s.whatsapp_number || "") + '" placeholder="0803 000 0000"></div></div>' +
       '<div class="field"><label>Tagline</label><input id="st-tagline" value="' + esc(s.tagline || "") + '" placeholder="Skincare that actually works"></div>' +
@@ -1047,6 +1224,10 @@
       '<div class="two-col"><div class="field"><label>Theme</label><select id="st-theme">' + STORE_THEMES.map(function (t) { return '<option value="' + t + '"' + (t === s.theme ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select></div>" +
       '<div class="field"><label>Currency</label><select id="st-currency">' + STORE_CURRENCIES.map(function (c) { return '<option value="' + c + '"' + (c === s.currency ? " selected" : "") + ">" + c + "</option>"; }).join("") + "</select></div></div>" +
       '<div class="field"><label>Status</label><select id="st-status">' + STORE_STATUSES.map(function (t) { return '<option value="' + t + '"' + (t === s.status ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select><span class=\"hint\">Draft and archived stores are not public.</span></div>" +
+      '<details class="store-more"><summary class="hint">Repo, Cloudflare project, notes (optional)</summary>' +
+      '<div class="two-col"><div class="field"><label>Repo URL</label><input id="st-repo" type="url" inputmode="url" value="' + esc(s.repo_url || "") + '" placeholder="https://github.com/you/velora-starter"></div>' +
+      '<div class="field"><label>Cloudflare project</label><input id="st-cf" value="' + esc(s.cloudflare_project || "") + '" placeholder="velora-starter"></div></div>' +
+      '<div class="field"><label>Notes (only you see these)</label><textarea id="st-notes" rows="3" placeholder="What she ordered, what is left to do">' + esc(s.notes || "") + "</textarea></div></details>" +
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="st-cancel">Cancel</button><button class="btn btn-primary">Save store</button></div></form>');
 
     $("#st-cancel").addEventListener("click", closeModal);
@@ -1074,14 +1255,21 @@
           logo_url: logo || null,
           theme: $("#st-theme").value,
           currency: $("#st-currency").value,
-          status: $("#st-status").value
+          status: $("#st-status").value,
+          live_url: ($("#st-live").value || "").trim() || null,
+          customer_name: ($("#st-customer").value || "").trim() || null,
+          tier: ($("#st-tier").value || "").trim() || null,
+          repo_url: ($("#st-repo").value || "").trim() || null,
+          cloudflare_project: ($("#st-cf").value || "").trim() || null,
+          notes: ($("#st-notes").value || "").trim() || null
         };
+        if (row.live_url && !/^https?:\/\//i.test(row.live_url)) row.live_url = "https://" + row.live_url.replace(/^\/\//, "");
         if (!row.name) throw new Error("A store name is required.");
         if (s.id) row.id = s.id;
         await saveRow("stores", row);
         closeModal();
         await loadStores(); renderStores();
-        toast(s.id ? "Store saved." : "Store created. Add products next.");
+        toast(s.id ? "Store saved." : "Store registered. Its live link is ready to hand over.");
       } catch (err) {
         var msg = err.message || "unknown error";
         if (/duplicate key|unique/i.test(msg)) msg = "That slug is already used by another store. Pick a different one.";

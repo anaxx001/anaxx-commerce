@@ -917,6 +917,39 @@ html[data-theme="dark"] .store-linkrow{background:#181510;border-color:#4A463C}
   #view-stores .row-actions .btn-sm{min-height:44px;min-width:44px;padding:0 10px}
 }
 
+/* --- vendor logins panel (Phase 3) --- */
+#store-vendor-panel .store-vendor-body{display:flex;flex-direction:column;gap:10px}
+.vendor-rows{display:flex;flex-direction:column;gap:8px}
+.vendor-rowitem{
+  display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--surface-2);
+}
+html[data-theme="dark"] .vendor-rowitem{background:#181510;border-color:#4A463C}
+.vendor-rowitem-txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 160px}
+.vendor-rowitem-txt strong{font-size:.94rem;font-weight:800;word-break:break-all;line-height:1.25}
+.vendor-rowitem-txt .hint{font-size:.76rem;line-height:1.3}
+.vendor-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.vendor-actions .hint{flex:1 1 100%;margin:0}
+
+/* register-a-store form: the optional block folds away */
+.store-more{margin:8px 0 2px;border-top:1px solid var(--line);padding-top:6px}
+.store-more summary{
+  cursor:pointer;font-weight:800;color:var(--muted);font-size:.82rem;
+  list-style:none;min-height:44px;display:flex;align-items:center;gap:8px;
+}
+.store-more summary::-webkit-details-marker{display:none}
+.store-more summary::before{content:"+";font-size:1rem;line-height:1;color:var(--bronze)}
+.store-more[open] summary::before{content:"\\2212"}
+
+@media (max-width:719px){
+  .vendor-rowitem{padding:12px}
+  .vendor-rowitem .row-actions{width:100%;justify-content:stretch}
+  .vendor-rowitem .row-actions .btn{flex:1 1 0;min-height:44px}
+  .vendor-actions{flex-direction:column;align-items:stretch}
+  .vendor-actions .btn{width:100%;min-height:44px}
+}
+
 /* ---------- 16. Motion preferences ---------- */
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{

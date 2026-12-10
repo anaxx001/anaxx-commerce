@@ -1,0 +1,517 @@
+/* ============================================================
+   ANAXX COMMERCE — Vendor portal
+   A vendor signs in with email + password and manages only her own
+   store: name/status are read-only here (Anaxx can also edit them),
+   products are fully editable. All access is enforced by RLS on the
+   database, not by this file.
+   ============================================================ */
+(function () {
+  "use strict";
+
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function toast(msg) { var t = $("#toast"); if (!t) return; t.textContent = msg; t.classList.add("show"); setTimeout(function () { t.classList.remove("show"); }, 3200); }
+  function stuckAlert(id, msg, ok) { var el = $("#" + id); if (!el) return; el.className = "alert " + (ok ? "alert-ok" : "alert-error"); el.textContent = msg; el.style.display = ""; }
+  function clearAlert(id) { var el = $("#" + id); if (el) { el.style.display = "none"; el.textContent = ""; } }
+  function copyText(text, btn) {
+    function done() {
+      toast("Link copied.");
+      if (btn) { var old = btn.textContent; btn.textContent = "Copied"; btn.classList.add("is-copied"); setTimeout(function () { btn.textContent = old; btn.classList.remove("is-copied"); }, 1800); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { window.prompt("Copy this link:", text); });
+    } else {
+      var tmp = document.createElement("textarea");
+      tmp.value = text; tmp.setAttribute("readonly", ""); tmp.style.position = "fixed"; tmp.style.opacity = "0";
+      document.body.appendChild(tmp); tmp.select();
+      try { document.execCommand("copy"); done(); } catch (e) { window.prompt("Copy this link:", text); }
+      document.body.removeChild(tmp);
+    }
+  }
+  function money(v, cur) {
+    if (v === null || v === undefined || v === "") return "Price not set";
+    var n = Number(v);
+    if (isNaN(n)) return esc(String(v));
+    var c = cur || "NGN";
+    var sym = c === "NGN" ? "\u20a6" : c + " ";
+    return sym + n.toLocaleString("en-NG", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+  function stockBadge(s) {
+    var v = s || "in_stock";
+    if (v === "sold_out") return '<span class="badge badge-hidden">sold out</span>';
+    if (v === "low_stock") return '<span class="badge badge-draft">low stock</span>';
+    return '<span class="badge badge-new">in stock</span>';
+  }
+  function storeSlug(v) {
+    return String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  }
+
+  var STOCK_STATES = ["in_stock", "low_stock", "sold_out"];
+  var SITE_BASE = "https://anaxx-commerce.pages.dev";
+  /* The store's real address. Anaxx builds each storefront himself and
+     registers its live URL, so that wins; the built-in page is a fallback. */
+  function storeLink(s) {
+    if (!s) return "";
+    var live = (s.live_url || "").trim();
+    if (live) return live;
+    return storeUrl(s.slug);
+  }
+  function storeUrl(slug) {
+    var base = (window.location.protocol === "http:" || window.location.protocol === "https:") && /pages\.dev$|anaxx/i.test(window.location.hostname)
+      ? window.location.origin
+      : SITE_BASE;
+    return base + "/store?s=" + encodeURIComponent(slug || "");
+  }
+
+  var db = null;
+  var state = { user: null, member: null, store: null, products: [], busy: false };
+
+  /* ---------- screens ---------- */
+  function show(id) {
+    ["#auth-screen", "#pending-screen", "#portal-screen", "#fatal-screen"].forEach(function (s) {
+      var el = $(s); if (el) el.hidden = s !== id;
+    });
+  }
+
+  function fatal(msg) {
+    show("#fatal-screen");
+    var el = $("#fatal-msg"); if (el) el.textContent = msg;
+  }
+
+  /* ---------- init ---------- */
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!window.AnaxxDB || window.AnaxxDB.getStatus() !== "ok") {
+      fatal(window.AnaxxDB && window.AnaxxDB.getStatus() === "config"
+        ? "This page cannot reach the store database: the site config is missing its keys. Tell Anaxx."
+        : "The sign-in library did not load. Refresh the page; if it stays like this, tell Anaxx.");
+      return;
+    }
+    db = window.AnaxxDB.getClient();
+    wireAuthForms();
+    wirePortal();
+    db.auth.getSession().then(function (res) {
+      var s = res && res.data && res.data.session;
+      onSession(s);
+    }, function () { onSession(null); });
+    db.auth.onAuthStateChange(function (_evt, session) { onSession(session); });
+  });
+
+  async function onSession(session) {
+    state.user = session && session.user ? session.user : null;
+    if (!state.user) {
+      state.member = null; state.store = null; state.products = [];
+      show("#auth-screen");
+      var who = $("#auth-signed-out-note");
+      if (who) who.hidden = true;
+      return;
+    }
+    await loadVendor();
+  }
+
+  /* ---------- auth forms ---------- */
+  function wireAuthForms() {
+    var modes = { in: $("#mode-signin"), up: $("#mode-signup") };
+    $$("[data-auth-mode]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var m = b.getAttribute("data-auth-mode");
+        modes.in.hidden = m !== "in";
+        modes.up.hidden = m !== "up";
+        clearAlert("auth-alert");
+        $$("[data-auth-mode]").forEach(function (x) { x.classList.toggle("is-active", x === b); });
+      });
+    });
+
+    $("#signin-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      clearAlert("auth-alert");
+      var btn = $("#signin-btn");
+      var email = $("#si-email").value.trim();
+      var pw = $("#si-pw").value;
+      if (!email || !pw) return stuckAlert("auth-alert", "Enter your email and password.", false);
+      btn.disabled = true; btn.textContent = "Signing in\u2026";
+      try {
+        var r = await db.auth.signInWithPassword({ email: email, password: pw });
+        if (r.error) throw r.error;
+        $("#signin-form").reset();
+      } catch (err) {
+        stuckAlert("auth-alert", friendlyAuthError(err), false);
+      } finally {
+        btn.disabled = false; btn.textContent = "Sign in";
+      }
+    });
+
+    $("#signup-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      clearAlert("auth-alert");
+      var btn = $("#signup-btn");
+      var email = $("#su-email").value.trim();
+      var pw = $("#su-pw").value;
+      var pw2 = $("#su-pw2").value;
+      if (!email || !pw) return stuckAlert("auth-alert", "Enter your email and a password.", false);
+      if (pw.length < 8) return stuckAlert("auth-alert", "Password must be at least 8 characters.", false);
+      if (pw !== pw2) return stuckAlert("auth-alert", "The two passwords do not match.", false);
+      btn.disabled = true; btn.textContent = "Creating\u2026";
+      try {
+        var r = await db.auth.signUp({ email: email, password: pw });
+        if (r.error) throw r.error;
+        if (r.data && r.data.session) {
+          $("#signup-form").reset();
+        } else {
+          stuckAlert("auth-alert", "Account created but not signed in. Email confirmation is switched on, so check your inbox and open the link, then sign in here.", true);
+        }
+      } catch (err) {
+        stuckAlert("auth-alert", friendlyAuthError(err), false);
+      } finally {
+        btn.disabled = false; btn.textContent = "Create my sign-in";
+      }
+    });
+
+    $("#auth-signout-btn").addEventListener("click", signOut);
+  }
+
+  function friendlyAuthError(err) {
+    var m = String((err && err.message) || "something went wrong");
+    if (/invalid login credentials/i.test(m)) return "That email and password do not match. Check both and try again.";
+    if (/email not confirmed/i.test(m)) return "This email has not been confirmed yet. Open the confirmation link in your inbox, then sign in.";
+    if (/already registered|already exists/i.test(m)) return "That email already has a sign-in. Use the sign-in tab instead.";
+    if (/rate limit|too many/i.test(m)) return "Too many attempts in a short time. Wait a few minutes and try again.";
+    if (/password.*(short|weak|characters)/i.test(m)) return "Password is too short. Use at least 8 characters.";
+    return m;
+  }
+
+  async function signOut() {
+    try { await db.auth.signOut(); } catch (e) {}
+    state.user = null; state.member = null; state.store = null; state.products = [];
+    show("#auth-screen");
+  }
+
+  /* ---------- load my store ---------- */
+  async function loadVendor() {
+    // 1. if Anaxx attached this email before she signed up, take the invite now
+    try { await db.rpc("claim_store_invite"); } catch (e) {}
+
+    var res = await db.from("store_members")
+      .select("id,store_id,role,email,stores(id,name,slug,status,currency,logo_url,tagline,whatsapp_number,live_url)")
+      .order("created_at", { ascending: true });
+
+    if (res.error) {
+      // a missing table means the migration was not run; say so plainly
+      if (/does not exist|schema cache/i.test(res.error.message || "")) {
+        fatal("The vendor accounts table is not in the database yet. Ask Anaxx to run database/migration_007_store_members.sql.");
+        return;
+      }
+      fatal("Could not load your store: " + res.error.message);
+      return;
+    }
+
+    var rows = res.data || [];
+    var mine = rows.filter(function (r) { return r.stores; })[0];
+    state.member = mine || null;
+    state.store = mine ? mine.stores : null;
+
+    if (!state.store) {
+      var em = $("#pending-email");
+      if (em) em.textContent = state.user.email || "";
+      show("#pending-screen");
+      return;
+    }
+
+    await renderPortal();
+  }
+
+  /* ---------- render ---------- */
+  async function renderPortal() {
+    show("#portal-screen");
+    var s = state.store;
+
+    $("#vendor-store-name").textContent = s.name || "Your store";
+    $("#vendor-store-status").innerHTML = '<span class="badge ' + (s.status === "live" ? "badge-new" : s.status === "archived" ? "badge-hidden" : "badge-draft") + '">' +
+      esc(s.status || "draft") + "</span>";
+    var statusNote = $("#vendor-status-note");
+    if (statusNote) {
+      statusNote.textContent = s.status === "live"
+        ? "Your store is live. Shoppers with the link can see it."
+        : s.status === "archived"
+          ? "This store is archived, so it is not public. Anaxx can restore it."
+          : "Your store is still a draft, so it is not public yet. Anaxx publishes it.";
+    }
+    var logo = $("#vendor-logo");
+    if (logo) {
+      if (s.logo_url) { logo.src = s.logo_url; logo.hidden = false; }
+      else { logo.hidden = true; logo.removeAttribute("src"); }
+    }
+    var signedEmail = $("#vendor-who");
+    if (signedEmail) signedEmail.textContent = state.user.email || "";
+
+    var url = storeLink(s);
+    $("#vendor-link-input").value = url;
+    var copyBtn = $("#vendor-copy-btn");
+    copyBtn.onclick = function () { copyText(url, copyBtn); };
+    var prev = $("#vendor-preview-btn");
+    prev.href = url;
+    if (prev) prev.textContent = url ? "Open my store" : "Preview my store";
+    var linkNote = $("#vendor-link-note");
+    if (linkNote) {
+      linkNote.textContent = (s.live_url || "").trim()
+        ? "This is your live storefront. Send it to customers; they order through WhatsApp."
+        : "Send this link to customers. They order through WhatsApp.";
+    }
+    var brandBtn = $("#vendor-brand-btn");
+    if (brandBtn) brandBtn.onclick = function () { brandForm(); };
+
+    var pwMail = $("#pw-email");
+    if (pwMail) pwMail.textContent = state.user.email || "";
+
+    await loadProducts();
+  }
+
+  async function loadProducts() {
+    var s = state.store;
+    if (!s) return;
+    var res = await db.from("store_products").select("*").eq("store_id", s.id)
+      .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+    if (res.error) {
+      $("#vendor-products").innerHTML = '<div class="empty">Could not load your products: ' + esc(res.error.message) + "</div>";
+      return;
+    }
+    state.products = res.data || [];
+    renderProducts();
+  }
+
+  function renderProducts() {
+    var el = $("#vendor-products");
+    var count = $("#vendor-product-count");
+    if (count) count.textContent = state.products.length ? "(" + state.products.length + ")" : "";
+    if (!state.products.length) {
+      el.innerHTML = '<div class="empty">No products yet. Tap <strong>Add product</strong> to put the first one up.</div>';
+      return;
+    }
+    el.innerHTML = state.products.map(function (p, i) {
+      var thumb = p.image_url
+        ? '<img class="vp-thumb" src="' + esc(p.image_url) + '" alt="" loading="lazy">'
+        : '<span class="vp-thumb vp-thumb-empty" aria-hidden="true">' + esc((p.name || "?").slice(0, 1).toUpperCase()) + "</span>";
+      var was = p.price_was ? ' <s class="vp-was">' + money(p.price_was, p.currency || state.store.currency) + "</s>" : "";
+      return '<article class="vp-card' + (p.is_visible === false ? " is-hidden" : "") + '">' +
+        thumb +
+        '<div class="vp-card-main">' +
+          '<div class="vp-card-title"><strong>' + esc(p.name) + "</strong>" +
+            (p.is_visible === false ? ' <span class="badge badge-hidden">hidden</span>' : "") +
+            " " + stockBadge(p.stock_status) +
+          "</div>" +
+          (p.category ? '<span class="vp-cat">' + esc(p.category) + "</span>" : "") +
+          '<div class="vp-price">' + money(p.price, p.currency || state.store.currency) + was + "</div>" +
+        "</div>" +
+        '<div class="vp-card-actions">' +
+          '<button class="btn btn-outline btn-sm" data-pact="edit" data-i="' + i + '">Edit</button>' +
+          '<button class="btn btn-ghost btn-sm" data-pact="vis" data-i="' + i + '">' + (p.is_visible === false ? "Show" : "Hide") + "</button>" +
+          '<button class="btn btn-danger btn-sm" data-pact="del" data-i="' + i + '">Delete</button>' +
+        "</div></article>";
+    }).join("");
+
+    $$("button[data-pact]", el).forEach(function (b) {
+      b.addEventListener("click", async function () {
+        var i = +b.getAttribute("data-i"), act = b.getAttribute("data-pact"), p = state.products[i];
+        if (!p) return;
+        if (act === "edit") return productForm(p);
+        if (act === "vis") {
+          b.disabled = true;
+          var r = await db.from("store_products").update({ is_visible: !p.is_visible }).eq("id", p.id);
+          b.disabled = false;
+          if (r.error) return toast("Could not change that: " + r.error.message);
+          await loadProducts();
+          return toast(p.is_visible ? "Product hidden from your storefront." : "Product is showing on your storefront.");
+        }
+        if (act === "del") {
+          if (!window.confirm("Delete \u201c" + p.name + "\u201d? This cannot be undone.")) return;
+          var d = await db.from("store_products").delete().eq("id", p.id);
+          if (d.error) return toast("Could not delete: " + d.error.message);
+          await loadProducts();
+          return toast("Product deleted.");
+        }
+      });
+    });
+  }
+
+  /* ---------- product form ---------- */
+  function openModal(title, html) {
+    $("#modal-title").textContent = title;
+    $("#modal-body").innerHTML = html;
+    $("#modal").classList.add("open");
+  }
+  function closeModal() { $("#modal").classList.remove("open"); }
+
+  function productForm(p) {
+    var s = state.store;
+    var isNew = !p;
+    p = p || {
+      name: "", description: "", price: "", price_was: "", currency: s.currency || "NGN",
+      category: "", image_url: "", stock_status: "in_stock", is_visible: true,
+      sort_order: (state.products.length + 1) * 10
+    };
+    openModal(isNew ? "Add product" : "Edit product",
+      '<form id="vp-form"><div id="vp-alert" class="alert" style="display:none"></div>' +
+      '<div class="field"><label for="vp-name">Product name</label><input id="vp-name" value="' + esc(p.name) + '" required placeholder="Shea body butter"></div>' +
+      '<div class="field"><label for="vp-desc">Description</label><textarea id="vp-desc" rows="4" placeholder="What it is, size, why they should buy">' + esc(p.description || "") + "</textarea></div>" +
+      '<div class="two-col">' +
+        '<div class="field"><label for="vp-price">Price (' + esc(s.currency || "NGN") + ')</label><input id="vp-price" type="number" step="0.01" min="0" inputmode="decimal" value="' + esc(p.price == null ? "" : p.price) + '" placeholder="4500"></div>' +
+        '<div class="field"><label for="vp-was">Was price (optional)</label><input id="vp-was" type="number" step="0.01" min="0" inputmode="decimal" value="' + esc(p.price_was == null ? "" : p.price_was) + '" placeholder="6000"></div>' +
+      "</div>" +
+      '<div class="field"><label for="vp-cat">Category</label><input id="vp-cat" value="' + esc(p.category || "") + '" placeholder="Skincare"></div>' +
+      '<div class="field"><label for="vp-img">Product image</label><input id="vp-img" value="' + esc(p.image_url || "") + '" placeholder="Paste an image link, or upload below">' +
+        '<input type="file" id="vp-img-file" accept="image/*" style="margin-top:8px"><span class="hint">JPG, PNG, WebP, GIF or SVG, under 5 MB.</span></div>' +
+      '<div class="two-col">' +
+        '<div class="field"><label for="vp-stock">Stock</label><select id="vp-stock">' +
+          STOCK_STATES.map(function (t) { return '<option value="' + t + '"' + (t === p.stock_status ? " selected" : "") + ">" + t.replace(/_/g, " ") + "</option>"; }).join("") +
+        "</select></div>" +
+        '<div class="field"><label for="vp-sort">Sort order</label><input id="vp-sort" type="number" step="1" inputmode="numeric" value="' + esc(p.sort_order || 0) + '"><span class="hint">Lower numbers show first.</span></div>' +
+      "</div>" +
+      '<div class="field"><label class="vp-check"><input type="checkbox" id="vp-visible"' + (p.is_visible === false ? "" : " checked") + "> Show on my storefront</label></div>" +
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="vp-cancel">Cancel</button><button class="btn btn-primary">Save product</button></div>' +
+      "</form>");
+
+    $("#vp-cancel").addEventListener("click", closeModal);
+    $("#vp-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      clearAlert("vp-alert");
+      var btn = $("#vp-form").querySelector(".btn-primary");
+      btn.disabled = true; btn.textContent = "Saving\u2026";
+      try {
+        var img = $("#vp-img").value.trim();
+        var f = $("#vp-img-file").files[0];
+        if (f) {
+          btn.textContent = "Uploading image\u2026";
+          img = await uploadImage(f);
+        }
+        var priceRaw = $("#vp-price").value.trim();
+        var wasRaw = $("#vp-was").value.trim();
+        var row = {
+          store_id: s.id,
+          name: $("#vp-name").value.trim(),
+          description: $("#vp-desc").value.trim() || null,
+          price: priceRaw === "" ? null : Number(priceRaw),
+          price_was: wasRaw === "" ? null : Number(wasRaw),
+          currency: s.currency || "NGN",
+          category: $("#vp-cat").value.trim() || null,
+          image_url: img || null,
+          stock_status: $("#vp-stock").value,
+          is_visible: $("#vp-visible").checked,
+          sort_order: Number($("#vp-sort").value) || 0
+        };
+        if (!row.name) throw new Error("A product name is required.");
+        if (row.price != null && isNaN(row.price)) throw new Error("Price must be a number.");
+        if (row.price_was != null && isNaN(row.price_was)) throw new Error("Was price must be a number.");
+        if (p.id) row.id = p.id;
+
+        var r;
+        if (row.id) r = await db.from("store_products").update(row).eq("id", row.id);
+        else r = await db.from("store_products").insert([row]);
+        if (r.error) throw r.error;
+
+        closeModal();
+        await loadProducts();
+        toast(p.id ? "Product saved." : "Product added to your store.");
+      } catch (err) {
+        stuckAlert("vp-alert", "Could not save the product: " + ((err && err.message) || "unknown error"), false);
+        btn.disabled = false; btn.textContent = "Save product";
+      }
+    });
+  }
+
+  /* ---------- store details (brand fields) ----------
+     The vendor may change how her store presents itself, never its name,
+     status or link. RLS allows UPDATE only on her own store row. */
+  function brandForm() {
+    var s = state.store;
+    if (!s) return;
+    var cur = s.currency || "NGN";
+    openModal("Store details",
+      '<form id="brand-form"><div id="brand-alert" class="alert" style="display:none"></div>' +
+      '<p class="hint" style="margin-top:0">Your store name, status and web address are handled by Anaxx. Everything below you can change yourself.</p>' +
+      '<div class="field"><label for="bd-tagline">Tagline</label><input id="bd-tagline" value="' + esc(s.tagline || "") + '" placeholder="Skincare that actually works" maxlength="120"></div>' +
+      '<div class="field"><label for="bd-wa">WhatsApp number for orders</label><input id="bd-wa" inputmode="tel" value="' + esc(s.whatsapp_number || "") + '" placeholder="0803 000 0000"><span class="hint">Customers tapping order land in this chat.</span></div>' +
+      '<div class="field"><label for="bd-logo">Logo (paste a link, or upload)</label><input id="bd-logo" value="' + esc(s.logo_url || "") + '" placeholder="https://…">' +
+        '<input type="file" id="bd-logo-file" accept="image/*" style="margin-top:8px"><span class="hint">JPG, PNG, WebP, GIF or SVG, under 5 MB.</span></div>' +
+      '<div class="field"><label for="bd-currency">Currency</label><select id="bd-currency">' +
+        ["NGN", "USD", "GBP", "GHS"].map(function (c) { return '<option value="' + c + '"' + (c === cur ? " selected" : "") + ">" + c + "</option>"; }).join("") +
+      "</select></div>" +
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="bd-cancel">Cancel</button><button class="btn btn-primary">Save details</button></div>' +
+      "</form>");
+
+    $("#bd-cancel").addEventListener("click", closeModal);
+    $("#brand-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      clearAlert("brand-alert");
+      var btn = $("#brand-form").querySelector(".btn-primary");
+      btn.disabled = true; btn.textContent = "Saving\u2026";
+      try {
+        var logo = $("#bd-logo").value.trim();
+        var f = $("#bd-logo-file").files[0];
+        if (f) { btn.textContent = "Uploading logo\u2026"; logo = await uploadImage(f); }
+        var row = {
+          tagline: $("#bd-tagline").value.trim() || null,
+          whatsapp_number: $("#bd-wa").value.trim() || null,
+          logo_url: logo || null,
+          currency: $("#bd-currency").value
+        };
+        var r = await db.from("stores").update(row).eq("id", s.id);
+        if (r.error) throw r.error;
+        for (var k in row) s[k] = row[k];
+        closeModal();
+        await renderPortal();
+        toast("Store details saved.");
+      } catch (err) {
+        stuckAlert("brand-alert", "Could not save: " + ((err && err.message) || "unknown error"), false);
+        btn.disabled = false; btn.textContent = "Save details";
+      }
+    });
+  }
+
+  async function uploadImage(file) {
+    var allowed = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"];
+    if (allowed.indexOf(file.type) === -1) throw new Error("Only image files (JPG, PNG, WebP, GIF, SVG) are allowed.");
+    if (file.size > 5 * 1024 * 1024) throw new Error("Image must be under 5 MB.");
+    var bucket = (window.ANAXX_CONFIG && window.ANAXX_CONFIG.STORAGE_BUCKET) || "media";
+    // everything a vendor uploads lands under stores/ — the only folder she can write to
+    var path = "stores/" + (state.store ? state.store.slug : "vendor") + "/" + Date.now() + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    var res = await db.storage.from(bucket).upload(path, file, { upsert: false, contentType: file.type });
+    if (res.error) throw res.error;
+    var pub = db.storage.from(bucket).getPublicUrl(path);
+    return pub.data.publicUrl;
+  }
+
+  /* ---------- password change ---------- */
+  function wirePortal() {
+    $("#signout-btn").addEventListener("click", signOut);
+    $("#add-product-btn").addEventListener("click", function () { productForm(null); });
+    $("#modal-close").addEventListener("click", closeModal);
+    $("#modal").addEventListener("click", function (e) { if (e.target === this) closeModal(); });
+    $("#vendor-link-input").addEventListener("focus", function () { this.select(); });
+    $("#pending-signout-btn").addEventListener("click", signOut);
+
+    var pwForm = $("#pw-form");
+    if (pwForm) pwForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      clearAlert("pw-alert");
+      var np = $("#pw-new").value, cp = $("#pw-confirm").value;
+      if (!np || !cp) return stuckAlert("pw-alert", "Fill in both password fields.", false);
+      if (np.length < 8) return stuckAlert("pw-alert", "Password must be at least 8 characters.", false);
+      if (np !== cp) return stuckAlert("pw-alert", "The two passwords do not match.", false);
+      var btn = $("#pw-save-btn");
+      btn.disabled = true; btn.textContent = "Updating\u2026";
+      try {
+        var res = await db.auth.updateUser({ password: np });
+        if (res.error) throw res.error;
+        pwForm.reset();
+        stuckAlert("pw-alert", "Password updated. Use the new one next time you sign in.", true);
+        toast("Password updated.");
+      } catch (err) {
+        stuckAlert("pw-alert", "Could not update the password: " + ((err && err.message) || "unknown error"), false);
+      } finally {
+        btn.disabled = false; btn.textContent = "Update password";
+      }
+    });
+  }
+
+  window.AnaxxVendor = { reload: loadVendor };
+})();
