@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/main.css?v=amber2">
+<link rel="stylesheet" href="assets/css/main.css?v=xmas1">
 <script src="assets/js/theme-init.js"></script>
 <script defer src="assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -78,6 +78,7 @@
     <div class="hero-glows" aria-hidden="true">
       <span class="hero-glow hero-glow-em"></span>
       <span class="hero-glow hero-glow-cu"></span>
+      <span class="hero-glow hero-glow-gold"></span>
     </div>
     <div class="container hero-grid">
       <div class="hero-copy">
@@ -120,6 +121,27 @@
         </div>
         <p class="muted center" style="font-size:.82rem;margin-top:12px">Illustrative storefront — yours is built on our template, wrapped in your brand.</p>
       </div>
+    </div>
+  </section>
+
+  <!-- CHRISTMAS 2026 OFFER STRIP
+       Sits directly below the opening stage and above the services.
+       Static markup (not DB-driven) so the offer cannot drift from the
+       pricing section. Wording is honest: no end date, no countdown.
+       The CTA starts as #contact and public.js swaps it for the same
+       wa.me link the header/contact buttons use, when a number is set. -->
+  <section class="holiday-strip" id="holiday-offer" aria-label="Christmas season offer">
+    <div class="container hs-inner">
+      <div class="hs-copy">
+        <p class="hs-kicker"><span class="hs-star" aria-hidden="true">✦</span> Christmas season offer</p>
+        <p class="hs-offer">
+          <span class="hs-term"><strong>40%</strong> off <strong>Starter</strong> packs</span>
+          <span class="hs-dot" aria-hidden="true">•</span>
+          <span class="hs-term"><strong>25%</strong> off <strong>Growth</strong> packs</span>
+        </p>
+        <p class="hs-note">Both templates, this season. You still get a proper quote first, and the discount comes off that quote.</p>
+      </div>
+      <a class="hs-cta" id="holiday-cta" data-wa-cta href="#contact">Claim the offer on WhatsApp <span class="hs-arrow" aria-hidden="true">→</span></a>
     </div>
   </section>
 
@@ -173,6 +195,11 @@
       <p class="eyebrow">Pricing</p>
       <h2 data-section-title>Pricing</h2>
       <p class="lead" data-section-subtitle>Three simple packages. Final quotes are tailored to your catalogue and needs.</p>
+      <div class="pricing-offer reveal" role="note" aria-label="Christmas season discount on Starter and Growth packs">
+        <p class="po-kicker"><span class="hs-star" aria-hidden="true">✦</span> Christmas season offer</p>
+        <p class="po-line"><strong>40% off Starter packs</strong> and <strong>25% off Growth packs</strong>.</p>
+        <p class="po-sub">The same season discount shown at the top of the page, applied to the quote for either tier. Mention it when you enquire and it goes on your quote.</p>
+      </div>
       <div class="grid grid-3" id="pricing-grid" style="margin-top:28px"><div class="skeleton"></div></div>
       <p class="center" style="margin:26px auto 0;max-width:56ch;font-size:.9rem;color:#6B6459">Pricing is quotation only. We look at your catalogue size and what you actually need, then send one clear figure. No naira figures on this site, no hidden add-ons.</p>
     </div>

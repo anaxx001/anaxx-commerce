@@ -88,6 +88,15 @@
         waBtns.forEach(function (b) { b.style.display = "none"; });
       }
     }
+    /* Christmas offer strip: give it the same wa.me route as the header and
+       contact buttons, but never hide it — its #contact fallback stays put
+       when no number is configured. */
+    var offerCtas = document.querySelectorAll("[data-wa-cta]");
+    if (offerCtas.length && s.whatsapp_number) {
+      var offerNum = String(s.whatsapp_number).replace(/[^0-9]/g, "");
+      var offerHref = "https://wa.me/" + offerNum + "?text=" + encodeURIComponent("Hello " + (s.business_name || "Anaxx Commerce") + ", I saw the Christmas offer (40% off Starter packs, 25% off Growth packs) and I'd like to know more.");
+      Array.prototype.forEach.call(offerCtas, function (b) { b.href = offerHref; b.target = "_blank"; b.rel = "noopener"; });
+    }
     var mailLink = $("#email-link");
     if (mailLink) {
       if (s.email) { mailLink.href = "mailto:" + s.email; mailLink.textContent = s.email; mailLink.style.display = ""; }

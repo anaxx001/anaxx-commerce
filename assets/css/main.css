@@ -1298,7 +1298,7 @@ h2{letter-spacing:-.015em}
   box-shadow:0 14px 34px rgba(217,164,65,.26),inset 0 1px 0 rgba(255,255,255,.30);
 }
 .hero .btn-primary:hover{
-  background:linear-gradient(180deg,#18CE90 0%,var(--hx-em) 100%);
+  background:linear-gradient(180deg,#F2C89A 0%,var(--hx-em) 100%);
   color:#06140F;border-color:rgba(201,169,106,.98);
   box-shadow:0 18px 44px rgba(217,164,65,.38),inset 0 1px 0 rgba(255,255,255,.36);
 }
@@ -1351,13 +1351,13 @@ h2{letter-spacing:-.015em}
 .hero .dot{background:#2E425E}
 .hero .dot:nth-child(1){background:var(--hx-em)}
 .hero .mock-url{background:#091322;color:rgba(203,214,230,.66);border:1px solid rgba(201,169,106,.18)}
-.hero .mock-hero{background:linear-gradient(135deg,#123528,#0F2A3E);color:var(--hx-white);border:1px solid rgba(217,164,65,.24)}
+.hero .mock-hero{background:linear-gradient(135deg,#1B2A42,#0F2A3E);color:var(--hx-white);border:1px solid rgba(217,164,65,.24)}
 .hero .mock-hero strong{color:var(--hx-white)}
 .hero .mock-card{background:#111E30;border-color:rgba(201,169,106,.18)}
 .hero .mock-thumb{background:linear-gradient(160deg,#1B3348,#132538)}
 .hero .mock-line{background:#2A3B52}
 .hero .mock-price{color:var(--hx-copper)}
-.hero .mock-wa{background:rgba(217,164,65,.16);color:#7FE7BE;border:1px solid rgba(217,164,65,.36)}
+.hero .mock-wa{background:rgba(217,164,65,.16);color:#F2C89A;border:1px solid rgba(217,164,65,.36)}
 .hero .float-card{
   background:rgba(14,26,44,.92);
   border:1px solid rgba(201,169,106,.28);
@@ -1390,11 +1390,11 @@ html[data-theme="dark"] .hero .btn-primary{
   background:linear-gradient(180deg,var(--hx-em) 0%,var(--hx-em-dp) 100%);
   color:#06140F;border-color:rgba(201,169,106,.72);
 }
-html[data-theme="dark"] .hero .btn-primary:hover{background:linear-gradient(180deg,#18CE90,var(--hx-em));color:#06140F}
+html[data-theme="dark"] .hero .btn-primary:hover{background:linear-gradient(180deg,#F2C89A,var(--hx-em));color:#06140F}
 html[data-theme="dark"] .hero .btn-outline{background:rgba(244,241,234,.02);border-color:rgba(244,241,234,.34);color:var(--hx-white)}
 html[data-theme="dark"] .hero .storefront-mock{background:#0E1A2C;border-color:rgba(201,169,106,.22)}
 html[data-theme="dark"] .hero .mock-card{background:#111E30;border-color:rgba(201,169,106,.18)}
-html[data-theme="dark"] .hero .mock-hero{background:linear-gradient(135deg,#123528,#0F2A3E);color:var(--hx-white)}
+html[data-theme="dark"] .hero .mock-hero{background:linear-gradient(135deg,#1B2A42,#0F2A3E);color:var(--hx-white)}
 html[data-theme="dark"] .hero .mock-hero strong{color:var(--hx-white)}
 html[data-theme="dark"] .hero .mock-url{background:#091322;color:rgba(203,214,230,.66)}
 html[data-theme="dark"] .hero .mock-line{background:#2A3B52}
@@ -1438,3 +1438,175 @@ html[data-theme="dark"] .price-card{background:#1E1B15;border-color:#3E382C}
 html[data-theme="dark"] #services .card h3,html[data-theme="dark"] #benefits .card h3,html[data-theme="dark"] .price-card h3{color:#F5EFE0}
 html[data-theme="dark"] #services .card p,html[data-theme="dark"] #benefits .card p,html[data-theme="dark"] .price-card p{color:#C4B99E}
 html[data-theme="dark"] .card-icon{background:#2A2418;color:var(--c-copper-lt)}
+
+/* ============================================================
+   27. Christmas 2026 — seasonal layer
+   Same navy stage and warm amber/copper accents as section 26.
+   No green, no red, no clip-art. Legible on the ivory middle and
+   under html[data-theme="dark"]. Transform/opacity motion only,
+   frozen by the prefers-reduced-motion block at the end.
+   ============================================================ */
+
+/* ---------- 27.1 Hero: a third, slower gold sheen ----------- */
+/* Sits under the two existing glows. Wide and low-opacity, so it
+   reads as light on the stage rather than a spot of colour. */
+.hero-glow-gold{
+  width:min(1080px,148vw);aspect-ratio:1;
+  left:-24%;top:-54%;
+  background:radial-gradient(circle,rgba(240,195,152,.15) 0%,rgba(217,164,65,.07) 40%,rgba(217,164,65,0) 68%);
+  animation:hxGoldSheen 27s ease-in-out infinite alternate;
+  z-index:0;
+}
+@keyframes hxGoldSheen{
+  from{opacity:.30;transform:translate3d(-6%,0,0) scale(1)}
+  to{opacity:.72;transform:translate3d(9%,5%,0) scale(1.16)}
+}
+/* a lit hairline where the stage starts, like a held candle edge */
+.hero,.hero.section{box-shadow:inset 0 1px 0 rgba(228,177,131,.16)}
+
+/* ---------- 27.2 Seasonal accent on section headings -------- */
+/* One small amber star under each section heading, plus a hair of
+   extra breathing room so the rhythm stays even. Decorative only. */
+.container > h2::after{
+  content:"\2726";                 /* ✦ */
+  display:block;
+  margin-top:.5em;
+  font-family:var(--hx-sans);
+  font-size:.56em;line-height:1;
+  color:#A67C44;
+  opacity:.85;
+}
+.section-charcoal .container > h2::after,
+html[data-theme="dark"] .container > h2::after{color:var(--c-copper-lt)}
+
+/* ---------- 27.3 Holiday offer strip ------------------------ */
+/* Navy stage, amber type, hairline gold borders. Sits between the
+   hero and the services band, so it is the first thing after the
+   opening block and still above the services. */
+.holiday-strip{
+  position:relative;isolation:isolate;
+  padding:20px 0 22px;
+  background:linear-gradient(180deg,#0E1728 0%,#0A1220 100%);
+  border-top:1px solid rgba(217,164,65,.30);
+  border-bottom:1px solid rgba(217,164,65,.16);
+  color:#F4F1EA;
+}
+.holiday-strip::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(660px 220px at 10% -10%,rgba(217,164,65,.18),transparent 70%),
+    radial-gradient(560px 220px at 94% 118%,rgba(201,169,106,.14),transparent 72%);
+}
+.holiday-strip .hs-inner{
+  position:relative;z-index:1;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:14px 30px;
+}
+.hs-copy{flex:1 1 420px;min-width:0}
+.hs-kicker{
+  margin:0 0 6px;
+  font-family:var(--hx-sans);
+  font-size:.66rem;font-weight:800;line-height:1.2;
+  letter-spacing:.22em;text-transform:uppercase;
+  color:#E4B183;
+  display:flex;align-items:center;gap:9px;
+}
+.hs-kicker .hs-star{font-size:.9em;line-height:1;color:rgba(228,177,131,.8)}
+.hs-offer{
+  margin:0;
+  font-family:var(--hx-sans);
+  font-size:clamp(1.02rem,2.1vw,1.16rem);
+  font-weight:600;line-height:1.4;
+  color:#FFF9F0;
+  letter-spacing:.002em;
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;
+}
+.hs-offer strong{color:#F2C89A;font-weight:800}
+.hs-dot{color:rgba(201,169,106,.55);font-weight:400}
+.hs-note{
+  margin:6px 0 0;
+  font-family:var(--hx-sans);
+  font-size:.84rem;line-height:1.45;
+  color:rgba(244,241,234,.68);
+  max-width:56ch;
+}
+.hs-cta{
+  flex:0 0 auto;
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:48px;padding:12px 22px;
+  border-radius:999px;
+  background:linear-gradient(160deg,#F2C89A,#C08350);
+  color:#17130F!important;font-family:var(--hx-sans);
+  font-weight:800;font-size:.94rem;line-height:1.1;
+  border:1px solid rgba(255,255,255,.20);
+  box-shadow:0 14px 34px rgba(192,131,80,.30);
+  text-decoration:none;
+  transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.hs-cta:hover{
+  text-decoration:none;color:#17130F!important;
+  background:linear-gradient(160deg,#F7D6AE,#C98E5A);
+  transform:translateY(-1px);
+  box-shadow:0 18px 40px rgba(224,169,109,.36);
+}
+.hs-cta:focus-visible{outline:2px solid #F2C89A;outline-offset:3px}
+.hs-cta .hs-arrow{font-size:1.02em;line-height:1}
+
+/* phone: short lines, full-width tap target, nothing under 15px */
+@media(max-width:600px){
+  .holiday-strip{padding:18px 0 20px}
+  .holiday-strip .hs-inner{gap:12px}
+  .hs-copy{flex:1 1 100%}
+  .hs-kicker{font-size:.64rem;letter-spacing:.18em}
+  .hs-offer{font-size:1.04rem;gap:2px 10px}
+  .hs-dot{display:none}
+  .hs-note{font-size:.95rem;margin-top:4px}
+  .hs-cta{flex:1 1 100%;width:100%;min-height:50px;font-size:.96rem}
+}
+
+/* ---------- 27.4 Pricing section: same offer, same words ---- */
+.pricing-offer{
+  margin-top:26px;
+  padding:20px 22px;
+  border-radius:var(--card-radius);
+  background:linear-gradient(160deg,rgba(255,249,240,.96),rgba(246,236,220,.96));
+  border:1px solid rgba(166,124,68,.34);
+  box-shadow:0 14px 34px rgba(28,27,24,.08);
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;
+}
+.pricing-offer .po-kicker{
+  flex:0 0 100%;margin:0;
+  font-family:var(--hx-sans);font-size:.66rem;font-weight:800;
+  letter-spacing:.22em;text-transform:uppercase;color:#8E5C31;
+  display:flex;align-items:center;gap:9px;
+}
+.pricing-offer .po-kicker .hs-star{color:rgba(166,124,68,.8)}
+.pricing-offer .po-line{
+  margin:0;flex:1 1 340px;
+  font-family:var(--hx-sans);font-size:1rem;line-height:1.45;
+  color:#2E2B25;
+}
+.pricing-offer .po-line strong{color:#8E5C31;font-weight:800}
+.pricing-offer .po-sub{
+  margin:0;flex:1 1 100%;
+  font-size:.88rem;line-height:1.5;color:#5C574C;
+}
+html[data-theme="dark"] .pricing-offer{
+  background:linear-gradient(160deg,#221C14,#1B1710);
+  border-color:rgba(224,169,109,.28);
+  box-shadow:0 14px 34px rgba(0,0,0,.42);
+}
+html[data-theme="dark"] .pricing-offer .po-kicker{color:var(--c-copper-lt)}
+html[data-theme="dark"] .pricing-offer .po-line{color:#F5EFE0}
+html[data-theme="dark"] .pricing-offer .po-line strong{color:var(--c-copper-lt)}
+html[data-theme="dark"] .pricing-offer .po-sub{color:#C4B99E}
+@media(max-width:600px){
+  .pricing-offer{padding:18px 16px;gap:8px}
+  .pricing-offer .po-line{font-size:.98rem}
+}
+
+/* ---------- 27.5 Motion safety ------------------------------ */
+@media(prefers-reduced-motion:reduce){
+  .hero-glow-gold{animation:none!important;opacity:.5;transform:none}
+  .hs-cta:hover{transform:none}
+}
