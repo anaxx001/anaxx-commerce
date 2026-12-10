@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Store — Anaxx Commerce</title>
+<meta name="description" content="An online store powered by Anaxx Commerce.">
+<meta name="robots" content="noindex,follow">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/images/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
+<meta name="theme-color" content="#101A2E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="assets/css/main.css?v=fest1">
+<link rel="stylesheet" href="assets/css/store.css?v=store1">
+<script defer src="assets/js/vendor/supabase-2.120.0.min.js"></script>
+<script defer src="assets/js/config.js"></script>
+<script defer src="assets/js/supabase-client.js"></script>
+<script defer src="assets/js/store.js?v=store1"></script>
+</head>
+<body class="store-page">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="store-header">
+  <div class="container store-header-inner">
+    <a class="store-anaxx" href="index.html" aria-label="Anaxx Commerce">
+      <span class="store-anaxx-mark" aria-hidden="true">A</span>
+      <span class="store-anaxx-txt">Anaxx<span class="store-anaxx-sub">stores</span></span>
+    </a>
+    <a class="store-header-link" href="index.html">Get a store like this</a>
+  </div>
+</header>
+
+<div class="store-preview-strip" id="store-preview-strip" hidden></div>
+
+<main id="main">
+  <div id="store-root" class="store-root" aria-live="polite">
+    <div class="container store-skeleton">
+      <div class="sk sk-logo"></div>
+      <div class="sk sk-line" style="width:46%;height:30px"></div>
+      <div class="sk sk-line" style="width:64%"></div>
+      <div class="store-grid">
+        <div class="sk sk-card"></div>
+        <div class="sk sk-card"></div>
+        <div class="sk sk-card"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="store-footer">
+  <div class="container store-footer-inner">
+    <p><span id="store-footer-name">This store</span> is powered by <a href="index.html">Anaxx Commerce</a>.</p>
+    <p class="store-footer-small">Orders are handled directly on WhatsApp by the store owner.</p>
+  </div>
+</footer>
+
+<noscript>
+  <div class="container" style="padding:24px 0">
+    <p>This store needs JavaScript to load its products.</p>
+  </div>
+</noscript>
+</body>
+</html>

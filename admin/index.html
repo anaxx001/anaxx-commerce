@@ -10,7 +10,7 @@
 <link rel="icon" href="../assets/images/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/images/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../assets/images/apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/css/admin.css?v=stores7">
+<link rel="stylesheet" href="../assets/css/admin.css?v=stores8">
 <script src="../assets/js/theme-init.js"></script>
 <script src="../assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -237,10 +237,13 @@
       <div class="toolbar">
         <button class="btn btn-ghost btn-sm" id="store-back-btn">← All stores</button>
         <span class="grow"></span>
+        <span id="store-status-slot"></span>
+        <button class="btn btn-outline btn-sm" id="store-preview-btn" type="button">Preview store</button>
         <button class="btn btn-outline btn-sm" id="store-edit-btn">Edit store</button>
         <button class="btn btn-primary btn-sm" id="add-product-btn">Add product</button>
       </div>
       <div class="store-summary" id="store-summary"></div>
+      <div class="store-linkrow" id="store-linkrow" hidden></div>
       <div class="panel panel-flush">
         <div class="table-wrap">
           <table>
@@ -408,6 +411,6 @@
 
 <script src="../assets/js/config.js"></script>
 <script src="../assets/js/supabase-client.js"></script>
-<script src="../assets/js/admin.js?v=stores7"></script>
+<script src="../assets/js/admin.js?v=stores8"></script>
 </body>
 </html>

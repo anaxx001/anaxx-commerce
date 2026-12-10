@@ -8,6 +8,28 @@
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function toast(msg) { var t = $("#toast"); if (!t) return; t.textContent = msg; t.classList.add("show"); setTimeout(function () { t.classList.remove("show"); }, 3000); }
+
+  // copy a URL to the clipboard with a graceful fallback + button feedback
+  function copyText(text, btn) {
+    function done() {
+      toast("Link copied.");
+      if (btn) {
+        var old = btn.textContent;
+        btn.textContent = "Copied";
+        btn.classList.add("is-copied");
+        setTimeout(function () { btn.textContent = old; btn.classList.remove("is-copied"); }, 1800);
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { window.prompt("Copy this link:", text); });
+    } else {
+      var tmp = document.createElement("textarea");
+      tmp.value = text; tmp.setAttribute("readonly", ""); tmp.style.position = "fixed"; tmp.style.opacity = "0";
+      document.body.appendChild(tmp); tmp.select();
+      try { document.execCommand("copy"); done(); } catch (e) { window.prompt("Copy this link:", text); }
+      document.body.removeChild(tmp);
+    }
+  }
   function alertBox(id, msg, ok) { var el = $("#" + id); if (!el) return; el.className = "alert " + (ok ? "alert-ok" : "alert-error"); el.textContent = msg; el.style.display = ""; setTimeout(function () { el.style.display = "none"; }, 5000); }
   /* Persistent inline alert (stays until the next attempt) */
   function stuckAlert(id, msg, ok) { var el = $("#" + id); if (!el) return; el.className = "alert " + (ok ? "alert-ok" : "alert-error"); el.textContent = msg; el.style.display = ""; }
@@ -781,6 +803,33 @@
   var storesState = { ready: false, error: "", activeId: null };
   cache.stores = []; cache.storeProducts = [];
 
+  /* Public storefront base. Preview always opens the real published page,
+     so what the owner sees is exactly what a shopper sees. */
+  var STORE_PUBLIC_BASE = "https://anaxx-commerce.pages.dev";
+  function storePreviewUrl(slug, productId) {
+    var u = STORE_PUBLIC_BASE + "/store.html?s=" + encodeURIComponent(slug || "");
+    if (productId) u += "#p-" + encodeURIComponent(productId);
+    return u;
+  }
+  function openPreview(slug, productId) {
+    if (!slug) return toast("This store has no slug yet. Save it first.");
+    window.open(storePreviewUrl(slug, productId), "_blank", "noopener");
+  }
+  /* status pill: one tap flips draft <-> live (archived restores to draft) */
+  function statusPill(s) {
+    var st = s.status || "draft";
+    if (st === "archived") {
+      return '<span class="badge badge-hidden">archived</span>';
+    }
+    var live = st === "live";
+    return '<button type="button" class="status-pill ' + (live ? "is-live" : "is-draft") +
+      '" data-sact="toggle" data-id="' + esc(s.id) + '" aria-pressed="' + (live ? "true" : "false") +
+      '" title="' + (live ? "Unpublish this store (back to draft)" : "Publish this store so the public can see it") + '">' +
+      '<span class="status-dot" aria-hidden="true"></span>' + (live ? "Live" : "Draft") +
+      '<span class="status-pill-hint" aria-hidden="true">' + (live ? "tap to unpublish" : "tap to publish") + "</span>" +
+      "</button>";
+  }
+
   function storeSlug(name) {
     return String(name || "").toLowerCase().trim()
       .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
@@ -835,9 +884,10 @@
     }
     el.innerHTML = cache.stores.map(function (s) {
       return '<tr><td><strong>' + esc(s.name) + '</strong><br><code class="hint">' + esc(s.slug) + "</code>" + (s.owner_email ? '<br><span class="hint">' + esc(s.owner_email) + "</span>" : "") +
-        "</td><td>" + storeStatusBadge(s.status) +
+        "</td><td>" + statusPill(s) +
         "</td><td>" + s.product_count +
         '</td><td><div class="row-actions"><button class="btn btn-outline btn-sm" data-sact="open" data-id="' + esc(s.id) + '">Open</button>' +
+        '<button class="btn btn-outline btn-sm" data-sact="preview" data-slug="' + esc(s.slug) + '" data-id="' + esc(s.id) + '">Preview</button>' +
         '<button class="btn btn-ghost btn-sm" data-sact="edit" data-id="' + esc(s.id) + '">Edit</button>' +
         '<button class="btn btn-ghost btn-sm" data-sact="archive" data-id="' + esc(s.id) + '">' + (s.status === "archived" ? "Restore" : "Archive") + "</button></div></td></tr>";
     }).join("");
@@ -845,15 +895,29 @@
       b.addEventListener("click", async function () {
         var id = b.getAttribute("data-id"), act = b.getAttribute("data-sact");
         var s = cache.stores.filter(function (x) { return x.id === id; })[0];
-        if (!s) return;
+        if (!s && act !== "preview") return;
+        if (act === "preview") return openPreview(b.getAttribute("data-slug"), null);
         if (act === "open") { storesState.activeId = id; return switchView("store-detail"); }
         if (act === "edit") return storeForm(s);
-        if (act === "archive") {
-          var next = s.status === "archived" ? "draft" : "archived";
+        if (act === "toggle") {
+          var next = s.status === "live" ? "draft" : "live";
+          b.disabled = true;
           var r = await db.from("stores").update({ status: next }).eq("id", id);
+          b.disabled = false;
           if (r.error) return toast("Error: " + r.error.message);
+          await loadStores();
+          if (storesState.activeId === id && $("#store-summary")) await renderStoreDetail();
+          renderStores();
+          toast(next === "live"
+            ? "“" + s.name + "” is live. Anyone with the link can now see it."
+            : "“" + s.name + "” back to draft. The public can no longer see it; your preview still works.");
+        }
+        if (act === "archive") {
+          var nxt = s.status === "archived" ? "draft" : "archived";
+          var r2 = await db.from("stores").update({ status: nxt }).eq("id", id);
+          if (r2.error) return toast("Error: " + r2.error.message);
           await loadStores(); renderStores();
-          toast(next === "archived" ? "Store archived — it is no longer public." : "Store restored as a draft.");
+          toast(nxt === "archived" ? "Store archived — it is no longer public." : "Store restored as a draft.");
         }
       });
     });
@@ -862,25 +926,65 @@
   async function renderStoreDetail() {
     var s = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
     if (!s) { switchView("stores"); return; }
-    $("#view-title").textContent = s.name;
+    $("view-title").textContent = s.name;
     var meta = [];
-    meta.push('<span class="badge ' + (s.status === "live" ? "badge-new" : s.status === "draft" ? "badge-draft" : "badge-hidden") + '">' + esc(s.status) + "</span>");
     meta.push("<span>slug <code>" + esc(s.slug) + "</code></span>");
     meta.push("<span>" + esc(s.currency || "NGN") + "</span>");
     meta.push("<span>theme " + esc(s.theme || "navy-amber") + "</span>");
     if (s.whatsapp_number) meta.push("<span>WhatsApp " + esc(s.whatsapp_number) + "</span>");
     if (s.owner_email) meta.push("<span>" + esc(s.owner_email) + "</span>");
-    $("#store-summary").innerHTML =
+    $("store-summary").innerHTML =
       (s.logo_url ? '<img class="store-logo" src="' + esc(s.logo_url) + '" alt="">' : "") +
       '<div class="store-summary-txt"><strong>' + esc(s.name) + "</strong>" +
       (s.tagline ? '<span class="hint">' + esc(s.tagline) + "</span>" : "") +
       '<div class="store-meta">' + meta.join("") + "</div></div>";
 
+    /* status pill in the toolbar (one tap to publish / unpublish) */
+    var slot = $("store-status-slot");
+    if (slot) {
+      slot.innerHTML = statusPill(s);
+      var pill = slot.querySelector("button[data-sact='toggle']");
+      if (pill) pill.addEventListener("click", async function () {
+        var next = s.status === "live" ? "draft" : "live";
+        pill.disabled = true;
+        var r = await db.from("stores").update({ status: next }).eq("id", s.id);
+        if (r.error) { pill.disabled = false; return toast("Error: " + r.error.message); }
+        await loadStores(); await renderStoreDetail();
+        toast(next === "live" ? "Store published. The link now works for everyone." : "Store unpublished. Only your preview can open it now.");
+      });
+    }
+
+    /* copyable public link, so he can send it to the vendor */
+    var linkRow = $("store-linkrow");
+    if (linkRow) {
+      var url = storePreviewUrl(s.slug, null);
+      linkRow.hidden = false;
+      linkRow.innerHTML =
+        '<label class="store-link-label" for="store-link-input">Store link</label>' +
+        '<div class="store-link-controls">' +
+          '<input id="store-link-input" type="text" readonly value="' + esc(url) + '" aria-label="Public store link">' +
+          '<button type="button" class="btn btn-outline btn-sm" id="store-copy-btn">Copy</button>' +
+          '<a class="btn btn-ghost btn-sm" href="' + esc(url) + '" target="_blank" rel="noopener">Open</a>' +
+        "</div>" +
+        '<span class="hint">' + (s.status === "live"
+          ? "Live \u2014 anyone with this link sees the store."
+          : "Draft \u2014 this link opens the preview for you only until you publish the store.") + "</span>";
+      var copyBtn = $("store-copy-btn");
+      if (copyBtn) copyBtn.addEventListener("click", function () { copyText(url, copyBtn); });
+      var linkInput = $("store-link-input");
+      if (linkInput) linkInput.addEventListener("focus", function () { linkInput.select(); });
+    }
+
+    var previewBtn = $("store-preview-btn");
+    if (previewBtn) {
+      previewBtn.onclick = function () { openPreview(s.slug, null); };
+    }
+
     var res = await db.from("store_products").select("*").eq("store_id", s.id)
       .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
     if (res.error) {
       cache.storeProducts = [];
-      $("#store-products-list").innerHTML = '<tr><td colspan="3"><div class="empty">Could not load products: ' + esc(res.error.message) + "</div></td></tr>";
+      $("store-products-list").innerHTML = '<tr><td colspan="3"><div class="empty">Could not load products: ' + esc(res.error.message) + "</div></td></tr>";
       return;
     }
     cache.storeProducts = res.data || [];
@@ -898,7 +1002,8 @@
         " " + stockBadge(p.stock_status) +
         "</td><td>" + money(p.price, p.currency) +
         (p.price_was ? ' <s class="hint">' + money(p.price_was, p.currency) + "</s>" : "") +
-        '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-pact="vis" data-i="' + i + '">' + (p.is_visible ? "Hide" : "Show") + "</button>" +
+        '</td><td><div class="row-actions"><button class="btn btn-outline btn-sm" data-pact="peek" data-i="' + i + '" title="See this product on the store page">Preview</button>' +
+        '<button class="btn btn-ghost btn-sm" data-pact="vis" data-i="' + i + '">' + (p.is_visible ? "Hide" : "Show") + "</button>" +
         '<button class="btn btn-ghost btn-sm" data-pact="edit" data-i="' + i + '">Edit</button>' +
         '<button class="btn btn-danger btn-sm" data-pact="del" data-i="' + i + '">Delete</button></div></td></tr>';
     }).join("");
@@ -907,6 +1012,12 @@
         var i = +b.getAttribute("data-i"), act = b.getAttribute("data-pact"), p = cache.storeProducts[i];
         if (!p) return;
         if (act === "edit") return productForm(p);
+        if (act === "peek") {
+          var st = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
+          if (!st) return toast("Open the store first.");
+          if (p.is_visible === false) toast("Heads up: this product is hidden, so shoppers can't see it yet.");
+          return openPreview(st.slug, p.id);
+        }
         if (act === "vis") {
           var r = await db.from("store_products").update({ is_visible: !p.is_visible }).eq("id", p.id);
           if (r.error) return toast("Error: " + r.error.message);

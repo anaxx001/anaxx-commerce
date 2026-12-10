@@ -850,6 +850,73 @@ html[data-theme="dark"] .preset-btn{background:#1E1B15;border-color:var(--line-s
 html[data-theme="dark"] .toast{background:#F5EFE0;color:#151310}
 html[data-theme="dark"] a{color:var(--bronze-2)}
 
+/* ---------- 17. Store preview + status pill + copyable link ---------- */
+/* one-tap publish state. Bronze for live, muted stone for draft.
+   No green anywhere in the admin chrome. */
+.status-pill{
+  display:inline-flex;align-items:center;gap:7px;
+  min-height:34px;padding:0 12px;border-radius:999px;
+  border:1px solid var(--line-strong);background:var(--ivory-2);
+  color:var(--ink);font:inherit;font-size:.78rem;font-weight:800;
+  letter-spacing:.03em;cursor:pointer;white-space:nowrap;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease;
+}
+.status-pill:hover{transform:translateY(-1px)}
+.status-pill:disabled{opacity:.6;cursor:progress;transform:none}
+.status-pill .status-dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 7px}
+.status-pill .status-pill-hint{
+  font-weight:600;font-size:.7rem;letter-spacing:0;opacity:.72;text-transform:none;
+}
+.status-pill.is-live{
+  background:linear-gradient(180deg,#F7E9C9,#F1DCAE);
+  border-color:var(--bronze-2);color:#6B4508;
+}
+.status-pill.is-live .status-dot{background:#B8791A;box-shadow:0 0 0 3px rgba(184,121,26,.18)}
+.status-pill.is-draft{
+  background:var(--ivory-2);border-color:var(--line-strong);color:var(--muted);
+}
+.status-pill.is-draft .status-dot{background:#9A9282}
+.status-pill:focus-visible{outline:2px solid var(--bronze-2);outline-offset:2px}
+html[data-theme="dark"] .status-pill.is-live{background:#2A2213;border-color:#6B5626;color:#F2DFB4}
+html[data-theme="dark"] .status-pill.is-draft{background:#1E1B15;border-color:#3E382C;color:#C4B99E}
+
+/* copyable store link row inside an open store */
+.store-linkrow{
+  display:flex;flex-direction:column;gap:7px;
+  background:var(--surface);border:1px dashed var(--line-strong);
+  border-radius:var(--radius-lg);padding:13px 14px;margin-bottom:16px;
+}
+.store-linkrow[hidden]{display:none}
+.store-link-label{font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.store-link-controls{display:flex;gap:8px;align-items:center}
+.store-link-controls input{
+  flex:1 1 auto;min-width:0;min-height:40px;padding:0 12px;
+  border:1px solid var(--line-strong);border-radius:10px;
+  background:var(--ivory);color:var(--ink);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.78rem;
+  text-overflow:ellipsis;
+}
+.store-link-controls input:focus{outline:2px solid var(--bronze-2);outline-offset:1px;border-color:var(--bronze-2)}
+.store-link-controls .btn{flex:0 0 auto;white-space:nowrap}
+.btn.is-copied{background:#F1DCAE;border-color:var(--bronze-2);color:#6B4508}
+html[data-theme="dark"] .store-link-controls input{background:#14120E;border-color:#3E382C;color:#EDE6D3}
+html[data-theme="dark"] .store-linkrow{background:#181510;border-color:#4A463C}
+
+/* toolbar: keep the preview controls from crowding on a phone */
+#store-status-slot{display:inline-flex;align-items:center}
+#store-preview-btn{font-weight:800}
+
+@media (max-width:719px){
+  .status-pill{min-height:44px;padding:0 14px;font-size:.8rem}
+  .status-pill .status-pill-hint{display:none}
+  .store-linkrow{padding:12px}
+  .store-link-controls{flex-wrap:wrap}
+  .store-link-controls input{flex:1 1 100%;min-height:44px;font-size:.76rem}
+  .store-link-controls .btn{flex:1 1 0;min-height:44px}
+  #view-store-detail .toolbar .btn-sm{flex:0 0 auto}
+  #view-stores .row-actions .btn-sm{min-height:44px;min-width:44px;padding:0 10px}
+}
+
 /* ---------- 16. Motion preferences ---------- */
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{
