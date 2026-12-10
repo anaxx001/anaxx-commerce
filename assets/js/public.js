@@ -213,6 +213,18 @@
         "</div></article>";
     }).join("");
   }
+  /* Published price ranges for the two store tiers. They are rendered from
+     here because the live Supabase copy of these packages still reads
+     "Custom quote". A price set in /admin that is anything other than
+     "Custom quote" always wins, so editing the price in the dashboard
+     overrides this table. The Care Plan keeps its quote-after-review
+     wording and has no range. */
+  var PRICE_RANGES = {
+    "Starter Store": { was: "\u20a680,000 - \u20a6120,000", now: "\u20a648,000 - \u20a672,000" },
+    "Growth Store": { was: "\u20a6150,000 - \u20a6230,000", now: "\u20a6112,500 - \u20a6172,500" }
+  };
+  var PRICE_NOTE = "depending on your catalogue and requirements";
+
   function renderPricing() {
     var el = $("#pricing-grid"); if (!el) return;
     var items = state.pricing.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
@@ -220,7 +232,12 @@
     el.innerHTML = items.map(function (p) {
       var feats = Array.isArray(p.features) ? p.features : [];
       var draft = state.preview && p.status === "draft" ? '<span class="draft-badge">DRAFT</span>' : "";
-      return '<article class="card price-card reveal' + (p.is_featured ? " featured" : "") + '"><h3>' + esc(p.name) + draft + '</h3><div class="price">' + esc(p.price) + "</div><p>" + esc(p.description || "") + '</p><ul class="check-list">' + feats.map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + '</ul><a class="btn btn-outline btn-block" href="#contact">Enquire about this package</a></article>';
+      var range = PRICE_RANGES[p.name] && (!p.price || /custom quote/i.test(p.price)) ? PRICE_RANGES[p.name] : null;
+      var priceHtml = range
+        ? '<div class="price-block"><s class="price-was">' + esc(range.was) + '</s><div class="price">' + esc(range.now) + "</div></div>" +
+          '<p class="price-note">' + esc(PRICE_NOTE) + "</p>"
+        : '<div class="price">' + esc(p.price) + "</div>";
+      return '<article class="card price-card reveal' + (p.is_featured ? " featured" : "") + '"><h3>' + esc(p.name) + draft + "</h3>" + priceHtml + "<p>" + esc(p.description || "") + '</p><ul class="check-list">' + feats.map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + '</ul><a class="btn btn-outline btn-block" href="#contact">Enquire about this package</a></article>';
     }).join("");
   }
   function renderFaqs() {
