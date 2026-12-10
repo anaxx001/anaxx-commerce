@@ -234,11 +234,18 @@ html[data-theme="dark"] .content-error .content-error-box{background:#1E1B15;bor
 .footer-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:26px}
 @media(max-width:860px){.footer-grid{grid-template-columns:1fr}}
 .footer-bottom{border-top:1px solid #4A463C;margin-top:26px;padding-top:16px;font-size:.85rem;color:#D8CFB8}
-.social-row{display:flex;gap:10px;flex-wrap:wrap}
-.social-row a{border:1px solid #6B665A;padding:9px 15px;border-radius:999px;font-size:.9rem;color:#F5EFE0;display:inline-flex;align-items:center;gap:8px;min-height:44px}
-.social-row svg{width:17px;height:17px;flex:0 0 auto;opacity:.85;transition:opacity .25s ease}
+/* Footer connect row: plain inline icons only, no text labels and no pills.
+   22px glyph inside a 44x44 box so the tap target stays phone friendly.
+   WhatsApp keeps the same brand green it uses in the header; the rest sit
+   in the footer's normal link colour and go amber on hover. */
+.social-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.social-row a{border:0;background:none;padding:0;width:44px;height:44px;min-height:44px;border-radius:10px;font-size:1rem;color:#F5EFE0;display:inline-flex;align-items:center;justify-content:center}
+.social-row svg{width:22px;height:22px;flex:0 0 auto;display:block;opacity:.9;transition:opacity .25s ease}
 .social-row a:hover svg{opacity:1}
-.social-row a:hover{border-color:var(--bronze-2);color:var(--bronze-2);text-decoration:none}
+.social-row a:hover{border-color:transparent;color:var(--bronze-2);text-decoration:none}
+.social-row a.social-wa{color:#128C4B}
+.social-row a.social-wa:hover{color:#1CA85C}
+.social-row a:focus-visible{outline:2px solid var(--bronze-2);outline-offset:2px}
 
 /* Toast + reveal (JS-gated so content shows if JS is disabled) */
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--charcoal);color:#FAF7F1;padding:12px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease;z-index:100;box-shadow:var(--shadow-lg);max-width:92vw;text-align:center;font-weight:700}
@@ -299,7 +306,7 @@ html[data-theme="dark"] .main-nav a.active{color:var(--bronze-2)}
 .faq-q:hover{background:var(--ivory-2)}
 .step{transition:transform .3s ease,box-shadow .3s ease}
 .step:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
-.social-row a{transition:transform .25s ease,border-color .25s ease,color .25s ease}
+.social-row a{transition:color .2s ease,transform .2s ease}
 .social-row a:hover{transform:translateY(-2px)}
 img{transition:opacity .5s ease}
 img:not(.loaded){opacity:.4}
@@ -1074,8 +1081,12 @@ h2{letter-spacing:-.015em}
 .site-footer{background:#0B0A08;border-top:1px solid rgba(224,169,109,.16)}
 .site-footer h4{font-size:.82rem;letter-spacing:.2em;text-transform:uppercase;color:var(--c-copper-lt)}
 .footer-grid{grid-template-columns:1.6fr 1fr 1fr}
+/* the block above re-declares the 3-column grid after the tablet rule, so the
+   1-column phone layout has to be re-stated here or the footer stays cramped */
+@media(max-width:860px){.footer-grid{grid-template-columns:1fr;gap:30px}}
 .footer-bottom{border-top-color:rgba(224,169,109,.14);color:rgba(247,240,229,.5)}
-.social-row a{border-color:rgba(224,169,109,.28)}
+.footer-connect h4{margin:0 0 10px}
+.footer-connect .social-row{margin-top:2px}
 
 /* ---------- 15. Reveal: more obvious, still cheap --------------- */
 .js .reveal{opacity:0;transform:translateY(26px) scale(.99);transition:opacity .8s var(--e-out),transform .8s var(--e-out)}

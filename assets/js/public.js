@@ -271,8 +271,12 @@
     return { label: label, d: "" };
   }
 
+  /* The footer connect row is static markup in index.html and privacy.html
+     (three icon-only links, no text). This renderer stays as a fallback for
+     any page that still wants the database list, and skips containers that
+     are marked static so it never wipes the hand-written icons. */
   function renderSocials() {
-    var el = $("#social-links"); if (!el) return;
+    var el = $("#social-links"); if (!el || el.hasAttribute("data-static")) return;
     var items = state.socials.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
     el.innerHTML = items.map(function (s) {
       var m = socialMeta(s.platform);
