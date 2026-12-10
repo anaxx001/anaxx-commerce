@@ -96,7 +96,7 @@ p{margin:0 0 1em}
   .brand img{width:34px;height:34px}
   #brand-tagline{display:none}
 }
-@media(max-width:1099px){
+@media(max-width:1023px){
   .nav-toggle{display:block}
   .main-nav{position:absolute;top:100%;left:0;right:0;background:#FAF7F1;flex-direction:column;align-items:stretch;padding:14px 4% 18px;border-bottom:1px solid var(--line);display:none;box-shadow:var(--shadow)}
   .main-nav.open{display:flex}
@@ -452,17 +452,17 @@ html[data-theme="dark"] .float-card strong{color:#F5EFE0}
   .card{padding:28px}
   .footer-grid{gap:40px}
 }
-/* Header: brand left, nav right on desktop; hamburger below 1100.
-   1024 was too early: 7 links + WhatsApp + theme toggle wrapped
-   and pushed Contact onto a second row. 1100 is the first width
-   where the whole nav fits on one line. */
-@media(min-width:1100px){
+/* Header: brand left, nav right on desktop; hamburger below 1024.
+   The row is locked to a single line (nowrap) and tightened in the
+   1024-1199 band, so all seven links stay visible on one row down to
+   1024px. Below that the hamburger takes over. */
+@media(min-width:1024px){
   .header-inner{padding:16px 0}
   .main-nav{margin-left:auto}
   .header-actions{order:3;margin-left:14px}
   .nav-toggle{display:none}
 }
-@media(max-width:1099px){
+@media(max-width:1023px){
   .header-actions{margin-left:auto}
   .main-nav{margin-left:0}
 }
@@ -725,16 +725,20 @@ html[data-theme="dark"]{--banner-fade-rgb:20,18,14}
 
 
 /* ---- Desktop nav CTA: text link, not a pill ---- */
-@media(min-width:1100px){
+@media(min-width:1024px){
   .main-nav a.nav-cta{background:none;color:var(--charcoal)!important;padding:6px 2px;border-radius:0;font-weight:700}
   .main-nav a.nav-cta:hover{color:#7A5A2E!important;background:none}
 }
 
-/* ---- 1100-1199px: compact desktop nav ----------------------- */
-/* Full-size nav still wrapped by one row in that band, which is
-   exactly what pushed Contact onto its own line. Tighten instead
-   of dropping back to the hamburger. */
-@media(min-width:1100px) and (max-width:1199px){
+/* ---- 1024-1199px: compact desktop nav ----------------------- */
+/* Tighten instead of wrapping: the seven links stay on ONE row, and the
+   hamburger never appears at desktop widths (>= 1024px). */
+@media(min-width:1024px){
+  .header-inner{flex-wrap:nowrap}
+  .main-nav{flex-wrap:nowrap}
+  .main-nav a{white-space:nowrap}
+}
+@media(min-width:1024px) and (max-width:1199px){
   .main-nav{gap:12px}
   .main-nav a{font-size:.85rem}
   .header-inner{gap:10px}
@@ -793,7 +797,7 @@ h2{letter-spacing:-.015em}
 .site-header .theme-toggle:hover{border-color:var(--c-copper);background:rgba(224,169,109,.14)}
 
 /* mobile menu panel + backdrop */
-@media(max-width:1099px){
+@media(max-width:1023px){
   .main-nav{background:#121110!important;border-bottom:1px solid var(--c-hair-dark)}
   .main-nav a{color:var(--c-ivory)!important;border-bottom-color:rgba(224,169,109,.14)!important}
   .main-nav a.active{background:rgba(192,131,80,.16)!important;color:var(--c-copper-lt)!important}
@@ -1122,11 +1126,14 @@ h2{letter-spacing:-.015em}
     #0E0D0B 100%)!important;
 }
 /* Contact is the last nav item and picks up .nav-cta; on desktop it
-   must read as plain text, per the agreed header rule */
-@media(min-width:1100px){
+   must read as plain text in exactly the same shade and weight as the
+   other links: no pill, no ghosting/dim, no extra offset padding. */
+@media(min-width:1024px){
   .site-header .main-nav .nav-cta{
-    background:none!important;color:var(--c-ivory)!important;
-    padding:0!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+    background:none!important;color:var(--c-ivory)!important;opacity:1!important;
+    padding:6px 2px!important;margin:0!important;border:0!important;
+    font-weight:700!important;font-size:inherit!important;
+    box-shadow:none!important;border-radius:0!important;
   }
   .site-header .main-nav .nav-cta:hover{color:var(--c-copper-lt)!important;background:none!important}
 }
