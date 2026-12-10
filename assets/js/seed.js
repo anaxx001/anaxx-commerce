@@ -55,15 +55,15 @@ window.ANAXX_SEED = {
     { title: "Néria Skin", category: "Skincare · Growth template", brand: "neria", tier: "Growth", wordmark: "NÉRIA", description: "Growth template for a skincare brand: ingredient notes, routine bundles, product pages with size options, and a re-order flow that lands in WhatsApp already written. Demonstration project, not client work.", is_demo: true, sort_order: 4 }
   ],
   pricing: [
-    { name: "Starter Store", price: "Quotation only", description: "For new businesses getting online for the first time.", features: ["One-page storefront on our starter template", "Product catalogue setup", "WhatsApp ordering", "Mobile-first design", "Launch support"], sort_order: 1 },
-    { name: "Growth Store", price: "Quotation only", description: "For established businesses ready to present products online.", features: ["Everything in Starter", "Multi-page catalogue with search and filters", "Product pages with options", "Custom domain configuration", "SEO foundations"], sort_order: 2 },
+    { name: "Starter Store", price: "₦80,000 - ₦120,000", description: "For new businesses getting online for the first time.", features: ["One-page storefront on our starter template", "Product catalogue setup", "WhatsApp ordering", "Mobile-first design", "Launch support"], sort_order: 1 },
+    { name: "Growth Store", price: "₦150,000 - ₦230,000", description: "For established businesses ready to present products online.", features: ["Everything in Starter", "Multi-page catalogue with search and filters", "Product pages with options", "Custom domain configuration", "SEO foundations"], sort_order: 2 },
     { name: "Care Plan", price: "Quotation only", description: "Ongoing care for a store that keeps growing.", features: ["Everything in Growth", "Regular content updates", "Routine performance and security checks", "Catalogue changes on request", "Direct WhatsApp support"], sort_order: 3 }
   ],
   faqs: [
     { question: "How long does it take to launch my store?", answer: "Timelines depend on catalogue size and how ready your product photos and descriptions are. We discuss a realistic timeline during consultation before any work begins." },
     { question: "Do I need my own domain?", answer: "No. We can start you on a hosted subdomain and set up a custom domain whenever you are ready. When we do, the domain is registered in your own name." },
     { question: "How do customers pay me?", answer: "Orders come to you via WhatsApp, where you confirm details and arrange payment in the way that suits your business." },
-    { question: "How much does a store cost?", answer: "Every store is different, so we provide a quotation after we know your catalogue size and what you need. There is no fixed price list." },
+    { question: "How much does a store cost?", answer: "Starter Store runs ₦80,000 to ₦120,000 and Growth Store ₦150,000 to ₦230,000, depending on the store and what it needs. Care Plan is quoted after we see the store. There are no hidden add-ons." },
     { question: "Can I update products myself?", answer: "Yes. Your catalogue is managed through the admin dashboard, and you can also have us handle updates for you." },
     { question: "Who owns the website and the content?", answer: "You do. The storefront, the catalogue and your product photos are yours, and the domain is registered in your name, not ours." },
     { question: "What happens if I stop paying for maintenance?", answer: "The site stays up and remains yours. You keep full access; you just handle your own updates from that point instead of us doing them for you." },
