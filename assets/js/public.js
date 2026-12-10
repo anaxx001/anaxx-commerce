@@ -61,7 +61,8 @@
     root.setProperty("--btn-radius", btnRadius);
   }
 
-  function applySettings(s) {
+  function applySettings(rawSettings) {
+    var s = fixCopySettings(rawSettings || {});
     state.settings = s;
     applyDesign(s);
     document.title = s.seo_title || s.business_name || "Anaxx Commerce";
@@ -152,7 +153,7 @@
     el.innerHTML = items.map(function (s) {
       var img = s.image_url ? '<img src="' + esc(s.image_url) + '" alt="" style="width:100%;height:160px;object-fit:cover;border-radius:12px;margin-bottom:14px" loading="lazy">' : '<div class="card-icon">' + icon(s.icon) + "</div>";
       var draft = state.preview && s.status === "draft" ? '<span class="draft-badge">DRAFT</span>' : "";
-      return '<article class="card reveal"><div>' + img + "</div><h3>" + esc(s.title) + draft + "</h3><p>" + esc(s.description || "") + "</p></article>";
+      return '<article class="card reveal"><div>' + img + "</div><h3>" + esc(fixCopy(s.title)) + draft + "</h3><p>" + esc(fixCopy(s.description || "")) + "</p></article>";
     }).join("");
   }
   /* Brand + tier are optional columns. If the database row has them we use
@@ -213,6 +214,59 @@
         "</div></article>";
     }).join("");
   }
+  /* ---------- Published copy corrections ----------
+     Some live rows still carry pre-launch wording we cannot stand behind:
+     a hero line that sounds like we resell templates, a "you edit it
+     yourself in the dashboard" claim for a client dashboard that is not
+     built and tested yet, a "live in days" promise with no conditions on
+     it, and a services subtitle that overclaims. Row Level Security makes
+     /admin the only writer for these tables, so each entry here swaps a
+     field ONLY while it still holds the exact old string. The moment the
+     copy is re-saved from the dashboard the entry stops matching and the
+     database wins again. Remove an entry once its row is corrected there. */
+  var COPY_FIXES = {
+    /* hero subtext: done-for-you storefront, not template resale */
+    "We set small businesses up on a proven storefront template: your products, your colours, your name on it, with WhatsApp ordering wired in and someone to call after launch.":
+      "We build the storefront for you: your products, your prices, your colours, your name on it, with WhatsApp ordering wired in. It goes live on your own domain, and we stay reachable after launch.",
+    /* about: three clear thoughts, "founder-led studio" said once (in the kicker line) */
+    "We build professional online storefronts for small and medium-sized businesses, helping them organise their products, establish their online presence and make ordering easier through WhatsApp.\n\nA founder-led digital commerce studio.":
+      "Anaxx Commerce is a small studio building storefronts for small businesses. You send the products, we set the store up, load the catalogue and hand it over on your own domain.\n\nWe believe a store should make your products easy to find, easy to trust and easy to order from on the phone your customers already use. The look matters, but selling comes first.\n\nWe work in plain language, one client at a time, mostly over WhatsApp. You get a clear timeline, a tested store, and someone still reachable after launch.",
+    "A founder-led digital commerce studio. We build professional online storefronts for small and medium-sized businesses.":
+      "To give every small business a clear, trustworthy home online, without the cost and complexity of an enterprise platform.",
+    /* services subtitle: name the four things actually delivered */
+    "Everything you need to sell online, under one roof.":
+      "A storefront built and deployed, a working catalogue, WhatsApp ordering, and someone to keep it running.",
+    /* service 1: describe the delivered product, and gate the timeline */
+    "Template Storefront Setup": "Storefront Setup",
+    "Your store built on a proven storefront template: your products, your colours, your name on it. Live in days instead of months, at a price a small vendor can actually pay.":
+      "Your store built for you: your products, your colours, your name on it. Live in days once the deposit and your catalogue materials are in.",
+    /* no self-serve catalogue editing until the client dashboard is tested */
+    "Prices change, items sell out, new stock arrives. You edit it yourself in the dashboard, or send it to us and we do it.":
+      "Prices change, items sell out, new stock arrives. Send the changes on WhatsApp and we update the catalogue for you.",
+    "Can I update products myself?":
+      "How do I change products or prices later?",
+    "Yes. You get a login to your own dashboard where you can add products, change prices and mark items as sold out. If you would rather not touch it, send us the changes and we do them.":
+      "Send the changes on WhatsApp and we make them for you: new products, price changes, sold-out items, swapped photos. A dashboard where you can edit the catalogue yourself is in development, and it goes live for clients only after it has been tested.",
+    /* timeline FAQ: clock starts at the deposit */
+    "Most storefronts launch within one to two weeks, depending on how many products you have and how ready your photos and prices are. A short catalogue can go up faster.":
+      "The clock starts when the deposit is paid and your materials are in: product photos, names, prices and categories. From there most stores go live within one to two weeks, and a short catalogue can be faster.",
+    /* cost FAQ: it denied the ranges the cards now show */
+    "Every store is different, so we provide a quotation after we know how many products you have and what you need. Message us and we will give you a straight figure, not a range.":
+      "The Starter and Growth cards above show the current season range for each tier. Where you land inside that range depends on how many products you have and what the store needs. You get one clear figure before we start, no hidden add-ons."
+  };
+  function fixCopy(str) {
+    var k = String(str == null ? "" : str);
+    return Object.prototype.hasOwnProperty.call(COPY_FIXES, k) ? COPY_FIXES[k] : k;
+  }
+  function fixCopySettings(s) {
+    var out = {}, key;
+    for (key in s) { if (Object.prototype.hasOwnProperty.call(s, key)) out[key] = s[key]; }
+    ["hero_subtitle", "about_body", "about_mission", "seo_description", "tagline"].forEach(function (k) {
+      if (typeof out[k] === "string") out[k] = fixCopy(out[k]);
+    });
+    return out;
+  }
+
   /* Published price ranges for the two store tiers. They are rendered from
      here because the live Supabase copy of these packages still reads
      "Custom quote". A price set in /admin that is anything other than
@@ -227,7 +281,9 @@
 
   function renderPricing() {
     var el = $("#pricing-grid"); if (!el) return;
-    var items = state.pricing.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+    var items = state.pricing.slice().filter(function (p) {
+      return !/care\s*plan/i.test(String(p.name || ""));
+    }).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
     if (!items.length) { el.innerHTML = '<div class="empty">Pricing coming soon.</div>'; return; }
     el.innerHTML = items.map(function (p) {
       var feats = Array.isArray(p.features) ? p.features : [];
@@ -245,7 +301,7 @@
     var items = state.faqs.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
     if (!items.length) { el.innerHTML = '<div class="empty">No FAQs yet.</div>'; return; }
     el.innerHTML = items.map(function (f, i) {
-      return '<div class="faq-item"><button class="faq-q" aria-expanded="false" data-faq="' + i + '">' + esc(f.question) + '<span aria-hidden="true">+</span></button><div class="faq-a" id="faq-a-' + i + '" hidden>' + esc(f.answer || "") + "</div></div>";
+      return '<div class="faq-item"><button class="faq-q" aria-expanded="false" data-faq="' + i + '">' + esc(fixCopy(f.question)) + '<span aria-hidden="true">+</span></button><div class="faq-a" id="faq-a-' + i + '" hidden>' + esc(fixCopy(f.answer || "")) + "</div></div>";
     }).join("");
     $$(".faq-q", el).forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -362,7 +418,7 @@
         el.style.display = show ? "" : "none";
         el.setAttribute("data-section-id", s.id || "");
         var t = el.querySelector("[data-section-title]"); if (t && s.title) t.textContent = s.title;
-        var sub = el.querySelector("[data-section-subtitle]"); if (sub && s.subtitle) sub.textContent = s.subtitle;
+        var sub = el.querySelector("[data-section-subtitle]"); if (sub && s.subtitle) sub.textContent = fixCopy(s.subtitle);
         el.classList.remove("section-sand", "section-charcoal", "section-bronze");
         var sc = styleClass(s.style_variant); if (sc) el.classList.add(sc);
         /* Remove stale draft badge, re-add only in preview for drafts */

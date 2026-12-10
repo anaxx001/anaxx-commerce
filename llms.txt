@@ -1,6 +1,6 @@
 # Anaxx Commerce
 
-> Anaxx Commerce builds simple, mobile-first online storefronts for small and medium businesses in Nigeria. Each storefront shows a product catalogue with prices and categories, and sends orders directly to the owner's WhatsApp as a pre-written message. Clients get an admin dashboard to update products, pricing and site content themselves.
+> Anaxx Commerce builds simple, mobile-first online storefronts for small and medium businesses in Nigeria. Each storefront shows a product catalogue with prices and categories, and sends orders directly to the owner's WhatsApp as a pre-written message. Product and price changes are sent to us and we update the catalogue for the client; a self-serve client dashboard is in development and releases only after testing.
 
 Base URL: https://anaxx-commerce.pages.dev/
 
@@ -14,4 +14,4 @@ Base URL: https://anaxx-commerce.pages.dev/
 - [Custom Storefront Development](https://anaxx-commerce.pages.dev/#services): mobile-first webstores built for WhatsApp ordering
 - [Catalogue Setup](https://anaxx-commerce.pages.dev/#services): product photos, prices & categories organised & published
 - [WhatsApp Ordering Integration](https://anaxx-commerce.pages.dev/#services): orders arrive as pre-written WhatsApp messages
-- [Maintenance & Updates](https://anaxx-commerce.pages.dev/#pricing): ongoing content updates & care plans
+- [Maintenance & Updates](https://anaxx-commerce.pages.dev/#pricing): ongoing content updates & launch support
