@@ -974,3 +974,32 @@ tbody td[colspan]{text-align:center;color:var(--muted);font-weight:600;padding:3
 /* align first column with the panel heading */
 .panel-flush table th:first-child,.panel-flush table td:first-child{padding-left:var(--pad,20px)}
 .panel-flush table th:last-child,.panel-flush table td:last-child{padding-right:var(--pad,20px)}
+
+/* ---------- show/hide password ----------
+   The button lives inside the field, floated over the input's reserved right
+   padding, so flipping the icon never moves the layout. 44px tap target.
+   Amber at rest; the active (password visible) state gets a soft amber tint
+   so "on" is obvious; muted hover. Light + dark. */
+.pw-wrap{position:relative;display:block}
+.field .pw-wrap>input{padding-right:54px}
+.pw-toggle{
+  position:absolute;top:2px;right:2px;bottom:2px;
+  width:44px;min-width:44px;min-height:44px;
+  display:inline-flex;align-items:center;justify-content:center;
+  margin:0;padding:0;border:0;background:transparent;
+  border-radius:calc(var(--radius-sm) - 2px);
+  color:var(--bronze);opacity:.8;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:color .18s ease,opacity .18s ease,background .18s ease;
+}
+.pw-toggle:hover{opacity:1;color:var(--bronze-2);background:var(--surface-2)}
+.pw-toggle:focus-visible{outline:none;box-shadow:var(--ring);opacity:1}
+.pw-toggle svg{width:20px;height:20px;pointer-events:none;display:block}
+.pw-toggle .ic-eye-off{display:none}
+.pw-toggle[aria-pressed="true"]{opacity:1;color:var(--bronze);background:var(--surface-2)}
+.pw-toggle[aria-pressed="true"] .ic-eye{display:none}
+.pw-toggle[aria-pressed="true"] .ic-eye-off{display:block}
+html[data-theme="dark"] .pw-toggle{color:var(--bronze-2)}
+html[data-theme="dark"] .pw-toggle:hover,
+html[data-theme="dark"] .pw-toggle[aria-pressed="true"]{color:var(--bronze);background:#29251C}
+@media (max-width:480px){ .field .pw-wrap>input{padding-right:50px} }

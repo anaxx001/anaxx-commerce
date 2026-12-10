@@ -132,6 +132,47 @@
     }
   }
 
+
+  /* ---------- show/hide password toggles ----------
+     Every password field gets its own independent button. The button is
+     type="button" so it can never submit a form, it sits inside the field's
+     reserved right padding (no layout shift), and pointer/mouse down is
+     prevented so tapping it does not steal focus from the input. The SVG
+     pair is swapped by aria-pressed in CSS. */
+  function initPwToggles() {
+    var wraps = document.querySelectorAll(".pw-wrap");
+    for (var i = 0; i < wraps.length; i++) {
+      (function (wrap) {
+        var btn = wrap.querySelector("[data-pw-toggle]");
+        var input = wrap.querySelector("input");
+        if (!btn || !input || btn.getAttribute("data-pw-ready")) return;
+        btn.setAttribute("data-pw-ready", "1");
+        function keepFocus(e) { e.preventDefault(); }
+        if (window.PointerEvent) btn.addEventListener("pointerdown", keepFocus);
+        else btn.addEventListener("mousedown", keepFocus);
+        btn.addEventListener("click", function () {
+          var show = input.type === "password";
+          var wasFocused = document.activeElement === input;
+          var caret = null;
+          try { caret = input.selectionStart; } catch (e) { caret = null; }
+          input.type = show ? "text" : "password";
+          btn.setAttribute("aria-pressed", show ? "true" : "false");
+          btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+          btn.setAttribute("title", show ? "Hide password" : "Show password");
+          if (wasFocused) {
+            try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+            if (caret !== null) { try { input.setSelectionRange(caret, caret); } catch (e) {} }
+          }
+        });
+      })(wraps[i]);
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initPwToggles);
+  } else {
+    initPwToggles();
+  }
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);
   } else {

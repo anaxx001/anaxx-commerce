@@ -178,3 +178,17 @@ html[data-theme="dark"] .vendor-tab.is-active{background:var(--surface);color:#F
 @media (prefers-reduced-motion:reduce){
   .vendor-tab{transition:none;}
 }
+
+/* ---------- show/hide password (vendor portal) ----------
+   The component itself is defined in admin.css, which every page loads.
+   These are the vendor-surface tweaks: the vendor page can sit on the ivory
+   card background, so the button tint follows the card, and the auth card
+   keeps a full 44px target at 390px. */
+.vendor-body .pw-wrap>input{padding-right:54px}
+.vendor-body .pw-toggle{color:var(--bronze);opacity:.85}
+.vendor-body .pw-toggle:hover,
+.vendor-body .pw-toggle[aria-pressed="true"]{color:var(--bronze-2);background:var(--ivory-2);opacity:1}
+html[data-theme="dark"] .vendor-body .pw-toggle{color:var(--bronze-2)}
+html[data-theme="dark"] .vendor-body .pw-toggle:hover,
+html[data-theme="dark"] .vendor-body .pw-toggle[aria-pressed="true"]{color:var(--bronze);background:#221E16}
+@media (max-width:480px){ .vendor-body .pw-wrap>input{padding-right:50px} }
