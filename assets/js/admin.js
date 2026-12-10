@@ -107,9 +107,9 @@
     var session = sessionRes.data && sessionRes.data.session;
     if (recError) {
       showLogin();
-      $("﻿#login-alert").className = "alert alert-error";
-      $("﻿#login-alert").textContent = "That recovery link could not be used: " + recError + ". Request a fresh one with “Forgot password?”.";
-      $("﻿#login-alert").style.display = "";
+      $("#login-alert").className = "alert alert-error";
+      $("#login-alert").textContent = "That recovery link could not be used: " + recError + ". Request a fresh one with “Forgot password?”.";
+      $("#login-alert").style.display = "";
     } else if (session && session.user) {
       if (await checkAdmin(session.user.id)) {
         user = session.user; showApp();
@@ -162,7 +162,7 @@
     var navKey = view === "store-detail" ? "stores" : view;
     $$(".nav-btn[data-view]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-view") === navKey); });
     $$(".view").forEach(function (v) { v.style.display = v.id === "view-" + view ? "" : "none"; });
-    $("﻿#view-title").textContent = view === "store-detail" ? "Store" : view.charAt(0).toUpperCase() + view.slice(1).replace("-", " ");
+    $("#view-title").textContent = view === "store-detail" ? "Store" : view.charAt(0).toUpperCase() + view.slice(1).replace("-", " ");
     $("#sidebar").classList.remove("open");
     if (view === "dashboard") renderDashboard();
     if (view === "enquiries") renderEnquiries();
@@ -789,7 +789,9 @@
     if (v === null || v === undefined || v === "") return "—";
     var n = Number(v);
     if (isNaN(n)) return esc(String(v));
-    return esc(cur || "NGN") + " " + n.toLocaleString("en-NG", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    var c = cur || "NGN";
+    var sym = c === "NGN" ? "\u20a6" : esc(c) + " ";
+    return sym + n.toLocaleString("en-NG", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   }
   function storeStatusBadge(s) {
     var cls = s === "live" ? "badge-new" : s === "draft" ? "badge-draft" : "badge-hidden";
@@ -824,18 +826,18 @@
   function renderStores() {
     var el = $("#stores-list"); if (!el) return;
     if (!storesState.ready) {
-      el.innerHTML = '<tr><td colspan="5"><div class="empty"><strong>The stores tables are not in this database yet.</strong><br>Run <code>database/migration_006_stores.sql</code> in the Supabase SQL editor, then reload this page.<br><span class="hint">' + esc(storesState.error) + "</span></div></td></tr>";
+      el.innerHTML = '<tr><td colspan="4"><div class="empty"><strong>The stores tables are not in this database yet.</strong><br>Run <code>database/migration_006_stores.sql</code> in the Supabase SQL editor, then reload this page.<br><span class="hint">' + esc(storesState.error) + "</span></div></td></tr>";
       return;
     }
     if (!cache.stores.length) {
-      el.innerHTML = '<tr><td colspan="5"><div class="empty">No stores yet. Tap “New store” to add your first vendor storefront.</div></td></tr>';
+      el.innerHTML = '<tr><td colspan="4"><div class="empty">No stores yet. Tap “New store” to add your first vendor storefront.</div></td></tr>';
       return;
     }
     el.innerHTML = cache.stores.map(function (s) {
-      return "<tr><td><strong>" + esc(s.name) + "</strong>" + (s.owner_email ? '<br><span class="hint">' + esc(s.owner_email) + "</span>" : "") +
-        '</td><td><code>' + esc(s.slug) + "</code></td><td>" + storeStatusBadge(s.status) +
+      return '<tr><td><strong>' + esc(s.name) + '</strong><br><code class="hint">' + esc(s.slug) + "</code>" + (s.owner_email ? '<br><span class="hint">' + esc(s.owner_email) + "</span>" : "") +
+        "</td><td>" + storeStatusBadge(s.status) +
         "</td><td>" + s.product_count +
-        '</td><td><div class="row-actions"><button class="btn btn-outline btn-sm" data-sact="open" data-id="' + esc(s.id) + '">Products</button>' +
+        '</td><td><div class="row-actions"><button class="btn btn-outline btn-sm" data-sact="open" data-id="' + esc(s.id) + '">Open</button>' +
         '<button class="btn btn-ghost btn-sm" data-sact="edit" data-id="' + esc(s.id) + '">Edit</button>' +
         '<button class="btn btn-ghost btn-sm" data-sact="archive" data-id="' + esc(s.id) + '">' + (s.status === "archived" ? "Restore" : "Archive") + "</button></div></td></tr>";
     }).join("");
@@ -878,7 +880,7 @@
       .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
     if (res.error) {
       cache.storeProducts = [];
-      $("#store-products-list").innerHTML = '<tr><td colspan="5"><div class="empty">Could not load products: ' + esc(res.error.message) + "</div></td></tr>";
+      $("#store-products-list").innerHTML = '<tr><td colspan="3"><div class="empty">Could not load products: ' + esc(res.error.message) + "</div></td></tr>";
       return;
     }
     cache.storeProducts = res.data || [];
@@ -888,16 +890,16 @@
   function renderStoreProducts() {
     var el = $("#store-products-list"); if (!el) return;
     if (!cache.storeProducts.length) {
-      el.innerHTML = '<tr><td colspan="5"><div class="empty">No products in this store yet. Tap “Add product”.</div></td></tr>';
+      el.innerHTML = '<tr><td colspan="3"><div class="empty">No products in this store yet. Tap “Add product”.</div></td></tr>';
       return;
     }
     el.innerHTML = cache.storeProducts.map(function (p, i) {
       return "<tr><td><strong>" + esc(p.name) + "</strong>" + (p.category ? '<br><span class="hint">' + esc(p.category) + "</span>" : "") +
+        " " + stockBadge(p.stock_status) +
         "</td><td>" + money(p.price, p.currency) +
         (p.price_was ? ' <s class="hint">' + money(p.price_was, p.currency) + "</s>" : "") +
-        "</td><td>" + stockBadge(p.stock_status) +
-        '</td><td><button class="btn btn-ghost btn-sm" data-pact="vis" data-i="' + i + '">' + (p.is_visible ? "Visible" : "Hidden") + " </button>" +
-        '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-pact="edit" data-i="' + i + '">Edit</button>' +
+        '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-pact="vis" data-i="' + i + '">' + (p.is_visible ? "Hide" : "Show") + "</button>" +
+        '<button class="btn btn-ghost btn-sm" data-pact="edit" data-i="' + i + '">Edit</button>' +
         '<button class="btn btn-danger btn-sm" data-pact="del" data-i="' + i + '">Delete</button></div></td></tr>';
     }).join("");
     $$("button[data-pact]", el).forEach(function (b) {

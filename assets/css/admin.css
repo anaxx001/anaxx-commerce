@@ -558,6 +558,18 @@ td .hint{display:block;margin:3px 0 0}
 .store-summary-txt strong{font-size:1.02rem;line-height:1.25}
 .store-meta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:6px;font-size:.8rem;color:var(--muted)}
 .store-meta code{font-size:.76rem;word-break:break-all}
+/* Store tables: fit the phone instead of the global 600px minimum */
+#view-stores table,#view-store-detail table{min-width:0}
+#view-stores th,#view-stores td,#view-store-detail th,#view-store-detail td{padding-left:8px;padding-right:8px}
+#view-stores .row-actions,#view-store-detail .row-actions{justify-content:flex-end}
+#view-store-detail .row-actions{flex-wrap:nowrap}
+@media (max-width:719px){
+  #view-stores table,#view-store-detail table{font-size:.84rem}
+  #view-stores th,#view-stores td,#view-store-detail th,#view-store-detail td{padding-left:6px;padding-right:6px}
+  #view-stores .row-actions,#view-store-detail .row-actions{gap:3px}
+  #view-stores .row-actions .btn-sm,#view-store-detail .row-actions .btn-sm{padding:0 7px;font-size:.74rem;min-width:0}
+}
+
 
 /* swipe affordance for wide tables on phones */
 .table-fade{display:none;position:absolute;top:0;right:0;bottom:0;width:30px;pointer-events:none;z-index:1;border-radius:0 var(--radius-lg) var(--radius-lg) 0;background:linear-gradient(to right,rgba(250,247,241,0),rgba(250,247,241,.92) 62%,var(--ivory))}
