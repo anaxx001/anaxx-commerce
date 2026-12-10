@@ -159,9 +159,10 @@
   /* ---------- Navigation ---------- */
   function switchView(view) {
     currentView = view;
-    $$(".nav-btn[data-view]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-view") === view); });
+    var navKey = view === "store-detail" ? "stores" : view;
+    $$(".nav-btn[data-view]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-view") === navKey); });
     $$(".view").forEach(function (v) { v.style.display = v.id === "view-" + view ? "" : "none"; });
-    $("#view-title").textContent = view.charAt(0).toUpperCase() + view.slice(1).replace("-", " ");
+    $("﻿#view-title").textContent = view === "store-detail" ? "Store" : view.charAt(0).toUpperCase() + view.slice(1).replace("-", " ");
     $("#sidebar").classList.remove("open");
     if (view === "dashboard") renderDashboard();
     if (view === "enquiries") renderEnquiries();
@@ -175,6 +176,8 @@
     if (view === "media") renderMedia();
     if (view === "settings") renderSettings();
     if (view === "revisions") renderRevisions();
+    if (view === "stores") renderStores();
+    if (view === "store-detail") renderStoreDetail();
   }
 
   /* ---------- Data loading ---------- */
@@ -186,6 +189,7 @@
     }
     var s = await db.from("site_settings").select("*");
     cache.settings = {}; (s.data || []).forEach(function (r) { cache.settings[r.key] = r.value; });
+    await loadStores();
     renderDashboard();
   }
 
@@ -765,6 +769,273 @@
     }
   }
 
+  /* ---------- Stores (multi-store support — Phase 1) ----------
+     One row per vendor storefront plus its products. This phase is the
+     data foundation and admin CRUD only: no per-vendor login, no public
+     storefront template yet. If the tables are missing the admin says so
+     plainly instead of failing silently. */
+  var STORE_THEMES = ["navy-amber", "charcoal-gold", "ivory-bronze"];
+  var STORE_STATUSES = ["draft", "live", "archived"];
+  var STORE_CURRENCIES = ["NGN", "USD", "GBP", "GHS"];
+  var STOCK_STATES = ["in_stock", "low_stock", "sold_out"];
+  var storesState = { ready: false, error: "", activeId: null };
+  cache.stores = []; cache.storeProducts = [];
+
+  function storeSlug(name) {
+    return String(name || "").toLowerCase().trim()
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  }
+  function money(v, cur) {
+    if (v === null || v === undefined || v === "") return "—";
+    var n = Number(v);
+    if (isNaN(n)) return esc(String(v));
+    return esc(cur || "NGN") + " " + n.toLocaleString("en-NG", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  }
+  function storeStatusBadge(s) {
+    var cls = s === "live" ? "badge-new" : s === "draft" ? "badge-draft" : "badge-hidden";
+    return '<span class="badge ' + cls + '">' + esc(s) + "</span>";
+  }
+  function stockBadge(s) {
+    var v = s || "in_stock";
+    if (v === "sold_out") return '<span class="badge badge-hidden">sold out</span>';
+    if (v === "low_stock") return '<span class="badge badge-draft">low stock</span>';
+    return '<span class="hint">in stock</span>';
+  }
+
+  async function loadStores() {
+    var res = await db.from("stores")
+      .select("id,name,slug,status,owner_email,whatsapp_number,tagline,logo_url,theme,currency,created_at,store_products(count)")
+      .order("created_at", { ascending: false });
+    if (res.error) {
+      storesState.ready = false;
+      storesState.error = res.error.message || "unknown error";
+      cache.stores = [];
+      return;
+    }
+    storesState.ready = true;
+    storesState.error = "";
+    cache.stores = (res.data || []).map(function (r) {
+      r.product_count = (r.store_products && r.store_products[0] && r.store_products[0].count) || 0;
+      delete r.store_products;
+      return r;
+    });
+  }
+
+  function renderStores() {
+    var el = $("#stores-list"); if (!el) return;
+    if (!storesState.ready) {
+      el.innerHTML = '<tr><td colspan="5"><div class="empty"><strong>The stores tables are not in this database yet.</strong><br>Run <code>database/migration_006_stores.sql</code> in the Supabase SQL editor, then reload this page.<br><span class="hint">' + esc(storesState.error) + "</span></div></td></tr>";
+      return;
+    }
+    if (!cache.stores.length) {
+      el.innerHTML = '<tr><td colspan="5"><div class="empty">No stores yet. Tap “New store” to add your first vendor storefront.</div></td></tr>';
+      return;
+    }
+    el.innerHTML = cache.stores.map(function (s) {
+      return "<tr><td><strong>" + esc(s.name) + "</strong>" + (s.owner_email ? '<br><span class="hint">' + esc(s.owner_email) + "</span>" : "") +
+        '</td><td><code>' + esc(s.slug) + "</code></td><td>" + storeStatusBadge(s.status) +
+        "</td><td>" + s.product_count +
+        '</td><td><div class="row-actions"><button class="btn btn-outline btn-sm" data-sact="open" data-id="' + esc(s.id) + '">Products</button>' +
+        '<button class="btn btn-ghost btn-sm" data-sact="edit" data-id="' + esc(s.id) + '">Edit</button>' +
+        '<button class="btn btn-ghost btn-sm" data-sact="archive" data-id="' + esc(s.id) + '">' + (s.status === "archived" ? "Restore" : "Archive") + "</button></div></td></tr>";
+    }).join("");
+    $$("button[data-sact]", el).forEach(function (b) {
+      b.addEventListener("click", async function () {
+        var id = b.getAttribute("data-id"), act = b.getAttribute("data-sact");
+        var s = cache.stores.filter(function (x) { return x.id === id; })[0];
+        if (!s) return;
+        if (act === "open") { storesState.activeId = id; return switchView("store-detail"); }
+        if (act === "edit") return storeForm(s);
+        if (act === "archive") {
+          var next = s.status === "archived" ? "draft" : "archived";
+          var r = await db.from("stores").update({ status: next }).eq("id", id);
+          if (r.error) return toast("Error: " + r.error.message);
+          await loadStores(); renderStores();
+          toast(next === "archived" ? "Store archived — it is no longer public." : "Store restored as a draft.");
+        }
+      });
+    });
+  }
+
+  async function renderStoreDetail() {
+    var s = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
+    if (!s) { switchView("stores"); return; }
+    $("#view-title").textContent = s.name;
+    var meta = [];
+    meta.push('<span class="badge ' + (s.status === "live" ? "badge-new" : s.status === "draft" ? "badge-draft" : "badge-hidden") + '">' + esc(s.status) + "</span>");
+    meta.push("<span>slug <code>" + esc(s.slug) + "</code></span>");
+    meta.push("<span>" + esc(s.currency || "NGN") + "</span>");
+    meta.push("<span>theme " + esc(s.theme || "navy-amber") + "</span>");
+    if (s.whatsapp_number) meta.push("<span>WhatsApp " + esc(s.whatsapp_number) + "</span>");
+    if (s.owner_email) meta.push("<span>" + esc(s.owner_email) + "</span>");
+    $("#store-summary").innerHTML =
+      (s.logo_url ? '<img class="store-logo" src="' + esc(s.logo_url) + '" alt="">' : "") +
+      '<div class="store-summary-txt"><strong>' + esc(s.name) + "</strong>" +
+      (s.tagline ? '<span class="hint">' + esc(s.tagline) + "</span>" : "") +
+      '<div class="store-meta">' + meta.join("") + "</div></div>";
+
+    var res = await db.from("store_products").select("*").eq("store_id", s.id)
+      .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+    if (res.error) {
+      cache.storeProducts = [];
+      $("#store-products-list").innerHTML = '<tr><td colspan="5"><div class="empty">Could not load products: ' + esc(res.error.message) + "</div></td></tr>";
+      return;
+    }
+    cache.storeProducts = res.data || [];
+    renderStoreProducts();
+  }
+
+  function renderStoreProducts() {
+    var el = $("#store-products-list"); if (!el) return;
+    if (!cache.storeProducts.length) {
+      el.innerHTML = '<tr><td colspan="5"><div class="empty">No products in this store yet. Tap “Add product”.</div></td></tr>';
+      return;
+    }
+    el.innerHTML = cache.storeProducts.map(function (p, i) {
+      return "<tr><td><strong>" + esc(p.name) + "</strong>" + (p.category ? '<br><span class="hint">' + esc(p.category) + "</span>" : "") +
+        "</td><td>" + money(p.price, p.currency) +
+        (p.price_was ? ' <s class="hint">' + money(p.price_was, p.currency) + "</s>" : "") +
+        "</td><td>" + stockBadge(p.stock_status) +
+        '</td><td><button class="btn btn-ghost btn-sm" data-pact="vis" data-i="' + i + '">' + (p.is_visible ? "Visible" : "Hidden") + " </button>" +
+        '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-pact="edit" data-i="' + i + '">Edit</button>' +
+        '<button class="btn btn-danger btn-sm" data-pact="del" data-i="' + i + '">Delete</button></div></td></tr>';
+    }).join("");
+    $$("button[data-pact]", el).forEach(function (b) {
+      b.addEventListener("click", async function () {
+        var i = +b.getAttribute("data-i"), act = b.getAttribute("data-pact"), p = cache.storeProducts[i];
+        if (!p) return;
+        if (act === "edit") return productForm(p);
+        if (act === "vis") {
+          var r = await db.from("store_products").update({ is_visible: !p.is_visible }).eq("id", p.id);
+          if (r.error) return toast("Error: " + r.error.message);
+          await renderStoreDetail(); return toast(p.is_visible ? "Product hidden from the storefront." : "Product visible on the storefront.");
+        }
+        if (act === "del") confirmDelete("Delete “" + p.name + "”? This cannot be undone.", async function () {
+          try {
+            await deleteRow("store_products", p.id);
+            await loadStores(); await renderStoreDetail(); toast("Product deleted.");
+          } catch (err) { toast("Error: " + err.message); }
+        });
+      });
+    });
+  }
+
+  function storeForm(s) {
+    var isNew = !s;
+    s = s || { name: "", slug: "", owner_email: "", whatsapp_number: "", tagline: "", logo_url: "", theme: "navy-amber", currency: "NGN", status: "draft" };
+    openModal(isNew ? "New store" : "Edit store",
+      '<form id="store-form"><div id="store-alert" class="alert" style="display:none"></div>' +
+      '<div class="field"><label>Store name</label><input id="st-name" value="' + esc(s.name) + '" required placeholder="Glow Beauty"></div>' +
+      '<div class="field"><label>Slug (URL key)</label><input id="st-slug" value="' + esc(s.slug) + '" required placeholder="glow-beauty"><span class="hint">Lowercase, dashes only. Auto-filled from the name until you edit it.</span></div>' +
+      '<div class="two-col"><div class="field"><label>Owner email</label><input id="st-email" type="email" value="' + esc(s.owner_email || "") + '" placeholder="vendor@email.com"></div>' +
+      '<div class="field"><label>WhatsApp number</label><input id="st-wa" value="' + esc(s.whatsapp_number || "") + '" placeholder="0803 000 0000"></div></div>' +
+      '<div class="field"><label>Tagline</label><input id="st-tagline" value="' + esc(s.tagline || "") + '" placeholder="Skincare that actually works"></div>' +
+      '<div class="field"><label>Logo (upload or paste a URL)</label><input id="st-logo" value="' + esc(s.logo_url || "") + '" placeholder="https://…"><input type="file" id="st-logo-file" accept="image/*" style="margin-top:8px"></div>' +
+      '<div class="two-col"><div class="field"><label>Theme</label><select id="st-theme">' + STORE_THEMES.map(function (t) { return '<option value="' + t + '"' + (t === s.theme ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select></div>" +
+      '<div class="field"><label>Currency</label><select id="st-currency">' + STORE_CURRENCIES.map(function (c) { return '<option value="' + c + '"' + (c === s.currency ? " selected" : "") + ">" + c + "</option>"; }).join("") + "</select></div></div>" +
+      '<div class="field"><label>Status</label><select id="st-status">' + STORE_STATUSES.map(function (t) { return '<option value="' + t + '"' + (t === s.status ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select><span class=\"hint\">Draft and archived stores are not public.</span></div>" +
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="st-cancel">Cancel</button><button class="btn btn-primary">Save store</button></div></form>');
+
+    $("#st-cancel").addEventListener("click", closeModal);
+    var slugTouched = !!s.slug;
+    $("#st-slug").addEventListener("input", function () { slugTouched = true; });
+    $("#st-name").addEventListener("input", function () {
+      if (!slugTouched) $("#st-slug").value = storeSlug(this.value);
+    });
+    $("#store-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var btn = $("#store-form").querySelector(".btn-primary");
+      btn.disabled = true; btn.textContent = "Saving…";
+      try {
+        var logo = $("#st-logo").value.trim();
+        var f = $("#st-logo-file").files[0];
+        if (f) logo = await uploadImage(f, "stores");
+        var slug = storeSlug($("#st-slug").value) || storeSlug($("#st-name").value);
+        if (!slug) throw new Error("A slug is required.");
+        var row = {
+          name: $("#st-name").value.trim(),
+          slug: slug,
+          owner_email: $("#st-email").value.trim() || null,
+          whatsapp_number: $("#st-wa").value.trim() || null,
+          tagline: $("#st-tagline").value.trim() || null,
+          logo_url: logo || null,
+          theme: $("#st-theme").value,
+          currency: $("#st-currency").value,
+          status: $("#st-status").value
+        };
+        if (!row.name) throw new Error("A store name is required.");
+        if (s.id) row.id = s.id;
+        await saveRow("stores", row);
+        closeModal();
+        await loadStores(); renderStores();
+        toast(s.id ? "Store saved." : "Store created. Add products next.");
+      } catch (err) {
+        var msg = err.message || "unknown error";
+        if (/duplicate key|unique/i.test(msg)) msg = "That slug is already used by another store. Pick a different one.";
+        stuckAlert("store-alert", "Could not save the store: " + msg, false);
+        btn.disabled = false; btn.textContent = "Save store";
+      }
+    });
+  }
+
+  function productForm(p) {
+    var isNew = !p;
+    var store = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
+    if (!store) { switchView("stores"); return; }
+    p = p || { name: "", description: "", price: "", price_was: "", currency: store.currency || "NGN", category: "", image_url: "", stock_status: "in_stock", is_visible: true, sort_order: (cache.storeProducts.length + 1) * 10 };
+    var nextSort = p.sort_order || (cache.storeProducts.length + 1) * 10;
+    openModal(isNew ? "Add product" : "Edit product",
+      '<form id="product-form"><div id="product-alert" class="alert" style="display:none"></div>' +
+      '<div class="field"><label>Product name</label><input id="pr-name" value="' + esc(p.name) + '" required placeholder="Shea body butter"></div>' +
+      '<div class="field"><label>Description</label><textarea id="pr-desc" rows="4" placeholder="What it is, size, why they should buy">' + esc(p.description || "") + "</textarea></div>" +
+      '<div class="two-col"><div class="field"><label>Price (' + esc(store.currency || "NGN") + ")</label><input id=\"pr-price\" type=\"number\" step=\"0.01\" min=\"0\" value=\"" + esc(p.price == null ? "" : p.price) + '" placeholder="4500"></div>' +
+      '<div class="field"><label>Was price (optional, shows struck through)</label><input id="pr-was" type="number" step="0.01" min="0" value="' + esc(p.price_was == null ? "" : p.price_was) + '" placeholder="6000"></div></div>' +
+      '<div class="two-col"><div class="field"><label>Category</label><input id="pr-cat" value="' + esc(p.category || "") + '" placeholder="Skincare"></div>' +
+      '<div class="field"><label>Sort order</label><input id="pr-sort" type="number" step="1" value="' + esc(nextSort) + '"></div></div>' +
+      '<div class="field"><label>Product image (upload or paste a URL)</label><input id="pr-img" value="' + esc(p.image_url || "") + '" placeholder="https://…"><input type="file" id="pr-img-file" accept="image/*" style="margin-top:8px"></div>' +
+      '<div class="two-col"><div class="field"><label>Stock</label><select id="pr-stock">' + STOCK_STATES.map(function (t) { return '<option value="' + t + '"' + (t === p.stock_status ? " selected" : "") + ">" + t.replace(/_/g, " ") + "</option>"; }).join("") + "</select></div>" +
+      '<div class="field"><label><input type="checkbox" id="pr-visible"' + (p.is_visible ? " checked" : "") + "> Visible on the storefront</label></div></div>" +
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="pr-cancel">Cancel</button><button class="btn btn-primary">Save product</button></div></form>');
+
+    $("#pr-cancel").addEventListener("click", closeModal);
+    $("#product-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var btn = $("#product-form").querySelector(".btn-primary");
+      btn.disabled = true; btn.textContent = "Saving…";
+      try {
+        var img = $("#pr-img").value.trim();
+        var f = $("#pr-img-file").files[0];
+        if (f) img = await uploadImage(f, "stores");
+        var priceRaw = $("#pr-price").value.trim();
+        var wasRaw = $("#pr-was").value.trim();
+        var row = {
+          store_id: store.id,
+          name: $("#pr-name").value.trim(),
+          description: $("#pr-desc").value.trim() || null,
+          price: priceRaw === "" ? null : Number(priceRaw),
+          price_was: wasRaw === "" ? null : Number(wasRaw),
+          currency: store.currency || "NGN",
+          category: $("#pr-cat").value.trim() || null,
+          image_url: img || null,
+          stock_status: $("#pr-stock").value,
+          is_visible: $("#pr-visible").checked,
+          sort_order: Number($("#pr-sort").value) || 0
+        };
+        if (!row.name) throw new Error("A product name is required.");
+        if (row.price != null && isNaN(row.price)) throw new Error("Price must be a number.");
+        if (row.price_was != null && isNaN(row.price_was)) throw new Error("Was price must be a number.");
+        if (p.id) row.id = p.id;
+        await saveRow("store_products", row);
+        closeModal();
+        await loadStores(); await renderStoreDetail();
+        toast(p.id ? "Product saved." : "Product added.");
+      } catch (err) {
+        stuckAlert("product-alert", "Could not save the product: " + (err.message || "unknown error"), false);
+        btn.disabled = false; btn.textContent = "Save product";
+      }
+    });
+  }
+
   /* ---------- Wire up ---------- */
   document.addEventListener("DOMContentLoaded", function () {
     $$(".nav-btn[data-view]").forEach(function (b) { b.addEventListener("click", function () { switchView(b.getAttribute("data-view")); }); });
@@ -780,6 +1051,18 @@
     $("#add-nav-btn").addEventListener("click", function () { navForm(null); });
     $("#add-social-btn").addEventListener("click", function () { socialForm(null); });
     $("#save-settings-btn").addEventListener("click", async function () { try { await saveSettings(); } catch (err) { toast("Error: " + err.message); } });
+    /* Stores */
+    var addStoreBtn = $("#add-store-btn");
+    if (addStoreBtn) addStoreBtn.addEventListener("click", function () { storeForm(null); });
+    var storeBackBtn = $("#store-back-btn");
+    if (storeBackBtn) storeBackBtn.addEventListener("click", function () { switchView("stores"); });
+    var storeEditBtn = $("#store-edit-btn");
+    if (storeEditBtn) storeEditBtn.addEventListener("click", function () {
+      var s = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
+      if (s) storeForm(s);
+    });
+    var addProductBtn = $("#add-product-btn");
+    if (addProductBtn) addProductBtn.addEventListener("click", function () { productForm(null); });
     var pwForm = $("#pw-form");
     if (pwForm) pwForm.addEventListener("submit", function (e) { e.preventDefault(); changePassword(); });
     $("#enquiry-filter").addEventListener("change", renderEnquiries);

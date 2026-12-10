@@ -10,7 +10,7 @@
 <link rel="icon" href="../assets/images/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/images/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../assets/images/apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/css/admin.css?v=xmas6">
+<link rel="stylesheet" href="../assets/css/admin.css?v=stores6">
 <script src="../assets/js/theme-init.js"></script>
 <script src="../assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -107,6 +107,10 @@
       </button>
 
       <p class="nav-label">Storefront</p>
+      <button class="nav-btn" data-view="stores">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5V7a1.5 1.5 0 011.5-1.5h14A1.5 1.5 0 0120.5 7v2.5"/><path d="M3.5 9.5a2.5 2.5 0 005 0 2.5 2.5 0 005 0 2.5 2.5 0 005 0"/><path d="M5 12v8.5h14V12"/><path d="M9.5 20.5V16h5v4.5"/></svg></span>
+        <span class="nav-txt">Stores</span>
+      </button>
       <button class="nav-btn" data-view="navigation">
         <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.6 8.4l-2 5.2-5.2 2 2-5.2 5.2-2z"/></svg></span>
         <span class="nav-txt">Navigation &amp; Social</span>
@@ -209,6 +213,43 @@
       <div class="toolbar"><span class="grow hint">Only add genuine testimonials.</span><button class="btn btn-primary btn-sm" id="add-testimonial-btn">Add testimonial</button></div>
       <div class="panel panel-flush"><div class="table-wrap"><table><thead><tr><th>Testimonial</th><th>Status</th><th>Actions</th></tr></thead><tbody id="testimonials-list"></tbody></table></div>
             <div class="table-fade" aria-hidden="true"></div></div>
+    </section>
+
+    <!-- STORES -->
+    <section class="view" id="view-stores" style="display:none">
+      <div class="toolbar">
+        <span class="grow hint">Vendor stores you host. Set a store live to make it public; archived stores stay in the database but disappear from the site.</span>
+        <button class="btn btn-primary btn-sm" id="add-store-btn">New store</button>
+      </div>
+      <div class="panel panel-flush">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Store</th><th>Slug</th><th>Status</th><th>Products</th><th>Actions</th></tr></thead>
+            <tbody id="stores-list"></tbody>
+          </table>
+        </div>
+        <div class="table-fade" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- STORE DETAIL (products of one store) -->
+    <section class="view" id="view-store-detail" style="display:none">
+      <div class="toolbar">
+        <button class="btn btn-ghost btn-sm" id="store-back-btn">← All stores</button>
+        <span class="grow"></span>
+        <button class="btn btn-outline btn-sm" id="store-edit-btn">Edit store</button>
+        <button class="btn btn-primary btn-sm" id="add-product-btn">Add product</button>
+      </div>
+      <div class="store-summary" id="store-summary"></div>
+      <div class="panel panel-flush">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Visible</th><th>Actions</th></tr></thead>
+            <tbody id="store-products-list"></tbody>
+          </table>
+        </div>
+        <div class="table-fade" aria-hidden="true"></div>
+      </div>
     </section>
 
     <!-- NAVIGATION -->
@@ -347,6 +388,7 @@
   <nav class="bottom-nav" aria-label="Quick navigation">
     <button class="nav-btn bnav-btn active" data-view="dashboard"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span><span class="bnav-txt">Home</span></button>
     <button class="nav-btn bnav-btn" data-view="sections"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg></span><span class="bnav-txt">Sections</span></button>
+    <button class="nav-btn bnav-btn" data-view="stores"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5V7a1.5 1.5 0 011.5-1.5h14A1.5 1.5 0 0120.5 7v2.5"/><path d="M3.5 9.5a2.5 2.5 0 005 0 2.5 2.5 0 005 0 2.5 2.5 0 005 0"/><path d="M5 12v8.5h14V12"/><path d="M9.5 20.5V16h5v4.5"/></svg></span><span class="bnav-txt">Stores</span></button>
     <button class="nav-btn bnav-btn" data-view="enquiries"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.6 7.2l8.4 6 8.4-6"/></svg></span><span class="bnav-txt">Inbox</span></button>
     <button class="nav-btn bnav-btn" data-view="media"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M3.5 17l5-5 4 4 3-2.5 5 4.5"/></svg></span><span class="bnav-txt">Media</span></button>
     <button class="nav-btn bnav-btn" data-view="settings"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h9M17 18h3"/><circle cx="16" cy="6" r="1.8"/><circle cx="10" cy="12" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span><span class="bnav-txt">Settings</span></button>
@@ -366,6 +408,6 @@
 
 <script src="../assets/js/config.js"></script>
 <script src="../assets/js/supabase-client.js"></script>
-<script src="../assets/js/admin.js"></script>
+<script src="../assets/js/admin.js?v=stores6"></script>
 </body>
 </html>
