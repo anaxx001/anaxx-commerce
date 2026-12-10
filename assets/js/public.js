@@ -77,21 +77,17 @@
     var tag = $("#brand-tagline"); if (tag) tag.textContent = s.tagline || "";
     var foot = $("#footer-brand"); if (foot) foot.textContent = s.business_name || "Anaxx Commerce";
     var footTag = $("#footer-tagline"); if (footTag) footTag.textContent = s.tagline || "";
-    /* FIX 6: the same WhatsApp number now drives two buttons: the contact
-       section one and the compact one in the sticky header. */
-    var waBtns = [$("#whatsapp-btn"), $("#header-whatsapp-btn")].filter(Boolean);
-    if (waBtns.length) {
-      if (s.whatsapp_number) {
-        var num = String(s.whatsapp_number).replace(/[^0-9]/g, "");
-        var waHref = "https://wa.me/" + num + "?text=" + encodeURIComponent("Hello " + (s.business_name || "Anaxx Commerce") + ", I'd like to enquire about an online store.");
-        waBtns.forEach(function (b) { b.style.display = ""; b.style.visibility = "visible"; });
-      } else {
-        waBtns.forEach(function (b) { b.style.display = "none"; b.style.visibility = "hidden"; });
-      }
+    /* WhatsApp controls are hardcoded in the markup to wa.me/2349049787588,
+       so they work with no JS, no settings and no admin data. The settings
+       number may only REPLACE that href when one is actually stored — it
+       must never hide the buttons again (that was the broken-button bug:
+       seed.js ships whatsapp_number:"", which hid every control). */
+    var waBtns = [$("#header-whatsapp-btn")].filter(Boolean);
+    if (waBtns.length && s.whatsapp_number) {
+      var num = String(s.whatsapp_number).replace(/[^0-9]/g, "");
+      var waHref = "https://wa.me/" + num + "?text=" + encodeURIComponent("Hello " + (s.business_name || "Anaxx Commerce") + ", I'd like to enquire about an online store.");
+      waBtns.forEach(function (b) { b.href = waHref; });
     }
-    /* Christmas offer strip: give it the same wa.me route as the header and
-       contact buttons, but never hide it — its #contact fallback stays put
-       when no number is configured. */
     var offerCtas = document.querySelectorAll("[data-wa-cta]");
     if (offerCtas.length && s.whatsapp_number) {
       var offerNum = String(s.whatsapp_number).replace(/[^0-9]/g, "");

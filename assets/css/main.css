@@ -1638,6 +1638,87 @@ html[data-theme="dark"] .pricing-offer .po-sub{color:#C4B99E}
 }
 
 /* ============================================================
+   28. Festive layer pass 2 — restrained (Dec 2026)
+   Four additions and nothing else: a "December offer" eyebrow
+   above the H1, a breathing copper hairline on the offer strip,
+   one line-drawn ornament in the footer corner, one section
+   divider. Copper/amber only, inline SVG only (zero image
+   requests). Every one of them is a fixed-size box with its
+   height declared, so none can shift layout after paint. The
+   strip hairline is the only thing that animates; the block at
+   the end of this section freezes it under reduced motion.
+   ============================================================ */
+
+/* ---------- 28.1 "December offer" eyebrow above the H1 ------ */
+/* 16px tall with a fixed margin, so the H1 below it never moves
+   once it has painted. Same warm copper as the section eyebrow. */
+.hero .hero-season{
+  display:flex;align-items:center;gap:8px;
+  height:16px;margin:0 0 12px;padding:0;
+  font-family:var(--hx-sans);
+  font-size:.62rem;font-weight:800;line-height:1;
+  letter-spacing:.26em;text-transform:uppercase;
+  color:var(--hx-copper);
+}
+.hero .hero-season .hse-mark{flex:0 0 13px;width:13px;height:13px;color:#E4B183;opacity:.95}
+.hero .hero-season .hse-text{white-space:nowrap}
+
+/* ---------- 28.2 Offer strip: the hairline breathes --------- */
+/* Sits on top of the strip's own static borders at the same
+   1px, pulsing opacity only (compositor-friendly, no repaint of
+   the text). Long 11s cycle, never above 1. */
+.holiday-strip::after{
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  border-top:1px solid rgba(228,177,131,.62);
+  border-bottom:1px solid rgba(228,177,131,.40);
+  opacity:.42;
+  animation:hsHairlineBreathe 11s ease-in-out infinite;
+}
+@keyframes hsHairlineBreathe{
+  0%,100%{opacity:.28}
+  50%{opacity:.92}
+}
+
+/* ---------- 28.3 Footer corner ornament --------------------- */
+/* One copper bauble, line only, hanging from the footer's top
+   seam in the corner. Not interactive, hidden from a11y tree. */
+.footer-ornament{
+  position:absolute;top:0;right:max(4%,calc((100% - 1120px)/2));
+  z-index:2;pointer-events:none;
+  color:rgba(228,177,131,.42);
+}
+.footer-ornament svg{display:block;width:56px;height:80px}
+
+/* ---------- 28.4 One seasonal section divider --------------- */
+/* Between "What to expect" and the FAQ. Height declared, so the
+   FAQ section below it does not move when the SVG paints. */
+.season-divider{
+  display:flex;align-items:center;justify-content:center;
+  height:64px;margin:0;padding:0;
+  background:var(--ivory);
+  color:rgba(166,124,68,.55);
+}
+.season-divider svg{display:block;width:220px;height:30px}
+
+/* ---------- 28.5 Phones ------------------------------------ */
+@media(max-width:600px){
+  .hero .hero-season{height:15px;margin:0 0 10px;font-size:.58rem;letter-spacing:.2em;gap:6px}
+  .hero .hero-season .hse-mark{flex-basis:11px;width:11px;height:11px}
+  .footer-ornament svg{width:44px;height:63px}
+  .season-divider{height:52px}
+  .season-divider svg{width:170px;height:23px}
+}
+
+/* ---------- 28.6 Dark theme -------------------------------- */
+html[data-theme="dark"] .season-divider{background:transparent;color:rgba(228,177,131,.46)}
+html[data-theme="dark"] .footer-ornament{color:rgba(228,177,131,.36)}
+
+/* ---------- 28.7 Motion safety ----------------------------- */
+@media(prefers-reduced-motion:reduce){
+  .holiday-strip::after{animation:none!important;opacity:.55}
+}
+
+/* ============================================================
    Header pass 2 - one straight nav row, zero header reflow
    ============================================================ */
 /* The header WhatsApp button is static markup; only its visibility is
