@@ -10,6 +10,12 @@
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  /* first element that exists out of a list of selectors: the markup and the
+     script have drifted apart before, and a single missing id used to throw
+     and leave the whole page blank. */
+  function one(sels) { for (var i = 0; i < sels.length; i++) { var el = $(sels[i]); if (el) return el; } return null; }
+  /* bind only when the element is there, so one absent node can never abort init */
+  function on(sel, evt, fn) { var el = typeof sel === "string" ? one([sel]) : sel; if (el) el.addEventListener(evt, fn); return el; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function toast(msg) { var t = $("#toast"); if (!t) return; t.textContent = msg; t.classList.add("show"); setTimeout(function () { t.classList.remove("show"); }, 3200); }
   function stuckAlert(id, msg, ok) { var el = $("#" + id); if (!el) return; el.className = "alert " + (ok ? "alert-ok" : "alert-error"); el.textContent = msg; el.style.display = ""; }
@@ -79,23 +85,58 @@
     var el = $("#fatal-msg"); if (el) el.textContent = msg;
   }
 
+  /* init trouble: never a blank page. The login stays on screen with the
+     reason written above the fields, because a vendor with no visible form
+     has nothing to do but think the site is broken. */
+  function softFail(msg) {
+    try { show("#auth-screen"); } catch (e) {}
+    try { stuckAlert("auth-alert", msg, false); } catch (e) {}
+  }
+
   /* ---------- init ---------- */
-  document.addEventListener("DOMContentLoaded", function () {
-    if (!window.AnaxxDB || window.AnaxxDB.getStatus() !== "ok") {
-      fatal(window.AnaxxDB && window.AnaxxDB.getStatus() === "config"
-        ? "This page cannot reach the store database: the site config is missing its keys. Tell Anaxx."
+  function boot() {
+    /* 1. the login is shown before anything async runs, so the page is never
+       empty even if the SDK, the network or the database is slow or broken. */
+    show("#auth-screen");
+
+    var status = (window.AnaxxDB && window.AnaxxDB.getStatus) ? window.AnaxxDB.getStatus() : "sdk";
+    if (status !== "ok") {
+      softFail(status === "config"
+        ? "This page cannot reach the store database: the site config is missing its keys. Tell Anaxx and he will fix it."
         : "The sign-in library did not load. Refresh the page; if it stays like this, tell Anaxx.");
       return;
     }
-    db = window.AnaxxDB.getClient();
-    wireAuthForms();
-    wirePortal();
-    db.auth.getSession().then(function (res) {
-      var s = res && res.data && res.data.session;
-      onSession(s);
-    }, function () { onSession(null); });
-    db.auth.onAuthStateChange(function (_evt, session) { onSession(session); });
-  });
+
+    try {
+      db = window.AnaxxDB.getClient();
+    } catch (e) {
+      db = null;
+    }
+    if (!db) {
+      softFail("The sign-in library did not load. Refresh the page; if it stays like this, tell Anaxx.");
+      return;
+    }
+
+    /* 2. wiring is isolated: a broken control must not stop the login appearing */
+    try { wireAuthForms(); } catch (e) { if (window.console) console.error("vendor auth wiring:", e); }
+    try { wirePortal(); } catch (e) { if (window.console) console.error("vendor portal wiring:", e); }
+
+    try {
+      db.auth.getSession().then(function (res) {
+        var s = res && res.data && res.data.session;
+        onSession(s);
+      }, function () { onSession(null); });
+      db.auth.onAuthStateChange(function (_evt, session) { onSession(session); });
+    } catch (e) {
+      onSession(null);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
 
   async function onSession(session) {
     state.user = session && session.user ? session.user : null;
@@ -106,23 +147,33 @@
       if (who) who.hidden = true;
       return;
     }
-    await loadVendor();
+    /* a failure while loading the store must land somewhere visible: the
+       login with the reason, never a portal shell that never fills in */
+    try {
+      await loadVendor();
+    } catch (e) {
+      softFail("Signed in, but your store could not be loaded: " + ((e && e.message) || "unknown error") + ". Reload the page; if it repeats, tell Anaxx.");
+    }
   }
-
   /* ---------- auth forms ---------- */
   function wireAuthForms() {
-    var modes = { in: $("#mode-signin"), up: $("#mode-signup") };
+    /* the markup names these #mode-signin / #mode-signup; older builds used
+       #signin-form / #signup-form. Accept either, and never assume. */
+    var signinForm = one(["#signin-form", "#mode-signin"]);
+    var signupForm = one(["#signup-form", "#mode-signup"]);
+    var modes = { in: signinForm, up: signupForm };
+
     $$("[data-auth-mode]").forEach(function (b) {
       b.addEventListener("click", function () {
         var m = b.getAttribute("data-auth-mode");
-        modes.in.hidden = m !== "in";
-        modes.up.hidden = m !== "up";
+        if (modes.in) modes.in.hidden = m !== "in";
+        if (modes.up) modes.up.hidden = m !== "up";
         clearAlert("auth-alert");
         $$("[data-auth-mode]").forEach(function (x) { x.classList.toggle("is-active", x === b); });
       });
     });
 
-    $("#signin-form").addEventListener("submit", async function (e) {
+    if (signinForm) signinForm.addEventListener("submit", async function (e) {
       e.preventDefault();
       clearAlert("auth-alert");
       var btn = $("#signin-btn");
@@ -133,7 +184,7 @@
       try {
         var r = await db.auth.signInWithPassword({ email: email, password: pw });
         if (r.error) throw r.error;
-        $("#signin-form").reset();
+        signinForm.reset();
       } catch (err) {
         stuckAlert("auth-alert", friendlyAuthError(err), false);
       } finally {
@@ -141,7 +192,7 @@
       }
     });
 
-    $("#signup-form").addEventListener("submit", async function (e) {
+    if (signupForm) signupForm.addEventListener("submit", async function (e) {
       e.preventDefault();
       clearAlert("auth-alert");
       var btn = $("#signup-btn");
@@ -156,7 +207,7 @@
         var r = await db.auth.signUp({ email: email, password: pw });
         if (r.error) throw r.error;
         if (r.data && r.data.session) {
-          $("#signup-form").reset();
+          signupForm.reset();
         } else {
           stuckAlert("auth-alert", "Account created but not signed in. Email confirmation is switched on, so check your inbox and open the link, then sign in here.", true);
         }
@@ -167,7 +218,7 @@
       }
     });
 
-    $("#auth-signout-btn").addEventListener("click", signOut);
+    on("#auth-signout-btn", "click", signOut);
   }
 
   function friendlyAuthError(err) {
@@ -223,10 +274,23 @@
   /* ---------- render ---------- */
   async function renderPortal() {
     show("#portal-screen");
+    try {
+      paintPortal();
+    } catch (e) {
+      /* a rendering fault shows the login with the reason instead of an empty shell */
+      softFail("Your store opened but part of the page failed to draw. Reload the page; if it repeats, tell Anaxx: " + ((e && e.message) || "unknown error"));
+      return;
+    }
+    await loadProducts();
+  }
+
+  function paintPortal() {
     var s = state.store;
 
-    $("#vendor-store-name").textContent = s.name || "Your store";
-    $("#vendor-store-status").innerHTML = '<span class="badge ' + (s.status === "live" ? "badge-new" : s.status === "archived" ? "badge-hidden" : "badge-draft") + '">' +
+    var nameEl = $("#vendor-store-name");
+    if (nameEl) nameEl.textContent = s.name || "Your store";
+    var statusEl = $("#vendor-store-status");
+    if (statusEl) statusEl.innerHTML = '<span class="badge ' + (s.status === "live" ? "badge-new" : s.status === "archived" ? "badge-hidden" : "badge-draft") + '">' +
       esc(s.status || "draft") + "</span>";
     var statusNote = $("#vendor-status-note");
     if (statusNote) {
@@ -245,12 +309,15 @@
     if (signedEmail) signedEmail.textContent = state.user.email || "";
 
     var url = storeLink(s);
-    $("#vendor-link-input").value = url;
+    var linkInput = $("#vendor-link-input");
+    if (linkInput) linkInput.value = url;
     var copyBtn = $("#vendor-copy-btn");
-    copyBtn.onclick = function () { copyText(url, copyBtn); };
+    if (copyBtn) copyBtn.onclick = function () { copyText(url, copyBtn); };
     var prev = $("#vendor-preview-btn");
-    prev.href = url;
-    if (prev) prev.textContent = url ? "Open my store" : "Preview my store";
+    if (prev) {
+      prev.href = url || "#";
+      prev.textContent = url ? "Open my store" : "Preview my store";
+    }
     var linkNote = $("#vendor-link-note");
     if (linkNote) {
       linkNote.textContent = (s.live_url || "").trim()
@@ -262,8 +329,6 @@
 
     var pwMail = $("#pw-email");
     if (pwMail) pwMail.textContent = state.user.email || "";
-
-    await loadProducts();
   }
 
   async function loadProducts() {
@@ -482,12 +547,12 @@
 
   /* ---------- password change ---------- */
   function wirePortal() {
-    $("#signout-btn").addEventListener("click", signOut);
-    $("#add-product-btn").addEventListener("click", function () { productForm(null); });
-    $("#modal-close").addEventListener("click", closeModal);
-    $("#modal").addEventListener("click", function (e) { if (e.target === this) closeModal(); });
-    $("#vendor-link-input").addEventListener("focus", function () { this.select(); });
-    $("#pending-signout-btn").addEventListener("click", signOut);
+    on("#signout-btn", "click", signOut);
+    on("#add-product-btn", "click", function () { productForm(null); });
+    on("#modal-close", "click", closeModal);
+    on("#modal", "click", function (e) { if (e.target === this) closeModal(); });
+    on("#vendor-link-input", "focus", function () { this.select(); });
+    on("#pending-signout-btn", "click", signOut);
 
     var pwForm = $("#pw-form");
     if (pwForm) pwForm.addEventListener("submit", async function (e) {

@@ -33,6 +33,7 @@
   function alertBox(id, msg, ok) { var el = $("#" + id); if (!el) return; el.className = "alert " + (ok ? "alert-ok" : "alert-error"); el.textContent = msg; el.style.display = ""; setTimeout(function () { el.style.display = "none"; }, 5000); }
   /* Persistent inline alert (stays until the next attempt) */
   function stuckAlert(id, msg, ok) { var el = $("#" + id); if (!el) return; el.className = "alert " + (ok ? "alert-ok" : "alert-error"); el.textContent = msg; el.style.display = ""; }
+  function clearAlert(id) { var el = $("#" + id); if (el) { el.style.display = "none"; el.textContent = ""; } }
 
   var db = null, user = null, currentView = "dashboard";
   var cache = { services: [], portfolio: [], pricing: [], faqs: [], testimonials: [], nav: [], socials: [], sections: [], enquiries: [], settings: {}, revisions: [] };
@@ -242,7 +243,17 @@
     onYes();
   }
   async function saveRow(table, row) {
-    if (row.id) { var r = await db.from(table).update(row).eq("id", row.id); if (r.error) throw r.error; return r.data; }
+    /* .select() on purpose: an UPDATE that RLS refuses (or that matches no row)
+       comes back as a 200 with an empty array and no error, which used to look
+       like a successful save. Ask for the row back and fail loudly if it is empty. */
+    if (row.id) {
+      var r = await db.from(table).update(row).eq("id", row.id).select();
+      if (r.error) throw r.error;
+      if (!r.data || !r.data.length) {
+        throw new Error("the database did not change any row. Either the save was blocked by permissions or that record no longer exists. Reload the page and try again.");
+      }
+      return r.data[0];
+    }
     var r2 = await db.from(table).insert([row]).select().single(); if (r2.error) throw r2.error; return r2.data;
   }
   async function deleteRow(table, id) { var r = await db.from(table).delete().eq("id", id); if (r.error) throw r.error; }
@@ -1239,6 +1250,7 @@
     $("#store-form").addEventListener("submit", async function (e) {
       e.preventDefault();
       var btn = $("#store-form").querySelector(".btn-primary");
+      clearAlert("store-alert");
       btn.disabled = true; btn.textContent = "Saving…";
       try {
         var logo = $("#st-logo").value.trim();
@@ -1267,6 +1279,24 @@
         if (!row.name) throw new Error("A store name is required.");
         if (s.id) row.id = s.id;
         await saveRow("stores", row);
+        /* read-back: the row the database returned must carry what was typed.
+           A mismatch means the write was accepted but did not stick, so say so
+           instead of toasting a success that the page will contradict on reload. */
+        var drift = [];
+        var saved = await db.from("stores").select("name,tagline,live_url,whatsapp_number,customer_name,tier,notes,status").eq("id", row.id).single();
+        if (!saved.error && saved.data) {
+          ["name", "tagline", "live_url", "whatsapp_number", "customer_name", "tier", "notes", "status"].forEach(function (k) {
+            var want = row[k] === undefined ? null : row[k];
+            var got = saved.data[k] === undefined ? null : saved.data[k];
+            if ((want || null) !== (got || null)) drift.push(k);
+          });
+        }
+        if (drift.length) {
+          stuckAlert("store-alert", "Saved, but the database still shows old values for: " + drift.join(", ") + ". Reload the page and check again.", false);
+          btn.disabled = false; btn.textContent = "Save store";
+          await loadStores(); renderStores();
+          return;
+        }
         closeModal();
         await loadStores(); renderStores();
         toast(s.id ? "Store saved." : "Store registered. Its live link is ready to hand over.");
