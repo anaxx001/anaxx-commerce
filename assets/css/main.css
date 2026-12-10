@@ -1635,3 +1635,10 @@ html[data-theme="dark"] .pricing-offer .po-sub{color:#C4B99E}
 /* Every nav item is a plain link with an identical box, so all seven sit
    on one baseline instead of one being nudged 2px. */
 .main-nav a{display:inline-flex;align-items:center;line-height:1.2;padding:6px 2px}
+
+/* Reserve the two header boxes that JS fills in after first paint: the
+   brand mark swaps for the logo (38px mark -> 54px logo row) and the nav
+   links are injected. Without these the header grew ~10px on every load
+   and pushed the whole page down (the last big layout shift on desktop). */
+.brand{min-height:54px}
+@media(min-width:1024px){.main-nav{min-height:30px}}
