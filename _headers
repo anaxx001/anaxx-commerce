@@ -1,4 +1,7 @@
-# ANAXX COMMERCE — Cloudflare Pages security headers
+# ANAXX COMMERCE — Cloudflare Pages headers + cache policy
+# Plain static file: Cloudflare Pages reads this at deploy time, no token,
+# no build step, no Worker. It lives in the repo so a fresh clone is complete.
+#
 # Admin is protected by Supabase Auth + RLS (not by hiding the URL).
 #
 # FIX 2 — Content-Security-Policy notes (keep comments above the rules;
@@ -8,26 +11,71 @@
 #   script-src  'self'               our own JS only. The Supabase SDK is
 #                                   self-hosted at assets/js/vendor/ so a CDN
 #                                   outage or an ad-blocker cannot break the site.
-#   style-src   'self' 'unsafe-inline'
-#                                   the app sets inline style attributes and
-#                                   CSS variables at runtime, so inline is needed.
+#   style-src   'self' 'unsafe-inline' https://fonts.googleapis.com
+#                                   inline is needed (runtime style attributes
+#                                   and CSS variables). fonts.googleapis.com
+#                                   serves the @font-face stylesheet itself.
 #   img-src     'self' data: https: local images, inline data URIs, and
 #                                   admin-uploaded images from Supabase Storage.
 #   connect-src 'self' + Supabase   the SDK talks to https://<ref>.supabase.co.
-#   font-src    'self' data:        no Google Fonts today.
+#   font-src    'self' data: https://fonts.gstatic.com
+#                                   the actual .woff2 files come from
+#                                   fonts.gstatic.com. Nothing else is allowed.
 #   frame-ancestors/base-uri/form-action locked to this site.
 #
-# IMPORTANT: if you later add Google Fonts or any other CDN, add its host to
-# the matching directive or the browser blocks it. Google Fonts needs
-# https://fonts.googleapis.com in style-src and https://fonts.gstatic.com in
-# font-src. Any new third-party script needs its host added to script-src.
+# IMPORTANT: if you later add another CDN, add its host to the matching
+# directive or the browser blocks it.
 
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; font-src 'self' data:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; font-src 'self' data: https://fonts.gstatic.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'
 
 /admin/*
   X-Robots-Tag: noindex, nofollow
+
+# ---------------------------------------------------------------
+# CACHE POLICY (FIX 2)
+# Rules apply in file order and a path inherits every rule it matches,
+# so each block below covers its own path only (no broad /* rule that
+# would collide on Cache-Control).
+#
+# assets/css/* carries a ?v= string on its <link> (currently v=xmas2).
+# Bump that string in index.html / privacy.html / admin/index.html
+# every time a stylesheet changes, otherwise visitors keep the old CSS
+# for a year, which is exactly what "immutable" means.
+# ---------------------------------------------------------------
+
+/assets/css/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The banner video and any other media. 2.1 MB is the whole reason this
+# file exists: without it Cloudflare Pages sends max-age=0 and every visit
+# refetches the video. If the video file is replaced, rename it (or add a
+# ?v= string to the <source> src) so returning visitors pick up the new one.
+/assets/media/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/video/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The Supabase SDK is self-hosted with its version in the filename, so it
+# is genuinely immutable. The rest of assets/js/ is not versioned, so it
+# revalidates daily instead of freezing for a year.
+/assets/js/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/js/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# Images are not versioned: a long max-age with a short
+# stale-while-revalidate, not immutable, so a replaced logo still lands.
+/assets/images/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+# HTML stays revalidated so site edits show up on the next request.
+# ("/" keeps Pages' own default of max-age=0, must-revalidate.)
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate

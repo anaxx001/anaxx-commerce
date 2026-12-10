@@ -603,10 +603,14 @@ body.nav-locked{overflow:hidden;touch-action:none;overscroll-behavior:contain}
   .bg-atmosphere .at-dust{opacity:.28!important}
 }
 
-/* ---- Brand banner video (top of page, silent, loops) ---- */
-.brand-banner{position:relative;width:100%;line-height:0;background:#050505}
-.brand-banner video{display:block;width:100%;height:auto;max-height:min(62vw,420px);object-fit:cover;pointer-events:none}
-@media(min-width:861px){.brand-banner video{max-height:460px}}
+/* ---- Brand banner video (top of page, silent, loops) ----
+   FIX 1 (CLS): the file is 1280x720. The container owns the aspect ratio and
+   the old max-height cap, so its height is known before the video loads and
+   nothing moves when the poster or first frame paints. The <video> just fills
+   it (height:100%) and object-fit:cover keeps the old crop behaviour. */
+.brand-banner{position:relative;width:100%;line-height:0;background:#050505;aspect-ratio:16/9;max-height:min(62vw,420px);min-height:180px;overflow:hidden}
+.brand-banner video{display:block;width:100%;height:100%;aspect-ratio:16/9;object-fit:cover;pointer-events:none}
+@media(min-width:861px){.brand-banner{max-height:460px}}
 
 /* ---- Brand text breathing room (mobile) ---- */
 .brand{gap:10px;min-width:0}

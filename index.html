@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/main.css?v=xmas1">
+<link rel="stylesheet" href="assets/css/main.css?v=xmas2">
 <script src="assets/js/theme-init.js"></script>
 <script defer src="assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -48,7 +48,7 @@
   <div class="container header-inner">
     <a class="brand" href="#home" aria-label="Anaxx Commerce home">
       <span class="brand-mark" id="brand-mark">A</span>
-      <img id="brand-logo" alt="" style="display:none">
+      <img id="brand-logo" alt="" width="38" height="38" style="display:none">
       <span class="brand-text"><span id="brand-name">Anaxx Commerce</span><small id="brand-tagline" style="font-family:var(--sans);font-weight:500;font-size:.72rem;color:#7A7568"></small></span>
     </a>
     <div class="header-actions">
@@ -62,7 +62,12 @@
   </div>
 </header>
 <div class="brand-banner" aria-hidden="true">
-  <video autoplay muted loop playsinline preload="metadata" poster="assets/media/anaxx-logo.jpg" tabindex="-1">
+  <!-- FIX 1: the video's real resolution is 1280x720 (probed with ffprobe).
+       width/height + the CSS aspect-ratio on .brand-banner reserve the exact
+       box before a byte of video arrives, so the hero no longer jumps.
+       poster paints instantly, preload="metadata" keeps the 2.1 MB download
+       off the critical path. -->
+  <video width="1280" height="720" autoplay muted loop playsinline preload="metadata" poster="assets/media/anaxx-logo.jpg" tabindex="-1">
     <source src="assets/media/anaxx-banner.mp4" type="video/mp4">
   </video>
 </div>
@@ -103,7 +108,7 @@
       </div>
       <div class="hero-visual hero-anim" style="--d:.3s">
         <div class="hero-stage">
-          <img id="hero-image" class="hero-img" alt="Illustrative online storefront" style="display:none">
+          <img id="hero-image" class="hero-img" alt="Illustrative online storefront" width="1200" height="900" style="display:none">
           <div class="storefront-mock" id="hero-mock" aria-hidden="true">
             <div class="mock-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="mock-url">yourstore.com</span></div>
             <div class="mock-body">
