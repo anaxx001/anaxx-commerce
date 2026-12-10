@@ -83,9 +83,9 @@
       if (s.whatsapp_number) {
         var num = String(s.whatsapp_number).replace(/[^0-9]/g, "");
         var waHref = "https://wa.me/" + num + "?text=" + encodeURIComponent("Hello " + (s.business_name || "Anaxx Commerce") + ", I'd like to enquire about an online store.");
-        waBtns.forEach(function (b) { b.href = waHref; b.style.display = ""; });
+        waBtns.forEach(function (b) { b.style.display = ""; b.style.visibility = "visible"; });
       } else {
-        waBtns.forEach(function (b) { b.style.display = "none"; });
+        waBtns.forEach(function (b) { b.style.display = "none"; b.style.visibility = "hidden"; });
       }
     }
     /* Christmas offer strip: give it the same wa.me route as the header and
@@ -138,9 +138,11 @@
   function renderNav() {
     var nav = $("#main-nav"); if (!nav) return;
     var items = state.nav.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
-    nav.innerHTML = items.map(function (n, i) {
-      var cls = i === items.length - 1 ? ' class="nav-cta"' : "";
-      return '<a' + cls + ' href="' + esc(n.url) + '">' + esc(n.label) + "</a>";
+    nav.innerHTML = items.map(function (n) {
+      /* Every nav item is a plain link. Contact used to be given .nav-cta
+         (a filled pill) and read differently from the rest; the agreed
+         header rule is one row of identical text links at every width. */
+      return '<a href="' + esc(n.url) + '">' + esc(n.label) + "</a>";
     }).join("");
   }
   function renderServices() {

@@ -1621,3 +1621,17 @@ html[data-theme="dark"] .pricing-offer .po-sub{color:#C4B99E}
   .hero-glow-gold{animation:none!important;opacity:.5;transform:none}
   .hs-cta:hover{transform:none}
 }
+
+/* ============================================================
+   Header pass 2 - one straight nav row, zero header reflow
+   ============================================================ */
+/* The header WhatsApp button is static markup; only its visibility is
+   toggled by JS now (it used to be display:none until settings arrived,
+   which shifted the header row on every first visit). Keeping it in the
+   layout from first paint means its 44px+ box is already reserved. */
+.header-actions{flex:0 0 auto}
+.header-wa{flex:0 0 auto;white-space:nowrap}
+
+/* Every nav item is a plain link with an identical box, so all seven sit
+   on one baseline instead of one being nudged 2px. */
+.main-nav a{display:inline-flex;align-items:center;line-height:1.2;padding:6px 2px}
