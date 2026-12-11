@@ -819,6 +819,7 @@
      non-http context (e.g. straight off disk); on the deployed site every
      link stays on the current origin. */
   var STORE_PUBLIC_BASE = "https://anaxx-commerce.pages.dev";
+  var STORE_RUNTIME_BASE = "https://anaxx-storefront-preview.pages.dev";
   /* Built-in /store renderer link. Fallback used by Copy link / Open when a
      store has no live_url of its own — this is not the preview URL. */
   function storePreviewUrl(slug, productId) {
@@ -841,7 +842,13 @@
      are running on the live site, so previews stay local (same rule as
      vendorPortalUrl below). */
   function storeRuntimeOrigin() {
-    return /^https?:/.test(window.location.protocol) ? window.location.origin : STORE_PUBLIC_BASE;
+    // The shared runtime is a SEPARATE deployment from this admin. Using the
+    // admin's own origin here is wrong: anaxx-commerce.pages.dev/s/<slug>
+    // falls through to the marketing page, so preview opened the home page
+    // instead of the store. Anaxx Commerce has no /s/ route of its own.
+    var override = (window.STOREFRONT_RUNTIME_ORIGIN || "").trim();
+    if (override) return override.replace(/\/+$/, "");
+    return STORE_RUNTIME_BASE;
   }
   function openPreview(s, productId) {
     if (!s || !s.slug) return toast("This store has no slug yet. Save it first.");
@@ -1292,6 +1299,34 @@
     });
     return html + "</select>";
   }
+  // Theme: the three presets, plus whatever the store already has. Four live
+  // stores hold a full palette object (a JSON string) rather than a preset
+  // name. That value is shown as "Current palette" and kept unless the admin
+  // deliberately picks a different option, so a settings save never repaints
+  // a store by accident.
+  function themeSelect(id, current) {
+    var cur = current == null ? "" : String(current);
+    var isPreset = !!cur && STORE_THEMES.indexOf(cur) !== -1;
+    var html = '<select id="' + id + '">';
+    if (isPreset) {
+      STORE_THEMES.forEach(function (v) {
+        html += '<option value="' + esc(v) + '"' + (v === cur ? " selected" : "") + ">" + esc(v) + "</option>";
+      });
+    } else if (cur) {
+      html += '<option value="' + esc(cur) + '" selected>Current palette (keep)</option>';
+      STORE_THEMES.forEach(function (v) {
+        html += '<option value="' + esc(v) + '">' + esc(v) + " (preset, replaces the palette)</option>";
+      });
+    } else {
+      html += '<option value="" selected>none</option>';
+      STORE_THEMES.forEach(function (v) {
+        html += '<option value="' + esc(v) + '">' + esc(v) + "</option>";
+      });
+    }
+    return html + "</select>";
+  }
+
+
 
   /* ---------- New store (creation screen, admin only) ----------
      Inserts exactly one draft row into stores. It never publishes, never
@@ -1383,7 +1418,7 @@
       '<div class="field"><label for="st-wa">WhatsApp number</label><input id="st-wa" value="' + esc(s.whatsapp_number || "") + '" inputmode="tel" placeholder="0803 000 0000"></div></div>' +
       '<div class="two-col">' +
       '<div class="field"><label for="st-tier">Tier</label>' + presetSelect("st-tier", STORE_TIERS, s.tier, "—") + "</div>" +
-      '<div class="field"><label for="st-theme">Theme preset</label>' + presetSelect("st-theme", STORE_THEMES, s.theme, "—") + "</div></div>" +
+      '<div class="field"><label for="st-theme">Theme preset</label>' + themeSelect("st-theme", s.theme) + "</div></div>" +
       '<div class="field"><label for="st-slug">URL slug (public address)</label>' +
       '<div class="store-link-controls"><input id="st-slug" value="' + esc(s.slug) + '" readonly spellcheck="false" aria-label="URL slug"><button type="button" class="btn btn-outline btn-sm" id="st-slug-change">Change slug</button></div>' +
       '<div id="st-slug-check" class="alert" style="display:none"></div>' +
