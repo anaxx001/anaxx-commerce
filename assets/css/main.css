@@ -1738,3 +1738,8 @@ html[data-theme="dark"] .footer-ornament{color:rgba(228,177,131,.36)}
    and pushed the whole page down (the last big layout shift on desktop). */
 .brand{min-height:54px}
 @media(min-width:1024px){.main-nav{min-height:30px}}
+
+/* founder photo in About: photo right on desktop, above text on mobile */
+.about-media{order:2}
+.about-media img{box-shadow:0 12px 40px rgba(0,0,0,.18)}
+@media(max-width:860px){.about-media{order:-1;margin-bottom:8px}}
