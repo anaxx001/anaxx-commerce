@@ -810,13 +810,17 @@
   var STORE_THEMES = ["navy-amber", "charcoal-gold", "ivory-bronze"];
   var STORE_STATUSES = ["draft", "live", "archived"];
   var STORE_CURRENCIES = ["NGN", "USD", "GBP", "GHS"];
+  var STORE_TIERS = ["starter", "growth"];
   var STOCK_STATES = ["in_stock", "low_stock", "sold_out"];
   var storesState = { ready: false, error: "", activeId: null };
   cache.stores = []; cache.storeProducts = []; cache.storeMembers = [];
 
-  /* Public storefront base. Preview always opens the real published page,
-     so what the owner sees is exactly what a shopper sees. */
+  /* Public storefront base — only used when the admin is opened from a
+     non-http context (e.g. straight off disk); on the deployed site every
+     link stays on the current origin. */
   var STORE_PUBLIC_BASE = "https://anaxx-commerce.pages.dev";
+  /* Built-in /store renderer link. Fallback used by Copy link / Open when a
+     store has no live_url of its own — this is not the preview URL. */
   function storePreviewUrl(slug, productId) {
     var u = STORE_PUBLIC_BASE + "/store.html?s=" + encodeURIComponent(slug || "");
     if (productId) u += "#p-" + encodeURIComponent(productId);
@@ -831,19 +835,20 @@
     if (live) return live;
     return storePreviewUrl(s.slug, null);
   }
-  function openStore(s, productId) {
-    var url = storeOpenUrl(s);
-    if (!url) return toast("This store has no link yet. Add its live URL or a slug.");
-    if (s && (s.live_url || "").trim()) {
-      window.open(url, "_blank", "noopener");
-      return;
-    }
-    if (!s.slug) return toast("This store has no slug yet. Save it first.");
-    window.open(storePreviewUrl(s.slug, productId), "_blank", "noopener");
+  /* Preview opens the shared runtime at /s/<slug>. A store that is not live
+     needs ?preview=1 or the runtime will not show it; a live store opens
+     exactly as the public sees it. Always a new tab. Same origin when we
+     are running on the live site, so previews stay local (same rule as
+     vendorPortalUrl below). */
+  function storeRuntimeOrigin() {
+    return /^https?:/.test(window.location.protocol) ? window.location.origin : STORE_PUBLIC_BASE;
   }
-  function openPreview(slug, productId) {
-    if (!slug) return toast("This store has no slug yet. Save it first.");
-    window.open(storePreviewUrl(slug, productId), "_blank", "noopener");
+  function openPreview(s, productId) {
+    if (!s || !s.slug) return toast("This store has no slug yet. Save it first.");
+    var u = storeRuntimeOrigin() + "/s/" + encodeURIComponent(s.slug);
+    if ((s.status || "draft") !== "live") u += "?preview=1";
+    if (productId) u += "#p-" + encodeURIComponent(productId);
+    window.open(u, "_blank", "noopener");
   }
   /* status pill: one tap flips draft <-> live (archived restores to draft) */
   function statusPill(s) {
@@ -863,6 +868,60 @@
   function storeSlug(name) {
     return String(name || "").toLowerCase().trim()
       .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  }
+  /* Slug rules: lowercase letters, digits and hyphens only. The value is
+     suggested from the name, but typed input is validated — never silently
+     rewritten — so a paste with spaces or capitals is refused, not mangled. */
+  var SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+  function slugIssue(raw) {
+    var v = String(raw == null ? "" : raw).trim();
+    if (!v) return "A slug is required.";
+    if (!SLUG_RE.test(v)) return "Use lowercase letters, digits and hyphens only (e.g. glow-beauty).";
+    return "";
+  }
+  /* Is this slug already used by another store? The admin sees every row
+     (RLS: is_admin), so the answer is complete — but the insert still
+     re-checks through the unique constraint, because this read is racy. */
+  async function slugTaken(slug, excludeId) {
+    var q = db.from("stores").select("id").eq("slug", slug);
+    if (excludeId) q = q.neq("id", excludeId);
+    var r = await q.limit(1);
+    if (r.error) throw new Error(r.error.message || "the slug check failed.");
+    return !!(r.data && r.data.length);
+  }
+  function setSlugCheck(id, state, msg) {
+    var el = $("#" + id); if (!el) return;
+    if (state === "clear") { el.style.display = "none"; el.textContent = ""; return; }
+    el.className = "alert " + (state === "ok" ? "alert-ok" : state === "busy" ? "alert-warn" : "alert-error");
+    el.textContent = msg;
+    el.style.display = "";
+  }
+  /* Debounced availability line under the slug field. */
+  function wireSlugCheck(inputId, checkId, excludeId) {
+    var input = $(inputId); if (!input) return;
+    var timer = null, run = 0;
+    input.addEventListener("input", function () {
+      var slug = input.value.trim();
+      clearTimeout(timer);
+      if (!slug || !SLUG_RE.test(slug)) { setSlugCheck(checkId, "clear"); return; }
+      setSlugCheck(checkId, "busy", "Checking that slug…");
+      var my = ++run;
+      timer = setTimeout(async function () {
+        try {
+          var taken = await slugTaken(slug, excludeId);
+          if (my !== run) return;
+          if (taken) setSlugCheck(checkId, "err", "That slug is already taken.");
+          else setSlugCheck(checkId, "ok", "That slug is available.");
+        } catch (e) {
+          /* the check is advisory — submit re-checks and reports properly */
+          if (my === run) setSlugCheck(checkId, "clear");
+        }
+      }, 350);
+    });
+  }
+  /* A duplicate slug arrives as Postgres 23505, never as a friendly string. */
+  function isDuplicateSlug(err) {
+    return !!(err && (err.code === "23505" || /duplicate key|unique/i.test(err.message || "")));
   }
   function money(v, cur) {
     if (v === null || v === undefined || v === "") return "—";
@@ -946,7 +1005,7 @@
         var id = b.getAttribute("data-id"), act = b.getAttribute("data-sact");
         var s = cache.stores.filter(function (x) { return x.id === id; })[0];
         if (!s) return;
-        if (act === "preview") return openStore(s, null);
+        if (act === "preview") return openPreview(s, null);
         if (act === "live") return window.open(storeOpenUrl(s), "_blank", "noopener");
         if (act === "copy") return copyText(storeOpenUrl(s), b);
         if (act === "open") { storesState.activeId = id; return switchView("store-detail"); }
@@ -1025,7 +1084,7 @@
             ? "Built-in storefront \u2014 anyone with this link sees the store."
             : "Built-in storefront (draft) \u2014 only your preview opens it until you publish.")) + "</span>";
       if (!external) {
-        linkRow.innerHTML += '<span class="hint">No live URL saved for this store, so the link above points at the built-in <code>/store?s=' + esc(s.slug) + '</code> page. Tap Edit to add the deployed address.</span>';
+        linkRow.innerHTML += '<span class="hint">No live URL saved for this store, so the link above points at the built-in <code>/store?s=' + esc(s.slug) + '</code> page.</span>';
       }
       var copyBtn = $("#store-copy-btn");
       if (copyBtn) copyBtn.addEventListener("click", function () { copyText(url, copyBtn); });
@@ -1035,8 +1094,10 @@
 
     var previewBtn = $("#store-preview-btn");
     if (previewBtn) {
-      previewBtn.textContent = (s.live_url || "").trim() ? "Open live site" : "Preview store";
-      previewBtn.onclick = function () { openStore(s, null); };
+      /* Always a preview, always the shared runtime, always a new tab. */
+      previewBtn.textContent = "Preview store";
+      previewBtn.title = "Opens /s/" + s.slug + ((s.status || "draft") !== "live" ? "?preview=1" : "") + " in a new tab";
+      previewBtn.onclick = function () { openPreview(s, null); };
     }
 
     renderVendorPanel(s);
@@ -1201,7 +1262,7 @@
           var st = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
           if (!st) return toast("Open the store first.");
           if (p.is_visible === false) toast("Heads up: this product is hidden, so shoppers can't see it yet.");
-          return openPreview(st.slug, p.id);
+          return openPreview(st, p.id);
         }
         if (act === "vis") {
           var r = await db.from("store_products").update({ is_visible: !p.is_visible }).eq("id", p.id);
@@ -1218,93 +1279,210 @@
     });
   }
 
+  /* A <select> built from a preset list. Any value already stored on the
+     row is kept visible, so an untouched save never rewrites it. */
+  function presetSelect(id, values, current, blankLabel) {
+    var cur = current == null ? "" : String(current);
+    var list = values.slice();
+    if (cur && list.indexOf(cur) === -1) list.push(cur);
+    var html = '<select id="' + id + '">';
+    if (!cur) html += '<option value="">' + esc(blankLabel) + "</option>";
+    list.forEach(function (v) {
+      html += '<option value="' + esc(v) + '"' + (v === cur ? " selected" : "") + ">" + esc(v) + "</option>";
+    });
+    return html + "</select>";
+  }
+
+  /* ---------- New store (creation screen, admin only) ----------
+     Inserts exactly one draft row into stores. It never publishes, never
+     creates a Cloudflare project and never calls any external API — a new
+     store is only a row. */
+  function createStoreForm() {
+    openModal("New store",
+      '<form id="store-create-form"><div id="create-alert" class="alert" style="display:none"></div>' +
+      '<div class="field"><label for="sc-name">Store name *</label><input id="sc-name" required placeholder="Glow Beauty" autocomplete="off"></div>' +
+      '<div class="field"><label for="sc-slug">Slug *</label><input id="sc-slug" required placeholder="glow-beauty" autocomplete="off" spellcheck="false">' +
+      '<div id="sc-slug-check" class="alert" style="display:none"></div>' +
+      '<span class="hint">Public address of the store (<code>/s/…</code>). Lowercase letters, digits and hyphens only — suggested from the name until you type your own.</span></div>' +
+      '<div class="field"><label for="sc-tagline">Tagline</label><input id="sc-tagline" placeholder="Skincare that actually works"></div>' +
+      '<div class="two-col">' +
+      '<div class="field"><label for="sc-wa">WhatsApp number</label><input id="sc-wa" inputmode="tel" placeholder="0803 000 0000"></div>' +
+      '<div class="field"><label for="sc-currency">Currency</label>' + presetSelect("sc-currency", STORE_CURRENCIES, "NGN", "—") + "</div></div>" +
+      '<div class="two-col">' +
+      '<div class="field"><label for="sc-tier">Tier</label>' + presetSelect("sc-tier", STORE_TIERS, "starter", "—") + "</div>" +
+      '<div class="field"><label for="sc-theme">Theme preset</label>' + presetSelect("sc-theme", STORE_THEMES, "navy-amber", "—") + "</div></div>" +
+      '<p class="hint">A new store is always created as a <strong>draft</strong>. Nothing goes public until you publish it from the Stores list — this form does not deploy anything.</p>' +
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="sc-cancel">Cancel</button><button class="btn btn-primary">Create store</button></div></form>');
+
+    $("#sc-cancel").addEventListener("click", closeModal);
+    var slugTouched = false;
+    $("#sc-name").addEventListener("input", function () {
+      if (!slugTouched) $("#sc-slug").value = storeSlug(this.value);
+    });
+    $("#sc-slug").addEventListener("input", function () { slugTouched = true; });
+    wireSlugCheck("#sc-slug", "sc-slug-check", null);
+
+    $("#store-create-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var btn = $("#store-create-form").querySelector(".btn-primary");
+      clearAlert("create-alert");
+      btn.disabled = true; btn.textContent = "Creating…";
+      try {
+        var name = $("#sc-name").value.trim();
+        if (!name) throw new Error("A store name is required.");
+        var slug = $("#sc-slug").value.trim() || storeSlug(name);
+        var issue = slugIssue(slug);
+        if (issue) throw new Error(issue);
+        setSlugCheck("sc-slug-check", "busy", "Checking that slug…");
+        var taken = await slugTaken(slug, null);
+        if (taken) {
+          setSlugCheck("sc-slug-check", "err", "That slug is already taken.");
+          throw new Error("That slug is already taken. Pick a different one.");
+        }
+        setSlugCheck("sc-slug-check", "ok", "That slug is available.");
+        var row = {
+          name: name,
+          slug: slug,
+          tagline: $("#sc-tagline").value.trim() || null,
+          whatsapp_number: $("#sc-wa").value.trim() || null,
+          currency: $("#sc-currency").value || "NGN",
+          tier: $("#sc-tier").value || "starter",
+          theme: $("#sc-theme").value,
+          status: "draft"
+        };
+        await saveRow("stores", row);
+        closeModal();
+        await loadStores(); renderStores();
+        toast("Store created as a draft. Publish it from the Stores list when you are ready.");
+      } catch (err) {
+        var msg = err.message || "unknown error";
+        if (isDuplicateSlug(err)) {
+          setSlugCheck("sc-slug-check", "err", "That slug is already taken.");
+          msg = "That slug is already taken. Pick a different one.";
+        }
+        stuckAlert("create-alert", /^that slug/i.test(msg) ? msg : "Could not create the store: " + msg, false);
+        btn.disabled = false; btn.textContent = "Create store";
+      }
+    });
+  }
+
+  /* ---------- Store settings (edit an existing store) ----------
+     Only the public-facing settings live here: name, tagline, logo_url,
+     currency, whatsapp_number, tier and theme preset. owner_email, notes,
+     customer_name, cloudflare_project, repo_url and live_url stay out —
+     they are internal and handled elsewhere. */
   function storeForm(s) {
-    var isNew = !s;
-    s = s || { name: "", slug: "", owner_email: "", whatsapp_number: "", tagline: "", logo_url: "", theme: "navy-amber", currency: "NGN", status: "draft", live_url: "", customer_name: "", tier: "", repo_url: "", cloudflare_project: "", notes: "" };
-    openModal(isNew ? "Register a store" : "Edit store",
+    if (!s) return createStoreForm();
+    openModal("Store settings",
       '<form id="store-form"><div id="store-alert" class="alert" style="display:none"></div>' +
-      '<div class="field"><label>Live store URL</label><input id="st-live" type="url" inputmode="url" value="' + esc(s.live_url || "") + '" placeholder="https://velora-starter.pages.dev"><span class="hint">The address of the storefront you built and deployed. This is the link you hand the vendor, and it is what Open and Preview use.</span></div>' +
-      '<div class="field"><label>Store name</label><input id="st-name" value="' + esc(s.name) + '" required placeholder="Glow Beauty"></div>' +
-      '<div class="field"><label>Label / slug</label><input id="st-slug" value="' + esc(s.slug) + '" required placeholder="glow-beauty"><span class="hint">Short key for this store in your admin. Lowercase, dashes only. Auto-filled from the name until you edit it.</span></div>' +
-      '<div class="two-col"><div class="field"><label>Customer name</label><input id="st-customer" value="' + esc(s.customer_name || "") + '" placeholder="Ada Okafor"></div>' +
-      '<div class="field"><label>Pack / tier</label><input id="st-tier" value="' + esc(s.tier || "") + '" placeholder="Starter"></div></div>' +
-      '<div class="two-col"><div class="field"><label>Owner email</label><input id="st-email" type="email" value="' + esc(s.owner_email || "") + '" placeholder="vendor@email.com"></div>' +
-      '<div class="field"><label>WhatsApp number</label><input id="st-wa" value="' + esc(s.whatsapp_number || "") + '" placeholder="0803 000 0000"></div></div>' +
-      '<div class="field"><label>Tagline</label><input id="st-tagline" value="' + esc(s.tagline || "") + '" placeholder="Skincare that actually works"></div>' +
-      '<div class="field"><label>Logo (upload or paste a URL)</label><input id="st-logo" value="' + esc(s.logo_url || "") + '" placeholder="https://…"><input type="file" id="st-logo-file" accept="image/*" style="margin-top:8px"></div>' +
-      '<div class="two-col"><div class="field"><label>Theme</label><select id="st-theme">' + STORE_THEMES.map(function (t) { return '<option value="' + t + '"' + (t === s.theme ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select></div>" +
-      '<div class="field"><label>Currency</label><select id="st-currency">' + STORE_CURRENCIES.map(function (c) { return '<option value="' + c + '"' + (c === s.currency ? " selected" : "") + ">" + c + "</option>"; }).join("") + "</select></div></div>" +
-      '<div class="field"><label>Status</label><select id="st-status">' + STORE_STATUSES.map(function (t) { return '<option value="' + t + '"' + (t === s.status ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select><span class=\"hint\">Draft and archived stores are not public.</span></div>" +
-      '<details class="store-more"><summary class="hint">Repo, Cloudflare project, notes (optional)</summary>' +
-      '<div class="two-col"><div class="field"><label>Repo URL</label><input id="st-repo" type="url" inputmode="url" value="' + esc(s.repo_url || "") + '" placeholder="https://github.com/you/velora-starter"></div>' +
-      '<div class="field"><label>Cloudflare project</label><input id="st-cf" value="' + esc(s.cloudflare_project || "") + '" placeholder="velora-starter"></div></div>' +
-      '<div class="field"><label>Notes (only you see these)</label><textarea id="st-notes" rows="3" placeholder="What she ordered, what is left to do">' + esc(s.notes || "") + "</textarea></div></details>" +
-      '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="st-cancel">Cancel</button><button class="btn btn-primary">Save store</button></div></form>');
+      '<div class="field"><label for="st-name">Store name *</label><input id="st-name" value="' + esc(s.name) + '" required placeholder="Glow Beauty"></div>' +
+      '<div class="field"><label for="st-tagline">Tagline</label><input id="st-tagline" value="' + esc(s.tagline || "") + '" placeholder="Skincare that actually works"></div>' +
+      '<div class="field"><label for="st-logo">Logo (upload or paste a URL)</label><input id="st-logo" value="' + esc(s.logo_url || "") + '" placeholder="https://…"><input type="file" id="st-logo-file" accept="image/*" style="margin-top:8px"></div>' +
+      '<div class="two-col">' +
+      '<div class="field"><label for="st-currency">Currency</label>' + presetSelect("st-currency", STORE_CURRENCIES, s.currency, "—") + "</div>" +
+      '<div class="field"><label for="st-wa">WhatsApp number</label><input id="st-wa" value="' + esc(s.whatsapp_number || "") + '" inputmode="tel" placeholder="0803 000 0000"></div></div>' +
+      '<div class="two-col">' +
+      '<div class="field"><label for="st-tier">Tier</label>' + presetSelect("st-tier", STORE_TIERS, s.tier, "—") + "</div>" +
+      '<div class="field"><label for="st-theme">Theme preset</label>' + presetSelect("st-theme", STORE_THEMES, s.theme, "—") + "</div></div>" +
+      '<div class="field"><label for="st-slug">URL slug (public address)</label>' +
+      '<div class="store-link-controls"><input id="st-slug" value="' + esc(s.slug) + '" readonly spellcheck="false" aria-label="URL slug"><button type="button" class="btn btn-outline btn-sm" id="st-slug-change">Change slug</button></div>' +
+      '<div id="st-slug-check" class="alert" style="display:none"></div>' +
+      '<span class="hint" id="st-slug-hint">Public address: <code>/s/' + esc(s.slug) + '</code>. Changing the slug changes this address, so every link already shared breaks — that is why it is a separate, confirmed action.</span></div>' +
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="st-cancel">Cancel</button><button class="btn btn-primary">Save settings</button></div></form>');
 
     $("#st-cancel").addEventListener("click", closeModal);
-    var slugTouched = !!s.slug;
-    $("#st-slug").addEventListener("input", function () { slugTouched = true; });
-    $("#st-name").addEventListener("input", function () {
-      if (!slugTouched) $("#st-slug").value = storeSlug(this.value);
+
+    /* The slug only becomes editable through its own clearly marked action,
+       and only after a confirmation, because changing it breaks the public
+       URL that has already been shared. */
+    var slugInput = $("#st-slug"), slugBtn = $("#st-slug-change"), slugHint = $("#st-slug-hint");
+    slugBtn.addEventListener("click", function () {
+      var ok = window.confirm(
+        "Change the URL slug of this store?\n\n" +
+        "The public address /s/" + s.slug + " will change. Every link already shared — " +
+        "WhatsApp messages, bookmarks, the QR code — will stop working.\n\n" +
+        "Continue?");
+      if (!ok) return;
+      slugInput.readOnly = false;
+      slugBtn.style.display = "none";
+      slugHint.innerHTML = "Editing the slug — the new address takes effect when you save, and the old link breaks the moment you do.";
+      slugInput.focus();
+      try { slugInput.select(); } catch (err) {}
     });
+    wireSlugCheck("#st-slug", "st-slug-check", s.id);
+
     $("#store-form").addEventListener("submit", async function (e) {
       e.preventDefault();
       var btn = $("#store-form").querySelector(".btn-primary");
       clearAlert("store-alert");
       btn.disabled = true; btn.textContent = "Saving…";
       try {
+        var name = $("#st-name").value.trim();
+        if (!name) throw new Error("A store name is required.");
         var logo = $("#st-logo").value.trim();
         var f = $("#st-logo-file").files[0];
         if (f) logo = await uploadImage(f, "stores");
-        var slug = storeSlug($("#st-slug").value) || storeSlug($("#st-name").value);
-        if (!slug) throw new Error("A slug is required.");
         var row = {
-          name: $("#st-name").value.trim(),
-          slug: slug,
-          owner_email: $("#st-email").value.trim() || null,
-          whatsapp_number: $("#st-wa").value.trim() || null,
+          name: name,
           tagline: $("#st-tagline").value.trim() || null,
           logo_url: logo || null,
-          theme: $("#st-theme").value,
-          currency: $("#st-currency").value,
-          status: $("#st-status").value,
-          live_url: ($("#st-live").value || "").trim() || null,
-          customer_name: ($("#st-customer").value || "").trim() || null,
-          tier: ($("#st-tier").value || "").trim() || null,
-          repo_url: ($("#st-repo").value || "").trim() || null,
-          cloudflare_project: ($("#st-cf").value || "").trim() || null,
-          notes: ($("#st-notes").value || "").trim() || null
+          currency: $("#st-currency").value || null,
+          whatsapp_number: $("#st-wa").value.trim() || null,
+          tier: $("#st-tier").value || null,
+          theme: $("#st-theme").value || null
         };
-        if (row.live_url && !/^https?:\/\//i.test(row.live_url)) row.live_url = "https://" + row.live_url.replace(/^\/\//, "");
-        if (!row.name) throw new Error("A store name is required.");
-        if (s.id) row.id = s.id;
-        await saveRow("stores", row);
-        /* read-back: the row the database returned must carry what was typed.
-           A mismatch means the write was accepted but did not stick, so say so
-           instead of toasting a success that the page will contradict on reload. */
-        var drift = [];
-        var saved = await db.from("stores").select("name,tagline,live_url,whatsapp_number,customer_name,tier,notes,status").eq("id", row.id).single();
-        if (!saved.error && saved.data) {
-          ["name", "tagline", "live_url", "whatsapp_number", "customer_name", "tier", "notes", "status"].forEach(function (k) {
-            var want = row[k] === undefined ? null : row[k];
-            var got = saved.data[k] === undefined ? null : saved.data[k];
-            if ((want || null) !== (got || null)) drift.push(k);
-          });
+        /* The slug only moves through its own confirmed, validated path. */
+        if (!slugInput.readOnly) {
+          var raw = slugInput.value.trim();
+          var issue = slugIssue(raw);
+          if (issue) throw new Error(issue);
+          if (raw !== s.slug) {
+            setSlugCheck("st-slug-check", "busy", "Checking that slug…");
+            var taken = await slugTaken(raw, s.id);
+            if (taken) {
+              setSlugCheck("st-slug-check", "err", "That slug is already taken.");
+              throw new Error("That slug is already taken. Pick a different one.");
+            }
+            row.slug = raw;
+          }
         }
+        /* No-op guard: a save that changes nothing must report failure,
+           never a success toast the reload will contradict. */
+        var changed = Object.keys(row).some(function (k) {
+          return String(row[k] == null ? "" : row[k]) !== String(s[k] == null ? "" : s[k]);
+        });
+        if (!changed) {
+          stuckAlert("store-alert", "Nothing changed — nothing was saved. Edit a field first, or close this dialog.", false);
+          btn.disabled = false; btn.textContent = "Save settings";
+          return;
+        }
+        row.id = s.id;
+        /* saveRow uses .select(): an update that matches zero rows comes back
+           empty with no error and is thrown as a failure, not a success. */
+        var saved = await saveRow("stores", row);
+        var drift = Object.keys(row).filter(function (k) {
+          if (k === "id") return false;
+          return String(saved[k] == null ? "" : saved[k]) !== String(row[k] == null ? "" : row[k]);
+        });
         if (drift.length) {
           stuckAlert("store-alert", "Saved, but the database still shows old values for: " + drift.join(", ") + ". Reload the page and check again.", false);
-          btn.disabled = false; btn.textContent = "Save store";
+          btn.disabled = false; btn.textContent = "Save settings";
           await loadStores(); renderStores();
           return;
         }
         closeModal();
-        await loadStores(); renderStores();
-        toast(s.id ? "Store saved." : "Store registered. Its live link is ready to hand over.");
+        await loadStores();
+        renderStores();
+        if (currentView === "store-detail" && storesState.activeId === s.id) await renderStoreDetail();
+        toast("Store settings saved.");
       } catch (err) {
         var msg = err.message || "unknown error";
-        if (/duplicate key|unique/i.test(msg)) msg = "That slug is already used by another store. Pick a different one.";
-        stuckAlert("store-alert", "Could not save the store: " + msg, false);
-        btn.disabled = false; btn.textContent = "Save store";
+        if (isDuplicateSlug(err)) {
+          setSlugCheck("st-slug-check", "err", "That slug is already taken.");
+          msg = "That slug is already taken. Pick a different one.";
+        }
+        stuckAlert("store-alert", /^that slug/i.test(msg) ? msg : "Could not save the store: " + msg, false);
+        btn.disabled = false; btn.textContent = "Save settings";
       }
     });
   }
@@ -1425,7 +1603,7 @@
     $("#save-settings-btn").addEventListener("click", async function () { try { await saveSettings(); } catch (err) { toast("Error: " + err.message); } });
     /* Stores */
     var addStoreBtn = $("#add-store-btn");
-    if (addStoreBtn) addStoreBtn.addEventListener("click", function () { storeForm(null); });
+    if (addStoreBtn) addStoreBtn.addEventListener("click", function () { createStoreForm(); });
     var storeBackBtn = $("#store-back-btn");
     if (storeBackBtn) storeBackBtn.addEventListener("click", function () { switchView("stores"); });
     var storeEditBtn = $("#store-edit-btn");

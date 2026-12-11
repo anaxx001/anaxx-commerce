@@ -932,6 +932,9 @@ html[data-theme="dark"] .vendor-rowitem{background:#181510;border-color:#4A463C}
 .vendor-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}
 .vendor-actions .hint{flex:1 1 100%;margin:0}
 
+/* slug availability line under the slug field in the store forms */
+.field>.alert{margin-top:10px}
+
 /* register-a-store form: the optional block folds away */
 .store-more{margin:8px 0 2px;border-top:1px solid var(--line);padding-top:6px}
 .store-more summary{
