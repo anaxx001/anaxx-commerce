@@ -600,6 +600,13 @@ html[data-theme="dark"] .table-fade{background:linear-gradient(to right,rgba(20,
 .badge-contacted{background:var(--warn-soft);color:var(--warn);border-color:var(--bronze-soft)}
 .badge-resolved{background:var(--ok-soft);color:var(--ok);border-color:#8FD3A8}
 .badge-hidden{background:var(--ivory-2);color:var(--muted);border-color:var(--line)}
+.badge-tier{background:var(--surface-2);color:var(--muted);border-color:var(--line-strong)}
+.badge-tier.is-growth{background:var(--bronze-soft);color:#5A3A10;border-color:#D9BE8E}
+.badge-tier.is-none{background:transparent;color:var(--muted);border-color:var(--line);border-style:dashed}
+.badge-dup{background:var(--warn-soft);color:var(--warn);border-color:var(--bronze-soft)}
+html[data-theme="dark"] .badge-tier{background:#1E1B15;color:#C4B99E;border-color:#3E382C}
+html[data-theme="dark"] .badge-tier.is-growth{background:#2A2214;color:#F0D9AE;border-color:#5A4B27}
+html[data-theme="dark"] .badge-dup{background:#241E12;color:#F2DFB4;border-color:#5A4B27}
 html[data-theme="dark"] .badge-published,html[data-theme="dark"] .badge-resolved{background:#14301F;color:#BCEFCF;border-color:#2F6C46}
 html[data-theme="dark"] .badge-draft,html[data-theme="dark"] .badge-contacted{background:#241E12;color:#F2DFB4;border-color:#5A4B27}
 html[data-theme="dark"] .badge-new{background:#16233D;color:#C6D7FF;border-color:#324C7D}

@@ -1387,6 +1387,33 @@
     window.open(u, "_blank", "noopener");
   }
   /* status pill: one tap flips draft <-> live (archived restores to draft) */
+  /* Tier, as a small badge in the list. starter/growth decide what the store's
+     build covers, and until now it was only visible after opening the store,
+     so "which one is the growth store?" needed a click per row. */
+  function tierPill(s) {
+    var t = String(s.tier || "").trim().toLowerCase();
+    if (!t) return '<span class="badge badge-tier is-none" title="No tier set on this store">no tier</span>';
+    return '<span class="badge badge-tier is-' + esc(t) + '" title="Store tier">' + esc(t) + "</span>";
+  }
+  /* Two stores can carry the same name (neria-skin and neria-skin-starter both
+     read "Neria Skin"), which makes the list and every client conversation
+     ambiguous. Flag the clash instead of hiding it. */
+  function duplicateNameCount(name) {
+    var n = String(name || "").trim().toLowerCase();
+    if (!n) return 0;
+    return (cache.stores || []).filter(function (x) { return String(x.name || "").trim().toLowerCase() === n; }).length;
+  }
+  /* A store whose live_url is not its own runtime address: either a hand-kept
+     site or, worse, another store's. me-big-men shipped live pointing at
+     velora-hair-starter, which looked fine in the list and sent visitors to the
+     wrong brand. Returns a reason string when the link needs a look. */
+  function liveUrlMismatch(s) {
+    var live = String((s && s.live_url) || "").trim();
+    if (!live) return "";
+    if (live === runtimeLiveUrl(s.slug)) return "";
+    if (isRuntimeUrl(live)) return "This store's live link points at a different runtime store (" + live + ").";
+    return "";
+  }
   function statusPill(s) {
     var st = s.status || "draft";
     if (st === "archived") {
@@ -1552,7 +1579,12 @@
         ? '<br><a class="hint store-live-link" href="' + esc(liveUrl) + '" target="_blank" rel="noopener">' + esc(liveUrl.replace(/^https?:\/\//, "")) + "</a>" +
           (isRuntimeUrl(liveUrl) ? "" : ' <span class="hint">(legacy external)</span>')
         : '<br><span class="hint">no live link yet</span>';
-      return '<tr><td><strong>' + esc(s.name) + '</strong><br><code class="hint">' + esc(s.slug) + "</code>" +
+      var dupN = duplicateNameCount(s.name);
+      var mism = liveUrlMismatch(s);
+      return '<tr><td><strong>' + esc(s.name) + '</strong> ' + tierPill(s) +
+        (dupN > 1 ? ' <span class="badge badge-dup" title="Another store has exactly this name">duplicate name</span>' : "") +
+        (mism ? ' <span class="badge badge-dup" title="' + esc(mism) + '">check live link</span>' : "") +
+        '<br><code class="hint">' + esc(s.slug) + "</code>" +
         (s.customer_name ? '<br><span class="hint">' + esc(s.customer_name) + "</span>" : "") +
         (s.owner_email ? '<br><span class="hint">' + esc(s.owner_email) + "</span>" : "") + where + memLine +
         "</td><td>" + statusPill(s) +
@@ -2365,72 +2397,205 @@
     });
     return html + "</select>";
   }
-  // Theme: a preset name or a palette object, whichever the store already has.
-  // The runtime's parsePalette() accepts a jsonb object, a JSON string, a bare
-  // hex colour or a preset name, so both shapes are legal — the settings form
-  // must therefore round-trip a stored palette instead of flattening it to the
-  // string "[object Object]" (which is what a naive String(theme) produced).
+  /* ---------- Theme: a preset name or a palette object ----------
+     The runtime's parsePalette() accepts a jsonb object, a JSON string, a bare
+     hex colour or a preset name, and familyFor() picks the renderer from the
+     keys a palette carries:
+       navy (or the preset "navy-amber") -> anaxx    navy, bg, amber
+       forest                            -> neria    forest, ivory, champagne
+       ink / cream / espresso            -> velora   ink, cream, accent
+       base                              -> neutral  base
+     Two things follow, and both are load-bearing:
+       1. the three colour inputs must write the *current family's* keys, and
+       2. every other key in a stored palette must survive a save untouched.
+     This was the palette-wipe bug: paletteOf() kept only navy/bg/amber and
+     filled the rest from CUSTOM_PALETTE_DEFAULT, so opening a neria or velora
+     store and pressing Save without touching a single field rewrote its theme
+     to the navy defaults — and because the rewritten object carried a `navy`
+     key, familyFor() then painted that store with the anaxx renderer. Data
+     loss plus a silent design change, from a save nobody meant to change.
+     The rule now: an untouched save writes back the exact stored value. */
+  /* prefix -> what the form rendered and what was stored, so themeValue() can
+     tell "untouched" from "edited" and "custom picked from a preset" apart. */
+  var paletteMemo = {};
+  var lastThemeSel = {};
+  var PALETTE_FAMILIES = {
+    anaxx:   { ink: "navy",   bg: "bg",    accent: "amber" },
+    neria:   { ink: "forest", bg: "ivory", accent: "champagne" },
+    velora:  { ink: "ink",    bg: "cream", accent: "accent" },
+    neutral: { ink: "base",   bg: "base",  accent: "base" }
+  };
+  /* Family defaults, copied from the runtime's familyBase() so an empty
+     palette previews the colour the storefront will actually paint. */
+  var PALETTE_DEFAULTS = {
+    anaxx:   { navy: "#0E1B2B", bg: "#FFFFFF", amber: "#C0873C" },
+    neria:   { forest: "#193D32", ivory: "#F8F6F0", champagne: "#C5AD7A" },
+    velora:  { ink: "#291c1b", cream: "#faf6f0", accent: "#c5a16b" },
+    neutral: { base: "#222222" }
+  };
+  var PALETTE_HEX = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+  /* Same precedence as familyFor() in the runtime. Keep them in step. */
+  function paletteFamily(o) {
+    if (!o || typeof o !== "object") return "anaxx";
+    if (o.preset === "navy-amber" || "navy" in o) return "anaxx";
+    if ("forest" in o) return "neria";
+    if ("ink" in o || "cream" in o || "espresso" in o) return "velora";
+    if ("base" in o) return "neutral";
+    return "anaxx";
+  }
   function themeParts(current) {
     var v = current;
-    if (v && typeof v === "object") return { kind: "palette", palette: paletteOf(v) };
+    if (v && typeof v === "object") return { kind: "palette", raw: v, palette: paletteOf(v) };
     var str = v == null ? "" : String(v).trim();
-    if (!str) return { kind: "preset", id: STORE_PRESETS[0].id };
+    if (!str) return { kind: "preset", id: STORE_PRESETS[0].id, raw: "" };
     if (str.charAt(0) === "{") {
-      try { return { kind: "palette", palette: paletteOf(JSON.parse(str)) }; } catch (e) { /* fall through */ }
+      try { return { kind: "palette", raw: v, palette: paletteOf(JSON.parse(str)) }; } catch (e) { /* fall through */ }
     }
-    if (STORE_THEMES.indexOf(str) !== -1) return { kind: "preset", id: str };
-    if (str.charAt(0) === "#") return { kind: "palette", palette: paletteOf({}) };
-    return { kind: "preset", id: STORE_PRESETS[0].id };
+    if (STORE_THEMES.indexOf(str) !== -1) return { kind: "preset", id: str, raw: str };
+    /* A bare hex colour is a one-colour palette in the runtime, so keep it as
+       { base: … } rather than flattening it to the navy defaults. */
+    if (str.charAt(0) === "#") return { kind: "palette", raw: { base: str }, palette: paletteOf({ base: str }) };
+    return { kind: "preset", id: STORE_PRESETS[0].id, raw: str };
   }
   function paletteOf(o) {
     o = o || {};
-    return {
-      navy: o.navy || CUSTOM_PALETTE_DEFAULT.navy,
-      bg: o.bg || CUSTOM_PALETTE_DEFAULT.bg,
-      amber: o.amber || CUSTOM_PALETTE_DEFAULT.amber
-    };
+    var family = paletteFamily(o);
+    var keys = PALETTE_FAMILIES[family];
+    var defs = PALETTE_DEFAULTS[family];
+    function pick(k) {
+      var v = o[k];
+      if (typeof v === "string" && PALETTE_HEX.test(v.trim())) return v.trim();
+      return defs[k] || "#000000";
+    }
+    return { family: family, keys: keys, ink: pick(keys.ink), bg: pick(keys.bg), accent: pick(keys.accent) };
   }
   function themeSelect(id, current) {
     var parts = themeParts(current);
+    var isPalette = parts.kind === "palette";
     var html = '<select id="' + id + '">';
     STORE_PRESETS.forEach(function (p) {
       html += '<option value="' + esc(p.id) + '"' + (parts.kind === "preset" && p.id === parts.id ? " selected" : "") + ">" + esc(p.label) + "</option>";
     });
-    html += '<option value="custom"' + (parts.kind === "palette" ? " selected" : "") + ">Custom colours…</option>";
+    /* Named for what it is: a store that already carries a palette object is
+       on its own colours, not on a preset it never picked. */
+    html += '<option value="custom"' + (isPalette ? " selected" : "") + ">" + (isPalette ? "Current palette (custom)" : "Custom colours…") + "</option>";
     return html + "</select>";
   }
   /* The custom colour block, shared by create and settings. prefix is the field
      prefix ("sc" on create, "st" in settings); the colour inputs become
-     <prefix>-c-navy / -c-bg / -c-amber. */
+     <prefix>-c-navy / -c-bg / -c-amber (ids kept from the original three-token
+     form; the labels and the keys they write are family-aware). */
   function paletteBlock(prefix, palette) {
     var p = paletteOf(palette);
+    /* Remember what was rendered so an untouched save can write the stored
+       value back byte for byte. lastThemeSel is cleared here too: the settings
+       modal is rebuilt per store, and a stale value from the *previous* store
+       would look like "the admin just switched to custom" and seed this store's
+       palette from the last store's preset. */
+    paletteMemo[prefix] = { kind: "palette", raw: palette, family: p.family,
+      rendered: { ink: p.ink, bg: p.bg, accent: p.accent } };
+    lastThemeSel[prefix] = null;
+    var hint = p.family === "neutral"
+      ? "This palette carries one colour, <code>base</code>. All three inputs set it."
+      : "The three colours this design reads: <code>" + esc(p.keys.ink) + "</code> (ink), <code>" +
+        esc(p.keys.bg) + "</code> (page), <code>" + esc(p.keys.accent) +
+        "</code> (accent). Every other colour already in this palette is left exactly as it is.";
     return '<div class="field" id="' + prefix + '-custom" style="display:none">' +
       '<label>Custom colours</label>' +
       '<div class="three-col">' +
-      '<div class="field"><label for="' + prefix + '-c-navy">Ink</label><input type="color" id="' + prefix + '-c-navy" value="' + esc(p.navy) + '"></div>' +
+      '<div class="field"><label for="' + prefix + '-c-navy">Ink</label><input type="color" id="' + prefix + '-c-navy" value="' + esc(p.ink) + '"></div>' +
       '<div class="field"><label for="' + prefix + '-c-bg">Page</label><input type="color" id="' + prefix + '-c-bg" value="' + esc(p.bg) + '"></div>' +
-      '<div class="field"><label for="' + prefix + '-c-amber">Accent</label><input type="color" id="' + prefix + '-c-amber" value="' + esc(p.amber) + '"></div>' +
+      '<div class="field"><label for="' + prefix + '-c-amber">Accent</label><input type="color" id="' + prefix + '-c-amber" value="' + esc(p.accent) + '"></div>' +
       "</div>" +
-      '<span class="hint">The three tokens the storefront reads: <code>navy</code> (ink), <code>bg</code> (page), <code>amber</code> (prices and buttons).</span></div>';
+      '<span class="hint">' + hint + "</span></div>";
   }
   function readPalette(prefix) {
     return {
-      navy: $("#" + prefix + "-c-navy").value,
-      bg: $("#" + prefix + "-c-bg").value,
-      amber: $("#" + prefix + "-c-amber").value
+      ink: $('#' + prefix + '-c-navy').value,
+      bg: $('#' + prefix + '-c-bg').value,
+      accent: $('#' + prefix + '-c-amber').value
     };
   }
+  /* Merge the three edited colours into the stored palette, keeping every key
+     the form does not show. A key is only written when the stored palette
+     already has it (or when there is no stored palette yet), so a save can
+     never add a `navy` to a neria palette and flip the renderer. */
+  function mergePalette(prefix, now, memo) {
+    var base = {};
+    var rawObj = null;
+    if (memo && memo.kind === "palette" && memo.raw && typeof memo.raw === "object") rawObj = memo.raw;
+    else if (memo && memo.kind === "palette" && typeof memo.raw === "string" && memo.raw.charAt(0) === "{") {
+      try { rawObj = JSON.parse(memo.raw); } catch (e) { rawObj = null; }
+    }
+    if (rawObj && typeof rawObj === "object") Object.keys(rawObj).forEach(function (k) { base[k] = rawObj[k]; });
+    var family = (memo && memo.family) || paletteFamily(base);
+    var keys = PALETTE_FAMILIES[family];
+    if (family === "neutral") { if (now.ink) base[keys.ink] = now.ink; return base; }
+    var hasStored = Object.keys(base).length > 0;
+    [["ink", keys.ink], ["bg", keys.bg], ["accent", keys.accent]].forEach(function (pair) {
+      var val = now[pair[0]];
+      if (!val) return;
+      if (!hasStored || pair[1] in base) base[pair[1]] = val;
+    });
+    return base;
+  }
   function themeValue(prefix) {
-    var v = $("#" + prefix + "-theme").value;
-    return v === "custom" ? readPalette(prefix) : v;
+    var sel = $("#" + prefix + "-theme");
+    if (!sel) return "";
+    var v = sel.value;
+    if (v !== "custom") return v;
+    var now = readPalette(prefix);
+    var memo = paletteMemo[prefix] || {};
+    /* Nothing touched: hand back exactly what was in the row. */
+    if (memo.rendered && now.ink === memo.rendered.ink && now.bg === memo.rendered.bg && now.accent === memo.rendered.accent) {
+      if (memo.raw != null && memo.raw !== "") return memo.raw;
+    }
+    return mergePalette(prefix, now, memo);
+  }
+  /* Preset -> palette family, exactly as DESIGN_PRESETS in the runtime's
+     src/lib/theme.ts declares it. Used only when an admin picks a preset and
+     then switches to custom: the three inputs are seeded with that preset's own
+     colours in that family's keys, so the custom design starts from the look
+     just chosen instead of the house navy. */
+  var PRESET_FAMILY = {
+    "ivory-bronze": "velora", "navy-amber": "anaxx", "forest-cream": "neria",
+    "plum-rose": "velora", "charcoal-gold": "anaxx", "sand-espresso": "neria",
+    "slate-mist": "velora"
+  };
+  function paletteLum(hex) {
+    var h = String(hex || "").replace("#", "");
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (h.length < 6) return 0.5;
+    var r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255;
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  function seedPaletteFromPreset(prefix, presetId) {
+    var p = null;
+    STORE_PRESETS.forEach(function (x) { if (x.id === presetId) p = x; });
+    if (!p || !p.swatch || p.swatch.length < 3) return;
+    var inkEl = $("#" + prefix + "-c-navy"), bgEl = $("#" + prefix + "-c-bg"), accentEl = $("#" + prefix + "-c-amber");
+    if (!inkEl || !bgEl || !accentEl) return;
+    /* The swatch arrays are not in a consistent order across presets, so sort
+       by luminance: lightest is the page, darkest the ink, the middle the
+       accent. */
+    var byLum = p.swatch.slice().sort(function (a, b) { return paletteLum(a) - paletteLum(b); });
+    bgEl.value = byLum[2];
+    accentEl.value = byLum[1];
+    inkEl.value = byLum[0];
+    paletteMemo[prefix] = { kind: "fresh", raw: null, family: PRESET_FAMILY[presetId] || "anaxx", rendered: null };
   }
   function syncDesignBlock(prefix, noteId) {
-    var v = $("#" + prefix + "-theme").value;
+    var sel = $("#" + prefix + "-theme");
+    if (!sel) return;
+    var v = sel.value;
+    var prev = lastThemeSel[prefix];
+    lastThemeSel[prefix] = v;
     var box = $("#" + prefix + "-custom");
     if (box) box.style.display = v === "custom" ? "" : "none";
+    if (v === "custom" && prev && prev !== "custom") seedPaletteFromPreset(prefix, prev);
     if (noteId && $("#" + noteId)) {
       $("#" + noteId).textContent = v === "custom"
-        ? "Your own three colours, saved as a palette object."
+        ? "Your own colours, saved as a palette object."
         : designNote(v);
     }
   }

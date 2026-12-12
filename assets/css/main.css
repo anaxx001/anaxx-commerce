@@ -919,7 +919,15 @@ html[data-theme="dark"] .site-header.site-header--light .theme-toggle:hover{back
 .v8-marquee{
   position:relative;overflow:hidden;background:var(--c-esp);
   border-top:1px solid rgba(224,169,109,.16);border-bottom:1px solid rgba(224,169,109,.16);
-  padding:14px 0;z-index:1;
+  /* Height is reserved, not derived from the text. The strip is Playfair Display
+     italic with font-display:swap, so before the webfont lands the fallback
+     serif's line box is a different height and the whole page below the strip
+     jumped by ~8px on first load (CLS 0.064 on phones, 0.045 on desktop). With
+     a fixed height the swap can change nothing outside the strip, and the
+     overflow is clipped inside it. 56px desktop / 54px at <=600px are the
+     heights the loaded font settles at, so nothing moves or clips in the end
+     state. */
+  height:56px;display:flex;align-items:center;padding:0;z-index:1;
 }
 .v8-marquee-track{display:flex;width:max-content;animation:v8Slide 32s linear infinite}
 .v8-marquee-track>span{
@@ -1150,6 +1158,7 @@ html[data-theme="dark"] .site-header.site-header--light .theme-toggle:hover{back
   .hero .hero-copy h1{font-size:2.32rem;line-height:1.06}
   .hero .lead{font-size:.98rem}
   .v8-strip span{font-size:.63rem;padding:6px 10px}
+  .v8-marquee{height:54px}
   .v8-marquee-track>span{font-size:.9rem;padding:0 14px;gap:14px}
   #services .card{padding:22px 18px}
   .showcase-preview{aspect-ratio:4/3;padding:15px}
