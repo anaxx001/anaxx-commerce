@@ -61,18 +61,6 @@
     <nav class="main-nav" id="main-nav" aria-label="Main navigation"></nav>
   </div>
 </header>
-<div class="brand-banner" aria-hidden="true">
-  <!-- FIX 1: the video's real resolution is 1280x720 (probed with ffprobe).
-       width/height + the CSS aspect-ratio on .brand-banner reserve the exact
-       box before a byte of video arrives, so the hero no longer jumps.
-       poster paints instantly, preload="metadata" keeps the 2.1 MB download
-       off the critical path. -->
-  <video width="1280" height="720" autoplay muted loop playsinline preload="metadata" poster="assets/media/anaxx-logo.jpg" tabindex="-1">
-    <source src="assets/media/anaxx-banner.mp4" type="video/mp4">
-  </video>
-</div>
-
-
 <main id="main">
   <div id="preview-badge" class="container" style="display:none;margin-top:14px">
     <div class="form-msg" style="background:#FFF8E1;color:#8A6D1B;border:1px solid #F0DFA0"><strong>Preview data.</strong> Supabase is not configured yet, so this page is showing built-in sample (preview) content, not your real site content. Connect Supabase (see README) to go live.</div>
@@ -80,6 +68,20 @@
 
   <!-- HERO / BANNER -->
   <section class="hero section" id="home" data-section="hero">
+    <!-- Hero scene: the old 2.1 MB banner video, blurred into an abstract
+         copper-lit night field and demoted to a background layer behind the
+         headline. It is out of flow (absolute, inset:0) so it reserves no box
+         and cannot shift layout; width/height keep the intrinsic ratio for the
+         decoder. preload="none" + a 15 KB poster mean the first paint is the
+         poster, and the video only starts once the page has loaded and only
+         when prefers-reduced-motion is not set (see assets/js/hero-scene.js). -->
+    <div class="hero-scene" aria-hidden="true">
+      <video class="hero-video" id="hero-video" width="1280" height="720" muted loop playsinline preload="none"
+             poster="assets/media/anaxx-hero-poster.jpg" tabindex="-1" disablepictureinpicture>
+        <source src="assets/media/anaxx-hero.mp4" type="video/mp4">
+      </video>
+      <span class="hero-scrim"></span>
+    </div>
     <div class="hero-glows" aria-hidden="true">
       <span class="hero-glow hero-glow-em"></span>
       <span class="hero-glow hero-glow-cu"></span>
@@ -403,6 +405,7 @@
 </button>
 
 <script defer src="assets/js/footer-year.js"></script>
+<script defer src="assets/js/hero-scene.js"></script>
 <script defer src="assets/js/config.js"></script>
 <script defer src="assets/js/supabase-client.js"></script>
 <script defer src="assets/js/seed.js?v=fest1"></script>

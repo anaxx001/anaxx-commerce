@@ -1773,3 +1773,60 @@ html[data-theme="dark"] .footer-ornament{color:rgba(228,177,131,.36)}
 .portrait-frame img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
 .portrait-caption{margin:0;font-size:13px;letter-spacing:.02em;opacity:.78;text-align:center}
 @media(max-width:860px){.about-media{order:-1;margin-bottom:6px}.portrait-ring{max-width:230px;padding:7px}.portrait-ring::after{inset:-10px}}
+
+/* ============================================================
+   v9 - the banner video becomes the hero's background scene
+   The 2.1 MB autoplaying banner that used to sit in its own box above the
+   hero is gone. The same footage (blurred into an abstract copper-lit night
+   field, 103 KB) now fills the hero as a layer behind the headline, under a
+   navy scrim. The hero already had ivory type on a black stage, so the type
+   colours below are unchanged: only the backdrop moved.
+
+   Layers, bottom to top:
+     .hero background gradient (the old black stage, still the no-video floor)
+     .hero-scene  > video (object-fit:cover, out of flow) > .hero-scrim
+     .hero-grid   (copy + visual, z-index 1)
+   ============================================================ */
+.hero .hero-scene{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#0B0A08}
+.hero .hero-video{
+  position:absolute;inset:0;display:block;
+  width:100%;height:100%;
+  object-fit:cover;object-position:50% 45%;
+  opacity:.9;
+  filter:saturate(.92);
+  background:#0B0A08;
+}
+/* Scrim: a horizontal wash heaviest where the copy lives (left on desktop,
+   everywhere on mobile) plus a vertical one that seals the top under the
+   header and dissolves the bottom into the old #0E0D0B hero floor.
+   Contrast measured on live pixels at 390 and 1366: see workspace/makeover-report.md. */
+.hero .hero-scrim{
+  position:absolute;inset:0;display:block;
+  background:
+    linear-gradient(100deg,rgba(7,7,6,.94) 0%,rgba(8,8,7,.90) 30%,rgba(9,8,7,.74) 58%,rgba(10,9,8,.60) 82%,rgba(11,10,8,.56) 100%),
+    linear-gradient(180deg,rgba(5,5,4,.90) 0%,rgba(8,8,7,.46) 30%,rgba(9,8,7,.58) 68%,#0E0D0B 100%);
+}
+/* the old copper glows sat above the backdrop; the video already carries the
+   copper light, and leaving them on top would lift the pixels behind the
+   headline and eat the contrast the scrim just bought. */
+.hero .hero-glows{display:none}
+.hero .hero-grid{position:relative;z-index:1}
+/* mobile: copy spans the full width, so the scrim needs to be even all round */
+@media(max-width:860px){
+  .hero .hero-video{object-position:50% 38%;opacity:.82}
+  .hero .hero-scrim{
+    background:
+      linear-gradient(180deg,rgba(5,5,4,.92) 0%,rgba(7,7,6,.80) 34%,rgba(8,8,7,.86) 72%,#0E0D0B 100%),
+      linear-gradient(100deg,rgba(6,6,5,.55) 0%,rgba(8,8,7,.30) 60%,rgba(10,9,8,.42) 100%);
+  }
+}
+/* Reduced motion: never autoplay (JS enforces it) and keep the poster crisp.
+   No animation is applied to the scene in the first place. */
+@media(prefers-reduced-motion:reduce){
+  .hero .hero-video{opacity:.82}
+}
+/* Data saver: skip the video entirely, keep the old hero floor. */
+@media(prefers-reduced-data:reduce){
+  .hero .hero-video{display:none}
+  .hero .hero-scene{background:linear-gradient(180deg,#0E0D0B,#14120F)}
+}
