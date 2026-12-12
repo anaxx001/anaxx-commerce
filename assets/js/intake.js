@@ -25,9 +25,12 @@
   function trim(v) { return (v == null ? "" : String(v)).trim(); }
 
   /* ---------- show / clear one field error ---------- */
+  /* error boxes are e-<short name>: business_name -> e-business */
+  var ERROR_ID = { business_name: "business", contact_name: "contact", whatsapp: "whatsapp", email: "email", sells: "sells" };
+
   function setError(name, message) {
     var input = fields[name];
-    var box = $("e-" + name);
+    var box = $("e-" + (ERROR_ID[name] || name));
     var wrap = input ? input.closest(".field") : null;
     if (wrap) wrap.classList.toggle("bad", !!message);
     if (box) { box.textContent = message || ""; box.classList.toggle("show", !!message); }
@@ -41,13 +44,13 @@
   function checkBusiness() {
     var v = trim(fields.business_name.value);
     if (!v) return "Tell me the business name so I know who I'm building for.";
-    if (v.length < 2) return "That looks too short — use the real business name.";
+    if (v.length < 2) return "That looks too short, use the real business name.";
     return "";
   }
   function checkContact() {
     var v = trim(fields.contact_name.value);
     if (!v) return "Add your name so I know who to reply to.";
-    if (v.length < 2) return "That looks too short — use your real name.";
+    if (v.length < 2) return "That looks too short, use your real name.";
     return "";
   }
   function checkWhatsapp() {
@@ -70,7 +73,7 @@
   }
   function checkSells() {
     var v = trim(fields.sells.value);
-    if (!v) return "Tell me what you sell — one line is enough.";
+    if (!v) return "Tell me what you sell, one line is enough.";
     if (v.length < 3) return "A few more words, e.g. 'handmade shea butter creams'.";
     return "";
   }
@@ -136,7 +139,7 @@
     var missing = code === "42P01" || code === "PGRST205" ||
       /does not exist|Could not find the table|schema cache/i.test(msg);
     if (missing) {
-      return "This intake form isn't switched on yet — the list it sends to hasn't been set up. Nothing was saved. Message me on WhatsApp and I'll take your details there.";
+      return "This intake form isn't switched on yet: the list it sends to hasn't been set up. Nothing was saved. Message me on WhatsApp and I'll take your details there.";
     }
     if (code === "42501" || /permission denied|row-level security/i.test(msg)) {
       return "The form couldn't save just now. Nothing was saved. Please try again in a minute, or send me the same details on WhatsApp.";
