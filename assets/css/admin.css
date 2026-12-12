@@ -1100,3 +1100,28 @@ html[data-theme="dark"] .tpl-btn.is-on{background:var(--bronze);border-color:var
   .cat-actions .btn{flex:1 1 auto}
   .cat-add .btn{flex:1 1 100%}
 }
+
+/* ---------- Client intakes (direct-outreach form) ---------- */
+.badge-quoted{background:var(--bronze-soft);color:#5A4213;border-color:var(--bronze)}
+.badge-won{background:var(--ok-soft);color:var(--ok);border-color:#8FD3A8}
+.badge-lost{background:var(--danger-soft);color:var(--danger);border-color:#E9B6B1}
+html[data-theme="dark"] .badge-quoted{background:#2A2113;color:#EBD3A2;border-color:#6B5729}
+html[data-theme="dark"] .badge-won{background:#14301F;color:#BCEFCF;border-color:#2F6C46}
+html[data-theme="dark"] .badge-lost{background:#2C1412;color:#F4C7C2;border-color:#6E322D}
+
+.intake-open{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--ink);
+  text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--bronze-soft);
+  text-underline-offset:3px}
+.intake-open:hover{color:var(--bronze)}
+.intake-open:focus-visible{outline:2px solid var(--bronze);outline-offset:2px;border-radius:4px}
+a.intake-wa{display:inline-flex;align-items:center;gap:5px;margin-top:3px;font-size:.82rem;
+  color:var(--muted);text-decoration:none;white-space:nowrap}
+a.intake-wa svg{color:#25D366;flex:0 0 auto}
+a.intake-wa:hover{color:var(--ink);text-decoration:underline}
+.intake-status{font:inherit;font-size:.82rem;padding:5px 8px;border:1px solid var(--line);
+  border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
+.intake-status:disabled{opacity:.6}
+@media (max-width:520px){
+  .intake-status{font-size:.8rem;padding:4px 6px}
+  #view-intakes .toolbar .btn{flex:1 1 auto}
+}

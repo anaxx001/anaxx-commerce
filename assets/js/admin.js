@@ -36,7 +36,7 @@
   function clearAlert(id) { var el = $("#" + id); if (el) { el.style.display = "none"; el.textContent = ""; } }
 
   var db = null, user = null, currentView = "dashboard";
-  var cache = { services: [], portfolio: [], pricing: [], faqs: [], testimonials: [], nav: [], socials: [], sections: [], enquiries: [], settings: {}, revisions: [], storeCategories: [], storeCategoriesMissing: false };
+  var cache = { services: [], portfolio: [], pricing: [], faqs: [], testimonials: [], nav: [], socials: [], sections: [], enquiries: [], settings: {}, revisions: [], storeCategories: [], storeCategoriesMissing: false, intakes: [], intakesMissing: false, intakesMessage: "" };
 
   /* ---------- Auth ---------- */
   function showLogin() { $("#login-screen").style.display = ""; $("#app-shell").style.display = "none"; }
@@ -189,6 +189,7 @@
     $("#sidebar").classList.remove("open");
     if (view === "dashboard") renderDashboard();
     if (view === "enquiries") renderEnquiries();
+    if (view === "intakes") { renderIntakes(); loadIntakes().then(renderIntakes); }
     if (view === "sections") renderSections();
     if (view === "services") renderServices();
     if (view === "portfolio") renderPortfolio();
@@ -561,6 +562,168 @@
       await db.from("enquiries").update({ status: $("#en-status").value }).eq("id", e.id);
       closeModal(); await loadAll(); renderEnquiries(); toast("Status updated.");
     });
+  }
+
+  /* ---------- Client intakes ----------
+     Rows here come only from the /intake link you send personally on
+     WhatsApp. This panel is read + status only: it never creates a store,
+     a product, an account or a vendor row. If the table is missing the
+     panel says so in plain words instead of showing a broken table. */
+  var INTAKE_STATUSES = ["new", "contacted", "quoted", "won", "lost"];
+
+  function intakeErrsAsMissing(err) {
+    var code = (err && err.code) || "";
+    var msg = (err && err.message) || "";
+    return code === "42P01" || code === "PGRST205" ||
+      /does not exist|Could not find the table|schema cache|permission denied/i.test(msg);
+  }
+
+  async function loadIntakes() {
+    if (!db) {
+      cache.intakes = []; cache.intakesMissing = true;
+      cache.intakesMessage = "Supabase is not configured in this browser, so client intakes can't load.";
+      return;
+    }
+    var res = await db.from("client_intakes").select("*").order("created_at", { ascending: false }).limit(200);
+    if (res.error) {
+      cache.intakes = [];
+      cache.intakesMissing = true;
+      cache.intakesMessage = intakeErrsAsMissing(res.error)
+        ? "Client intakes aren't available yet - the client_intakes table doesn't exist in this database. Run database/migration_012_client_intakes.sql, then reload this page. Anyone opening the /intake link right now sees the same waiting message, and nothing they type is saved."
+        : "Couldn't load client intakes: " + (res.error.message || "unknown error") + ". Nothing was changed.";
+      return;
+    }
+    cache.intakes = res.data || [];
+    cache.intakesMissing = false;
+    cache.intakesMessage = "";
+  }
+
+  function intakeDate(v) {
+    if (!v) return "-";
+    try {
+      return new Date(v).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    } catch (e) { return String(v); }
+  }
+
+  function waHref(num) {
+    var digits = String(num || "").replace(/[^\d]/g, "");
+    return digits.length >= 7 ? "https://wa.me/" + digits : "";
+  }
+
+  function intakeStatusSelect(row) {
+    return '<select class="intake-status" data-status-for="' + esc(row.id) + '" aria-label="Status for ' + esc(row.business_name) + '">' +
+      INTAKE_STATUSES.map(function (s) {
+        return '<option value="' + s + '"' + (row.status === s ? " selected" : "") + ">" + s.charAt(0).toUpperCase() + s.slice(1) + "</option>";
+      }).join("") + "</select>";
+  }
+
+  function renderIntakes() {
+    var el = $("#intakes-list");
+    if (!el) return;
+    var foot = $("#intake-foot");
+    if (cache.intakesMissing) {
+      el.innerHTML = '<div class="empty">' + esc(cache.intakesMessage || "Client intakes aren't available yet.") + "</div>";
+      if (foot) foot.style.display = "none";
+      return;
+    }
+    if (foot) foot.style.display = "";
+    var filter = $("#intake-filter") ? $("#intake-filter").value : "all";
+    var items = cache.intakes.filter(function (r) { return filter === "all" || r.status === filter; });
+    if (!items.length) {
+      el.innerHTML = '<div class="empty">' +
+        (cache.intakes.length
+          ? "No intake responses with that status."
+          : "No intake responses yet. Copy the intake link above and send it to a business you're already talking to - their answers land here.") +
+        "</div>";
+      return;
+    }
+    el.innerHTML = items.map(function (r) {
+      var wa = waHref(r.whatsapp);
+      return "<tr>" +
+        '<td><button type="button" class="intake-open" data-open="' + esc(r.id) + '">' + esc(r.business_name) + "</button>" +
+        (r.city_state ? '<br><span class="hint">' + esc(r.city_state) + "</span>" : "") + "</td>" +
+        "<td>" + esc(r.contact_name) +
+        (wa ? '<br><a class="intake-wa" href="' + esc(wa) + '" target="_blank" rel="noopener" title="Chat on WhatsApp"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.6-6c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.1-.2 0-.4.1-.5l.6-.7c.1-.2.1-.3 0-.5l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.5 1 2.6c.1.2 1.7 2.6 4.1 3.6 1.6.7 2.2.8 3 .6.5-.1 1.4-.6 1.6-1.2.2-.6.2-1 .1-1.1z"/></svg> ' + esc(r.whatsapp) + "</a>" : "") + "</td>" +
+        "<td>" + esc(r.category || "-") + "</td>" +
+        "<td>" + intakeStatusSelect(r) + "</td>" +
+        '<td><span class="hint">' + esc(intakeDate(r.created_at)) + "</span></td>" +
+        "</tr>";
+    }).join("");
+
+    $$("button[data-open]", el).forEach(function (b) {
+      b.addEventListener("click", function () { intakeDetail(b.getAttribute("data-open")); });
+    });
+    $$("select[data-status-for]", el).forEach(function (sel) {
+      sel.addEventListener("change", async function () {
+        var prev = (cache.intakes.filter(function (x) { return x.id === sel.getAttribute("data-status-for"); })[0] || {}).status;
+        sel.disabled = true;
+        try {
+          var res = await db.from("client_intakes").update({ status: sel.value }).eq("id", sel.getAttribute("data-status-for")).select();
+          if (res.error) throw res.error;
+          if (!res.data || !res.data.length) throw new Error("no row updated");
+          var row = cache.intakes.filter(function (x) { return x.id === sel.getAttribute("data-status-for"); })[0];
+          if (row) row.status = sel.value;
+          toast("Status set to " + sel.value + ".");
+        } catch (err) {
+          if (prev) sel.value = prev;
+          toast("Couldn't change the status: " + (err.message || err));
+        } finally {
+          sel.disabled = false;
+        }
+      });
+    });
+  }
+
+  function intakeDetail(id) {
+    var r = cache.intakes.filter(function (x) { return x.id === id; })[0];
+    if (!r) return;
+    var wa = waHref(r.whatsapp);
+    function line(label, value) {
+      return "<p><strong>" + esc(label) + ":</strong> " + (value ? esc(value) : "-") + "</p>";
+    }
+    function block(label, value) {
+      return "<div class='field'><label>" + esc(label) + "</label><p style='background:var(--ivory);padding:12px 14px;border-radius:10px;white-space:pre-wrap;margin:0'>" + (value ? esc(value) : "-") + "</p></div>";
+    }
+    var yn = function (v) { return v === true ? "Yes" : v === false ? "No" : "Not answered"; };
+    openModal("Intake - " + r.business_name,
+      line("Business", r.business_name) +
+      line("Contact", r.contact_name) +
+      "<p><strong>WhatsApp:</strong> " + (wa ? "<a href='" + esc(wa) + "' target='_blank' rel='noopener'>" + esc(r.whatsapp) + " (open chat)</a>" : esc(r.whatsapp || "-")) + "</p>" +
+      line("Email", r.email) +
+      line("City / state", r.city_state) +
+      line("Received", intakeDate(r.created_at)) +
+      "<hr style='border:none;border-top:1px solid var(--line);margin:16px 0'>" +
+      line("Category", r.category) +
+      block("What they sell", r.sells) +
+      line("Selling channels", (r.channels && r.channels.length) ? r.channels.join(", ") : "-") +
+      line("Rough product count", r.products_count) +
+      "<hr style='border:none;border-top:1px solid var(--line);margin:16px 0'>" +
+      block("What they want the storefront to do", r.needs) +
+      line("Logo ready", yn(r.has_logo)) +
+      line("Owns a domain", yn(r.has_domain) + (r.domain_name ? " - " + r.domain_name : "")) +
+      line("Preferred plan", r.preferred_plan) +
+      block("Anything else", r.notes) +
+      "<div class='field'><label>Status</label><select id='in-status'>" +
+      INTAKE_STATUSES.map(function (s) { return "<option value='" + s + "'" + (r.status === s ? " selected" : "") + ">" + s.charAt(0).toUpperCase() + s.slice(1) + "</option>"; }).join("") +
+      "</select></div>" +
+      "<div class='modal-actions'><button class='btn btn-ghost' id='in-close'>Close</button><button class='btn btn-primary' id='in-save'>Save status</button></div>");
+    $("#in-close").addEventListener("click", closeModal);
+    $("#in-save").addEventListener("click", async function () {
+      try {
+        var v = $("#in-status").value;
+        var res = await db.from("client_intakes").update({ status: v }).eq("id", r.id).select();
+        if (res.error) throw res.error;
+        if (!res.data || !res.data.length) throw new Error("no row updated");
+        r.status = v;
+        closeModal(); renderIntakes(); toast("Status updated.");
+      } catch (err) {
+        toast("Couldn't save the status: " + (err.message || err));
+      }
+    });
+  }
+
+  function intakeShareLink() {
+    return location.origin + "/intake/";
   }
 
   /* ---------- Settings ---------- */
@@ -2565,6 +2728,14 @@
     var pwForm = $("#pw-form");
     if (pwForm) pwForm.addEventListener("submit", function (e) { e.preventDefault(); changePassword(); });
     $("#enquiry-filter").addEventListener("change", renderEnquiries);
+    var intakeFilter = $("#intake-filter");
+    if (intakeFilter) intakeFilter.addEventListener("change", renderIntakes);
+    var intakeCopy = $("#intake-copy-link");
+    if (intakeCopy) intakeCopy.addEventListener("click", function () {
+      var url = intakeShareLink();
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast("Intake link copied. Paste it in the chat."); }, function () { window.prompt("Copy this link:", url); });
+      else window.prompt("Copy this link:", url);
+    });
     $("#logo-upload").addEventListener("change", async function () {
       var f = this.files[0]; if (!f) return;
       try { var url = await uploadImage(f, "brand"); $("#set-logo").value = url; toast("Logo uploaded — click Save settings to publish."); }

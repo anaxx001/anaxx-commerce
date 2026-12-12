@@ -1,0 +1,184 @@
+/* ============================================================
+   ANAXX COMMERCE — /intake (client intake link)
+   Built on the main.css tokens so it looks like the same studio:
+   ivory paper, charcoal ink, bronze detail. Navy is used only as
+   the page accent (theme colour + eyebrow rule). No green except
+   the WhatsApp icon, and this page has none.
+   Mobile first: everything below is written for a 390px phone and
+   widened at 720px. No fixed widths, so nothing can overflow.
+   ============================================================ */
+
+.intake-page{background:var(--ivory)}
+
+.intake-header{background:rgba(250,247,241,.97)}
+
+.intake-main{padding:22px 0 44px}
+
+.intake-wrap{max-width:720px}
+
+/* ---------- intro ---------- */
+.intake-intro{margin:0 0 18px}
+.intake-intro .eyebrow{
+  position:relative;padding-left:26px;
+  color:#7A5A2E;letter-spacing:.16em;
+}
+.intake-intro .eyebrow::before{
+  content:"";position:absolute;left:0;top:50%;
+  width:16px;height:2px;background:#101A2E;transform:translateY(-50%);
+}
+.intake-intro h1{
+  font-size:clamp(1.6rem,6.4vw,2.4rem);
+  margin:0 0 10px;letter-spacing:-.01em;
+}
+.intake-intro .lead{margin:0;color:var(--muted);font-size:1rem;max-width:56ch}
+
+/* ---------- what happens to the info ---------- */
+.intake-note{
+  border:1px solid var(--line);
+  border-left:3px solid var(--bronze);
+  background:var(--ivory-2, #F3EDE2);
+  border-radius:12px;
+  padding:14px 16px;
+  margin:0 0 18px;
+}
+.intake-note p{margin:0;font-size:.86rem;line-height:1.6;color:var(--muted)}
+.intake-note strong{color:var(--ink)}
+
+/* ---------- the form ---------- */
+.intake-card{padding:18px 16px 20px;box-shadow:var(--shadow-sm,0 6px 18px rgba(28,27,24,.06))}
+
+.intake-set{border:0;margin:0;padding:0 0 4px}
+.intake-set + .intake-set{
+  margin-top:6px;padding-top:18px;border-top:1px solid var(--line);
+}
+.intake-set legend{
+  display:flex;align-items:center;gap:10px;
+  width:100%;padding:0;margin:0 0 14px;
+  font-family:var(--sans);font-weight:800;font-size:.95rem;
+  color:var(--charcoal);letter-spacing:.01em;
+}
+.set-num{
+  display:inline-grid;place-items:center;
+  width:24px;height:24px;flex:0 0 24px;border-radius:50%;
+  background:var(--charcoal);color:var(--bronze-2);
+  font-size:.76rem;font-weight:800;font-family:var(--sans);
+}
+
+.intake-card .field{margin-bottom:16px}
+.intake-card .field:last-child{margin-bottom:4px}
+.intake-card .field label,
+.intake-card .group-label{color:var(--charcoal);font-size:.88rem}
+.intake-card .field label .req{color:#9E1B14;font-weight:800}
+.intake-card .field label .opt{color:var(--muted);font-weight:600;font-size:.82rem}
+.intake-card .field .hint{font-size:.79rem;line-height:1.5;margin:6px 0 0;color:var(--muted)}
+
+/* Two fields side by side only when there is room. minmax(0,1fr)
+   is what stops a long placeholder from pushing the grid wide. */
+.field-row{display:block}
+.field-row .field:last-child{margin-bottom:16px}
+
+/* ---------- channel checklist ---------- */
+.checks{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  margin-top:8px;
+}
+.check{
+  display:flex;align-items:center;gap:9px;
+  border:1px solid #B9AE94;border-radius:10px;
+  background:#fff;padding:10px 11px;min-height:46px;
+  font-size:.86rem;font-weight:600;color:var(--ink);
+  cursor:pointer;transition:border-color .2s ease,background .2s ease;
+}
+.check:hover{border-color:var(--bronze)}
+.check input{
+  appearance:none;-webkit-appearance:none;
+  width:18px;height:18px;flex:0 0 18px;margin:0;
+  border:1.5px solid #9C8F73;border-radius:4px;background:#fff;
+  display:grid;place-items:center;cursor:pointer;
+}
+.check input:checked{background:var(--charcoal);border-color:var(--charcoal)}
+.check input:checked::after{
+  content:"";width:9px;height:5px;
+  border-left:2px solid #F3EDE2;border-bottom:2px solid #F3EDE2;
+  transform:rotate(-45deg) translateY(-1px);
+}
+.check:has(input:checked){border-color:var(--charcoal);background:var(--ivory-2,#F3EDE2)}
+.check input:focus-visible{outline:2px solid var(--bronze);outline-offset:2px}
+
+/* ---------- inline errors ---------- */
+.err{
+  margin:6px 0 0;font-size:.82rem;font-weight:700;line-height:1.45;
+  color:#8A1F1A;display:none;
+}
+.err.show{display:block}
+.intake-card .field.bad input,
+.intake-card .field.bad textarea,
+.intake-card .field.bad select{border-color:#B3261E;background:#FFF8F7}
+.intake-card .field.bad label{color:#8A1F1A}
+.err:empty{display:none}
+
+/* ---------- actions ---------- */
+.intake-actions{margin-top:6px}
+.intake-fineprint{text-align:center;margin:10px 0 0}
+
+.alert{
+  border-radius:10px;padding:12px 14px;font-size:.86rem;
+  line-height:1.5;margin:12px 0 0;font-weight:600;
+}
+.alert-error{background:#FDECEA;border:1px solid #E7B4AF;color:#8A1F1A}
+.alert-error a{color:#8A1F1A;text-decoration:underline}
+
+#intake-submit[aria-busy="true"]{opacity:.7;cursor:progress}
+
+/* ---------- success ---------- */
+.intake-done{text-align:left;outline:none}
+.intake-done .done-mark{
+  width:44px;height:44px;border-radius:50%;
+  background:var(--charcoal);color:var(--bronze-2);
+  display:grid;place-items:center;font-size:1.2rem;font-weight:800;
+  margin:0 0 14px;
+}
+.intake-done h2{margin:0 0 8px;font-size:1.35rem}
+.intake-done p{margin:0 0 12px;font-size:.94rem;color:var(--muted);max-width:60ch}
+.intake-done p strong{color:var(--ink)}
+.done-next-label{
+  font-size:.72rem!important;letter-spacing:.14em;text-transform:uppercase;
+  font-weight:800;color:#7A5A2E!important;margin:18px 0 8px!important;
+}
+.done-steps{
+  margin:0 0 14px;padding:0 0 0 18px;
+  font-size:.9rem;color:var(--ink);line-height:1.6;
+}
+.done-steps li{margin:0 0 8px}
+.done-steps li:last-child{margin-bottom:0}
+
+.intake-back{text-align:center;margin:22px 0 0;font-size:.85rem}
+.intake-back a{color:#7A5A2E}
+
+/* ---------- wide screens ---------- */
+@media (min-width:720px){
+  .intake-main{padding:38px 0 60px}
+  .intake-card{padding:28px 30px 30px}
+  .field-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px}
+  .field-row .field:last-child{margin-bottom:16px}
+  .checks{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* ---------- dark mode ---------- */
+html[data-theme="dark"] .intake-page{background:#14120E}
+html[data-theme="dark"] .intake-header{background:rgba(20,18,14,.97)}
+html[data-theme="dark"] .intake-note{background:#1E1B15;border-color:#3E382C;border-left-color:var(--bronze-2)}
+html[data-theme="dark"] .intake-note p{color:#C4B99E}
+html[data-theme="dark"] .intake-note strong{color:#F5EFE0}
+html[data-theme="dark"] .intake-card{background:#1E1B15;border-color:#3E382C}
+html[data-theme="dark"] .intake-set legend,
+html[data-theme="dark"] .intake-card .field label,
+html[data-theme="dark"] .intake-card .group-label{color:#F5EFE0}
+html[data-theme="dark"] .set-num{background:var(--bronze);color:#1C1915}
+html[data-theme="dark"] .check{background:#14120E;border-color:#4A463C;color:#F5EFE0}
+html[data-theme="dark"] .check:has(input:checked){background:#241E12;border-color:var(--bronze-2)}
+html[data-theme="dark"] .alert-error{background:#2A1512;border-color:#6B2B25;color:#F6C9C3}
+html[data-theme="dark"] .intake-done .done-mark{background:var(--bronze);color:#1C1915}
+html[data-theme="dark"] .intake-done p{color:#C4B99E}
+html[data-theme="dark"] .intake-done p strong,
+html[data-theme="dark"] .done-steps{color:#F5EFE0}

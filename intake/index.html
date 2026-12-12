@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Client intake — Anaxx Commerce</title>
+<meta name="description" content="A short form for businesses already talking to Anaxx Commerce about a storefront.">
+<!-- This page is a link the owner sends personally, not a page strangers
+     should find. noindex keeps it out of search results. -->
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#101A2E">
+<link rel="icon" href="../assets/images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/images/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../assets/images/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/css/main.css?v=fest1">
+<link rel="stylesheet" href="../assets/css/intake.css?v=intake1">
+<script src="../assets/js/theme-init.js"></script>
+<script defer src="../assets/js/config.js"></script>
+<script defer src="../assets/js/vendor/supabase-2.120.0.min.js"></script>
+<script defer src="../assets/js/supabase-client.js"></script>
+<script defer src="../assets/js/intake.js?v=intake1"></script>
+</head>
+<body class="intake-page">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header intake-header">
+  <div class="container header-inner">
+    <a class="brand" href="../index.html" aria-label="Anaxx Commerce home">
+      <img src="../assets/images/anaxx-logo-sm.jpg" alt="Anaxx Commerce logo" width="36" height="36" style="width:36px;height:36px;border-radius:10px;object-fit:cover;flex:0 0 36px">
+      <span class="brand-text"><span id="brand-name">Anaxx Commerce</span><span id="brand-tagline">Client intake</span></span>
+    </a>
+    <button class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle dark / light mode"><span class="theme-icon" aria-hidden="true">&#9790;</span></button>
+  </div>
+</header>
+
+<main id="main" class="intake-main">
+  <div class="container intake-wrap">
+
+    <section class="intake-intro">
+      <p class="eyebrow">Client intake</p>
+      <h1>Tell me about your business</h1>
+      <p class="lead">A few short questions so I can set up your storefront properly. Takes about two minutes on a phone.</p>
+    </section>
+
+    <div class="intake-note" role="note">
+      <p><strong>What happens to this:</strong> it comes straight to Anaxx and stays there. I use it only to plan and price your storefront and to reply to you. <strong>Submitting does not start any work and does not create an account</strong> — nothing is built or published until we agree and a deposit is paid.</p>
+    </div>
+
+    <!-- One form, four short blocks. Nothing is sent until the button at
+         the bottom: there is no step-by-step and no login. -->
+    <form id="intake-form" class="form-card intake-card" novalidate>
+
+      <fieldset class="intake-set">
+        <legend><span class="set-num">1</span> Who you are</legend>
+
+        <div class="field">
+          <label for="f-business">Business name <span class="req" aria-hidden="true">*</span></label>
+          <input id="f-business" name="business_name" type="text" autocomplete="organization" placeholder="e.g. Neria Skincare" aria-describedby="e-business" required>
+          <p class="err" id="e-business"></p>
+        </div>
+
+        <div class="field">
+          <label for="f-contact">Your name <span class="req" aria-hidden="true">*</span></label>
+          <input id="f-contact" name="contact_name" type="text" autocomplete="name" placeholder="First name is fine" aria-describedby="e-contact" required>
+          <p class="err" id="e-contact"></p>
+        </div>
+
+        <div class="field">
+          <label for="f-whatsapp">WhatsApp number <span class="req" aria-hidden="true">*</span></label>
+          <input id="f-whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="+234 803 000 0000" aria-describedby="h-whatsapp e-whatsapp" required>
+          <p class="hint" id="h-whatsapp">Include the country code, e.g. +234 for Nigeria, +233 for Ghana, +254 for Kenya. This is the number I reply on.</p>
+          <p class="err" id="e-whatsapp"></p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="f-email">Email <span class="opt">(optional)</span></label>
+            <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-describedby="e-email">
+            <p class="err" id="e-email"></p>
+          </div>
+          <div class="field">
+            <label for="f-city">City / state <span class="opt">(optional)</span></label>
+            <input id="f-city" name="city_state" type="text" autocomplete="address-level2" placeholder="e.g. Lekki, Lagos">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="intake-set">
+        <legend><span class="set-num">2</span> What you sell</legend>
+
+        <div class="field">
+          <label for="f-sells">What do you sell? <span class="req" aria-hidden="true">*</span></label>
+          <input id="f-sells" name="sells" type="text" placeholder="e.g. handmade shea butter creams and soaps" aria-describedby="e-sells" required>
+          <p class="err" id="e-sells"></p>
+        </div>
+
+        <div class="field">
+          <label for="f-category">Category <span class="opt">(optional)</span></label>
+          <input id="f-category" name="category" type="text" placeholder="e.g. skincare, wigs, fashion, food">
+        </div>
+
+        <div class="field">
+          <span class="group-label" id="l-channels">Where do you sell now?</span>
+          <div class="checks" role="group" aria-labelledby="l-channels">
+            <label class="check"><input type="checkbox" name="channels" value="WhatsApp"><span>WhatsApp</span></label>
+            <label class="check"><input type="checkbox" name="channels" value="Instagram"><span>Instagram</span></label>
+            <label class="check"><input type="checkbox" name="channels" value="TikTok"><span>TikTok</span></label>
+            <label class="check"><input type="checkbox" name="channels" value="Facebook"><span>Facebook</span></label>
+            <label class="check"><input type="checkbox" name="channels" value="Physical shop"><span>Physical shop</span></label>
+            <label class="check"><input type="checkbox" name="channels" value="Existing website"><span>Existing website</span></label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f-products">Roughly how many products? <span class="opt">(optional)</span></label>
+          <select id="f-products" name="products_count">
+            <option value="">Not sure yet</option>
+            <option value="Under 10">Under 10</option>
+            <option value="10 to 30">10 to 30</option>
+            <option value="30 to 60">30 to 60</option>
+            <option value="60+">60+</option>
+          </select>
+        </div>
+      </fieldset>
+
+      <fieldset class="intake-set">
+        <legend><span class="set-num">3</span> What you want it to do</legend>
+
+        <div class="field">
+          <label for="f-needs">What should the storefront do for you? <span class="opt">(optional)</span></label>
+          <textarea id="f-needs" name="needs" rows="3" placeholder="e.g. let people see all my products in one place, then order on WhatsApp without asking for prices one by one"></textarea>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="f-logo">Logo ready?</label>
+            <select id="f-logo" name="has_logo">
+              <option value="">Not sure</option>
+              <option value="Yes">Yes, I have one</option>
+              <option value="No">No, not yet</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-domain">Do you own a domain?</label>
+            <select id="f-domain" name="has_domain" aria-describedby="h-domain">
+              <option value="">Not sure</option>
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field" id="domain-wrap" hidden>
+          <label for="f-domainname">Domain name</label>
+          <input id="f-domainname" name="domain_name" type="text" placeholder="e.g. neriskincare.com" aria-describedby="h-domain">
+          <p class="hint" id="h-domain">Custom domains are not connected yet, so the storefront starts on an Anaxx link. Tell me the domain anyway and I'll note it.</p>
+        </div>
+
+        <div class="field">
+          <label for="f-plan">Preferred plan</label>
+          <select id="f-plan" name="preferred_plan">
+            <option value="Not sure">Not sure</option>
+            <option value="Starter">Starter</option>
+            <option value="Growth">Growth</option>
+          </select>
+        </div>
+      </fieldset>
+
+      <fieldset class="intake-set">
+        <legend><span class="set-num">4</span> Anything else</legend>
+
+        <div class="field">
+          <label for="f-notes">Anything I should know? <span class="opt">(optional)</span></label>
+          <textarea id="f-notes" name="notes" rows="2" placeholder="Deadlines, colours you like, products you don't want shown..."></textarea>
+        </div>
+
+        <div class="intake-actions">
+          <button class="btn btn-primary btn-block" type="submit" id="intake-submit">Send my details</button>
+          <p class="hint intake-fineprint">No account, no payment, no store is created by this form.</p>
+          <p class="alert alert-error" id="intake-error" role="alert" hidden></p>
+        </div>
+      </fieldset>
+    </form>
+
+    <!-- Explicit success state. Replaces the form so nothing can be
+         submitted twice, and says what happens next in plain words. -->
+    <section class="form-card intake-card intake-done" id="intake-done" hidden tabindex="-1" aria-live="polite">
+      <div class="done-mark" aria-hidden="true">&#10003;</div>
+      <h2>Got it, thank you.</h2>
+      <p>Your details are with me. <strong>Nothing has started yet</strong> and no account was created.</p>
+      <p class="done-next-label">What happens next</p>
+      <ol class="done-steps">
+        <li>I read this myself and reply on your WhatsApp to ask anything missing.</li>
+        <li>If we go ahead, the storefront is built in 10 to 15 working days, counted from the later of the cleared 50% deposit and your complete materials.</li>
+        <li>You get two preview revision rounds before anything is published, and the other 50% is due before it goes live.</li>
+      </ol>
+      <p class="hint">You can close this page. If you think of anything else, just message me on WhatsApp.</p>
+    </section>
+
+    <p class="intake-back"><a href="../index.html">Back to Anaxx Commerce</a></p>
+  </div>
+</main>
+
+<noscript>
+  <div class="container" style="padding:0 0 40px">
+    <p class="alert alert-error">This form needs JavaScript to send. Message me on WhatsApp instead and I'll take your details there.</p>
+  </div>
+</noscript>
+</body>
+</html>
