@@ -3,17 +3,18 @@
    Reads content/pack/*.json and renders real, labelled form
    controls. No framework, no build step.
 
-   Public pages: index, one page per public form, the message
-   library, and the public reference blocks. Internal working
-   documents are not part of this build; they live in the
-   pack_internal table and are read only inside /admin.
+   Public pages: index, one page per public form, and the
+   public reference blocks. Internal working documents and the
+   standard client messages are not part of this build; they
+   live in the pack_internal table and are read only inside
+   /admin.
    ============================================================ */
 (function () {
   "use strict";
 
   var body = document.body;
   var ROOT = body.getAttribute("data-root") || "../";
-  var MODE = body.getAttribute("data-pack-mode") || "";   /* index | form | messages | reference */
+  var MODE = body.getAttribute("data-pack-mode") || "";   /* index | form | reference */
   var FILE = body.getAttribute("data-file") || "";
   var SLUG = body.getAttribute("data-slug") || "";
   var out = document.getElementById("pack-doc");
@@ -119,13 +120,6 @@
       (c.lines || []).forEach(function (l) { out.push(l + ": " + BLANK); });
     }
     return out.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
-  }
-
-  function messageToText(m) {
-    var out = [];
-    if (m.subject) out.push("Subject: " + m.subject);
-    (m.body || []).forEach(function (l) { out.push(l); });
-    return out.join("\n").trim() + "\n";
   }
 
   function referenceToText(r) {
@@ -292,36 +286,6 @@
     });
   }
 
-  function renderMessagesPage() {
-    getJSON(ROOT + "content/pack/index.json").then(function (index) {
-      var entries = (index.entries || []).filter(function (e) { return e.kind === "message" && e.audience === "public"; });
-      return Promise.all(entries.map(function (e) { return getJSON(ROOT + "content/pack/" + e.file); }));
-    }).then(function (msgs) {
-      if (!out) return;
-      out.innerHTML = msgs.map(function (m) {
-        var id = "msg-" + m.slug;
-        return '<article class="pack-msg" id="' + esc(id) + '">' +
-          '<div class="pack-msg-head"><h3>' + esc(m.letter ? m.letter + ". " : "") + esc(m.title) + "</h3>" +
-          '<button type="button" class="pack-copy no-print" data-copy="' + esc(m.slug) + '">Copy message</button></div>' +
-          (m.summary ? '<p class="pack-purpose">' + esc(m.summary) + "</p>" : "") +
-          (m.subject ? '<p class="pack-msg-subject">Subject: ' + esc(m.subject) + "</p>" : "") +
-          '<p class="pack-msg-body">' + esc((m.body || []).join("\n")) + "</p></article>";
-      }).join("");
-      out.addEventListener("click", function (ev) {
-        var btn = ev.target.closest("[data-copy]");
-        if (!btn) return;
-        var m = msgs.filter(function (x) { return x.slug === btn.getAttribute("data-copy"); })[0];
-        if (m) copyText(messageToText(m), btn);
-      });
-      var bar = actionBar(function () {
-        return msgs.map(function (m) { return messageToText(m); }).join("\n--------------------\n");
-      }, "Print all");
-      out.insertBefore(bar, out.firstChild);
-    }).catch(function (err) {
-      if (out) out.innerHTML = '<div class="pack-error">The message library could not load (' + esc(err.message) + ").</div>";
-    });
-  }
-
   function renderReferencePage() {
     getJSON(ROOT + "content/pack/" + FILE).then(function (r) {
       if (r.audience !== "public") throw new Error("not public");
@@ -347,7 +311,6 @@
       var pub = (index.entries || []).filter(function (e) { return e.audience === "public"; });
       var forms = pub.filter(function (e) { return e.kind === "form"; });
       var refs = pub.filter(function (e) { return e.kind === "reference"; });
-      var msgs = index.entries.filter(function (e) { return e.kind === "message"; });
       var lib = document.getElementById("pack-index-forms");
       if (lib) {
         lib.innerHTML = forms.map(function (e) {
@@ -355,14 +318,6 @@
             "<h3>" + esc(e.title) + "</h3></div>" +
             "<p>" + esc(e.summary || e.purpose || "") + "</p>" +
             '<a class="pack-item-link" href="' + esc(e.url) + '">Open form</a></li>';
-        }).join("");
-      }
-      var msgList = document.getElementById("pack-index-messages");
-      if (msgList) {
-        msgList.innerHTML = msgs.map(function (m) {
-          return '<li class="pack-item"><div class="pack-item-top"><span class="pack-tag">' + esc(m.letter || "Message") + "</span><h3>" + esc(m.title) + "</h3></div>" +
-            "<p>" + esc(m.summary || "") + "</p>" +
-            '<a class="pack-item-link" href="' + esc(m.url || ("messages/#msg-" + m.slug)) + '">Read and copy</a></li>';
         }).join("");
       }
       var refList = document.getElementById("pack-index-reference");
@@ -382,9 +337,33 @@
   function init() {
     if (MODE === "index") renderIndex();
     else if (MODE === "form") renderFormPage();
-    else if (MODE === "messages") renderMessagesPage();
     else if (MODE === "reference") renderReferencePage();
     initBrandLogo();
+    initTheme();
+  }
+
+  /* Theme toggle. Same contract as the main site (public.js initTheme):
+     the choice lives in localStorage "anaxx-theme" and theme-init.js has
+     already applied it to <html data-theme> before first paint, so this
+     only keeps the button's icon and aria state in sync. */
+  function initTheme() {
+    var btn = $("#theme-toggle");
+    if (!btn) return;
+    function sync() {
+      var dark = document.documentElement.getAttribute("data-theme") === "dark";
+      var icon = btn.querySelector(".theme-icon");
+      if (icon) icon.textContent = dark ? "\u2600" : "\u263E";
+      btn.setAttribute("aria-pressed", String(dark));
+      btn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+      btn.title = dark ? "Switch to light mode" : "Switch to dark mode";
+    }
+    sync();
+    btn.addEventListener("click", function () {
+      var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("anaxx-theme", next); } catch (e) {}
+      sync();
+    });
   }
 
   /* Header logo: the <img> is sized in HTML (width/height attrs) so the box is

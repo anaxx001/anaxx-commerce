@@ -36,10 +36,12 @@ html[data-theme="dark"] .pack-header{background:rgba(20,18,14,.96)}
 .pack-header-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;flex-wrap:wrap}
 .pack-brand{display:inline-flex;align-items:center;gap:10px;color:var(--charcoal);font-weight:700;text-decoration:none;min-height:44px}
 .pack-brand:hover{text-decoration:none;color:var(--charcoal)}
-/* Real logo, same asset and markup as privacy.html / intake (anaxx-logo-sm.jpg).
-   Width/height are reserved in CSS and on the <img> attributes, so the header
-   does not shift when the image decodes. If the file ever fails, pack.js adds
-   .is-missing and the box collapses; no broken-image glyph, no stray letter. */
+/* Real logo: assets/images/anaxx-mark-72.png (72x72 px source) shown at
+   36x36 CSS px, i.e. an exact 2x asset on DPR 2 screens, with 108 and 144 in
+   the srcset for 3x/4x. Width/height are reserved in CSS and on the img
+   attributes, so the header does not shift when the image decodes. If the file
+   ever fails, pack.js adds .is-missing and the box collapses; no broken-image
+   glyph, no stray letter. */
 .pack-brand-logo{width:36px;height:36px;flex:0 0 36px;border-radius:10px;object-fit:cover;background:var(--sand);display:block}
 /* Theme toggle on the cream pack header: solid white disc with a 2px dark-copper
    ring (5.9:1 on #FAF7F1) and charcoal glyph (14.7:1). Dark mode: bronze ring on
