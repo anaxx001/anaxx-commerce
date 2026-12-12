@@ -2472,9 +2472,13 @@
   function themeSelect(id, current) {
     var parts = themeParts(current);
     var isPalette = parts.kind === "palette";
+    var isUnset = !isPalette && !parts.raw;
     var html = '<select id="' + id + '">';
+    /* A store with no theme at all keeps that "no theme" on save instead of
+       being quietly stamped with the first preset in the list. */
+    if (isUnset) html += '<option value="" selected>Store default (no design set)</option>';
     STORE_PRESETS.forEach(function (p) {
-      html += '<option value="' + esc(p.id) + '"' + (parts.kind === "preset" && p.id === parts.id ? " selected" : "") + ">" + esc(p.label) + "</option>";
+      html += '<option value="' + esc(p.id) + '"' + (!isUnset && parts.kind === "preset" && p.id === parts.id ? " selected" : "") + ">" + esc(p.label) + "</option>";
     });
     /* Named for what it is: a store that already carries a palette object is
        on its own colours, not on a preset it never picked. */
@@ -2485,14 +2489,22 @@
      prefix ("sc" on create, "st" in settings); the colour inputs become
      <prefix>-c-navy / -c-bg / -c-amber (ids kept from the original three-token
      form; the labels and the keys they write are family-aware). */
-  function paletteBlock(prefix, palette) {
-    var p = paletteOf(palette);
+  function paletteBlock(prefix, stored) {
+    /* `stored` is the row's own theme value, untouched: object, JSON string,
+       bare hex or preset id. themeParts() normalises it for the inputs, but the
+       memo keeps the ORIGINAL so an untouched save writes back byte for byte.
+       Passing a normalised palette in here is what still dropped keys after the
+       first palette fix: paletteOf() only knows ink/bg/accent, so a velora
+       palette lost `muted` and `line`, and a JSON string came back as a
+       {family, keys, ink, bg, accent} wrapper. */
+    var parts = themeParts(stored);
+    var p = parts.palette || paletteOf(null);
     /* Remember what was rendered so an untouched save can write the stored
        value back byte for byte. lastThemeSel is cleared here too: the settings
        modal is rebuilt per store, and a stale value from the *previous* store
        would look like "the admin just switched to custom" and seed this store's
        palette from the last store's preset. */
-    paletteMemo[prefix] = { kind: "palette", raw: palette, family: p.family,
+    paletteMemo[prefix] = { kind: parts.kind, raw: parts.raw, family: p.family,
       rendered: { ink: p.ink, bg: p.bg, accent: p.accent } };
     lastThemeSel[prefix] = null;
     var hint = p.family === "neutral"
@@ -2535,7 +2547,13 @@
     [["ink", keys.ink], ["bg", keys.bg], ["accent", keys.accent]].forEach(function (pair) {
       var val = now[pair[0]];
       if (!val) return;
-      if (!hasStored || pair[1] in base) base[pair[1]] = val;
+      if (!hasStored || pair[1] in base) {
+        /* A hex that only differs in letter case is the same colour: keep the
+           stored spelling instead of churning the palette on every save. */
+        var prev = base[pair[1]];
+        if (typeof prev === "string" && prev.toLowerCase() === String(val).toLowerCase()) return;
+        base[pair[1]] = val;
+      }
     });
     return base;
   }
@@ -2543,11 +2561,16 @@
     var sel = $("#" + prefix + "-theme");
     if (!sel) return "";
     var v = sel.value;
+    if (v === "") return null;
     if (v !== "custom") return v;
     var now = readPalette(prefix);
     var memo = paletteMemo[prefix] || {};
-    /* Nothing touched: hand back exactly what was in the row. */
-    if (memo.rendered && now.ink === memo.rendered.ink && now.bg === memo.rendered.bg && now.accent === memo.rendered.accent) {
+    /* Nothing touched: hand back exactly what was in the row. Hex comparison is
+       case-insensitive because <input type="color"> lowercases its value while
+       the stored palette may hold #193D32 — that mismatch alone used to push an
+       untouched save through the merge path. */
+    var sameHex = function (a, b) { return String(a || "").toLowerCase() === String(b || "").toLowerCase(); };
+    if (memo.rendered && sameHex(now.ink, memo.rendered.ink) && sameHex(now.bg, memo.rendered.bg) && sameHex(now.accent, memo.rendered.accent)) {
       if (memo.raw != null && memo.raw !== "") return memo.raw;
     }
     return mergePalette(prefix, now, memo);
@@ -2892,6 +2915,17 @@
      currency, whatsapp_number, tier and theme preset. owner_email, notes,
      customer_name, cloudflare_project, repo_url and live_url stay out —
      they are internal and handled elsewhere. */
+  /* Compare a form value against what the row holds. String() alone turned two
+     different palettes into the same "[object Object]", so a real theme change
+     could read as "nothing changed" and an unchanged one could read as drift. */
+  function sameVal(a, b) {
+    var norm = function (v) {
+      if (v == null) return "";
+      if (typeof v === "object") { try { return JSON.stringify(v); } catch (e) { return String(v); } }
+      return String(v);
+    };
+    return norm(a) === norm(b);
+  }
   function storeForm(s) {
     if (!s) return createStoreForm();
     openModal("Store settings",
@@ -2922,7 +2956,7 @@
       '<div class="two-col">' +
       '<div class="field"><label for="st-tier">Tier</label>' + presetSelect("st-tier", STORE_TIERS, s.tier, "—") + "</div>" +
       '<div class="field"><label for="st-theme">Storefront design</label>' + themeSelect("st-theme", s.theme) + "</div></div>" +
-      paletteBlock("st", themeParts(s.theme).palette) +
+      paletteBlock("st", s.theme) +
       '<div class="field"><label for="st-slug">URL slug (public address)</label>' +
       '<div class="store-link-controls"><input id="st-slug" value="' + esc(s.slug) + '" readonly spellcheck="false" aria-label="URL slug"><button type="button" class="btn btn-outline btn-sm" id="st-slug-change">Change slug</button></div>' +
       '<div id="st-slug-check" class="alert" style="display:none"></div>' +
@@ -3013,7 +3047,7 @@
         /* No-op guard: a save that changes nothing must report failure,
            never a success toast the reload will contradict. */
         var changed = Object.keys(row).some(function (k) {
-          return String(row[k] == null ? "" : row[k]) !== String(s[k] == null ? "" : s[k]);
+          return !sameVal(row[k], s[k]);
         });
         if (!changed) {
           stuckAlert("store-alert", "Nothing changed — nothing was saved. Edit a field first, or close this dialog.", false);
@@ -3026,7 +3060,7 @@
         var saved = await saveRow("stores", row);
         var drift = Object.keys(row).filter(function (k) {
           if (k === "id") return false;
-          return String(saved[k] == null ? "" : saved[k]) !== String(row[k] == null ? "" : row[k]);
+          return !sameVal(saved[k], row[k]);
         });
         if (drift.length) {
           stuckAlert("store-alert", "Saved, but the database still shows old values for: " + drift.join(", ") + ". Reload the page and check again.", false);
