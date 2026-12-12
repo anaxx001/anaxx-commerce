@@ -1,5 +1,5 @@
 /* ============================================================
-   ANAXX COMMERCE — Client pack renderer
+   ANAXX COMMERCE · Client pack renderer
    Reads content/pack/*.json and renders real, labelled form
    controls. No framework, no build step.
 
@@ -126,7 +126,70 @@
     var out = [r.title, ""];
     (r.intro || []).forEach(function (p) { out.push(p); out.push(""); });
     (r.items || []).forEach(function (it, i) { out.push((r.numbered ? (i + 1) + ". " : "• ") + it); });
+    blocksToText(r.blocks).forEach(function (l) { out.push(l); });
     return out.join("\n").trim() + "\n";
+  }
+
+  /* reference pages may also carry structured blocks: cards, table, list, note */
+  function blockTitle(t) {
+    return t ? '<h2 style="font-family:var(--serif);font-size:1.12rem;margin:22px 0 6px">' + esc(t) + "</h2>" : "";
+  }
+
+  function blocksHTML(blocks) {
+    return (blocks || []).map(function (b) {
+      if (b.type === "cards") {
+        return blockTitle(b.title) + (b.items || []).map(function (c) {
+          return '<div class="pack-note-box">' +
+            (c.tag ? '<span class="pack-tag">' + esc(c.tag) + "</span>" : "") +
+            '<h3 style="font-family:var(--serif);font-size:1.15rem;margin:8px 0 2px">' + esc(c.title || "") + "</h3>" +
+            (c.price ? '<p style="margin:4px 0 0;font-size:1.3rem;font-weight:800">' + esc(c.price) + "</p>" : "") +
+            (c.priceAlt ? '<p style="margin:2px 0 8px;font-size:.86rem;color:var(--muted)">' + esc(c.priceAlt) + "</p>" : "") +
+            '<ul class="pack-bullets">' + (c.lines || []).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>" +
+            "</div>";
+        }).join("");
+      }
+      if (b.type === "table") {
+        var th = (b.columns || []).map(function (c) { return '<th scope="col">' + esc(c) + "</th>"; }).join("");
+        var tr = (b.rows || []).map(function (row) {
+          return "<tr>" + row.map(function (cell) { return "<td>" + esc(cell) + "</td>"; }).join("") + "</tr>";
+        }).join("");
+        return blockTitle(b.title) + '<div class="pack-rows"><table><thead><tr>' + th + "</tr></thead><tbody>" + tr + "</tbody></table></div>";
+      }
+      if (b.type === "list") {
+        return blockTitle(b.title) + '<ul class="pack-bullets">' + (b.items || []).map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>";
+      }
+      if (b.type === "note") {
+        return '<div class="pack-note"><p>' + esc(b.text || "") + "</p></div>";
+      }
+      return "";
+    }).join("");
+  }
+
+  function blocksToText(blocks) {
+    var out = [];
+    (blocks || []).forEach(function (b) {
+      if (b.title) out.push(b.title);
+      if (b.type === "cards") {
+        (b.items || []).forEach(function (c) {
+          out.push((c.title || "") + (c.tag ? " (" + c.tag + ")" : ""));
+          if (c.price) out.push(c.price);
+          if (c.priceAlt) out.push(c.priceAlt);
+          (c.lines || []).forEach(function (l) { out.push("• " + l); });
+          out.push("");
+        });
+      } else if (b.type === "table") {
+        out.push((b.columns || []).join(" | "));
+        (b.rows || []).forEach(function (row) { out.push(row.join(" | ")); });
+        out.push("");
+      } else if (b.type === "list") {
+        (b.items || []).forEach(function (i) { out.push("• " + i); });
+        out.push("");
+      } else if (b.type === "note") {
+        out.push(b.text || "");
+        out.push("");
+      }
+    });
+    return out;
   }
 
   /* ---------------- form rendering ---------------- */
@@ -299,7 +362,7 @@
         : '<ul class="pack-bullets">' + (r.items || []).map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>";
       out.innerHTML = '<div class="pack-form">' +
         (r.intro || []).map(function (p) { return '<p class="pack-lede">' + esc(p) + "</p>"; }).join("") +
-        list + "</div>";
+        list + blocksHTML(r.blocks) + "</div>";
       out.insertBefore(actionBar(function () { return referenceToText(r); }), out.firstChild);
     }).catch(function () {
       out.innerHTML = '<div class="pack-error">This page could not load. Open /pack instead.</div>';

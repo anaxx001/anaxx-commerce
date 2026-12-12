@@ -156,6 +156,17 @@
       "summary": "What Anaxx Commerce does and does not do, the payment split, the delivery estimate, the preview window and the support period.",
       "file": "reference/business-and-service-defaults.json",
       "url": "business-and-service-defaults/"
+    },
+    {
+      "slug": "maintenance-plans",
+      "title": "Optional maintenance plans",
+      "audience": "public",
+      "kind": "reference",
+      "form_no": null,
+      "label": "Reference",
+      "summary": "What the two optional maintenance plans cost, what they cover, what they leave out, how billing works, and how to request single jobs instead.",
+      "file": "reference/maintenance-plans.json",
+      "url": "maintenance-plans/"
     }
   ]
 }

@@ -1,0 +1,172 @@
+{
+  "slug": "maintenance-plans",
+  "kind": "reference",
+  "audience": "public",
+  "title": "Optional maintenance plans",
+  "purpose": "Optional paid maintenance for a live Anaxx storefront, after the included 30-day support period ends.",
+  "summary": "What the two optional maintenance plans cost, what they cover, what they leave out, how billing works, and how to request single jobs instead.",
+  "intro": [
+    "Maintenance is optional. It is not part of the storefront build price, it is not a condition for buying or launching a store, and a store does not depend on it to stay online.",
+    "These plans begin after the included 30-day post-launch support period ends. The 30 days stay exactly as they are: they are not shortened, and they are not replaced by a paid plan.",
+    "Anaxx storefronts are built for product discovery and WhatsApp ordering. They do not take card payments and they do not run an order system, and no maintenance plan changes that."
+  ],
+  "blocks": [
+    {
+      "type": "cards",
+      "title": "The two plans",
+      "items": [
+        {
+          "tag": "Optional, recurring",
+          "title": "Essential maintenance",
+          "price": "₦10,000 per month",
+          "priceAlt": "or ₦27,000 per quarter, which works out at ₦9,000 per month",
+          "lines": [
+            "Up to 10 updates to existing product listings each month.",
+            "Basic storefront health checks.",
+            "Minor catalogue corrections.",
+            "Technical support during business hours."
+          ]
+        },
+        {
+          "tag": "Optional, recurring",
+          "title": "Growth maintenance",
+          "price": "₦20,000 per month",
+          "priceAlt": "or ₦54,000 per quarter, which works out at ₦18,000 per month",
+          "lines": [
+            "Up to 30 updates to existing product listings each month.",
+            "More frequent catalogue maintenance.",
+            "Minor content and layout adjustments.",
+            "Priority support during business hours."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Which plan fits",
+      "columns": [
+        "",
+        "Essential",
+        "Growth"
+      ],
+      "rows": [
+        [
+          "Updates to existing product listings each month",
+          "Up to 10",
+          "Up to 30"
+        ],
+        [
+          "Basic storefront health checks",
+          "Included",
+          "Included"
+        ],
+        [
+          "Minor catalogue corrections",
+          "Included",
+          "Included"
+        ],
+        [
+          "More frequent catalogue maintenance",
+          "Not included",
+          "Included"
+        ],
+        [
+          "Minor content and layout adjustments",
+          "Not included",
+          "Included"
+        ],
+        [
+          "Support during business hours",
+          "Technical support",
+          "Priority support"
+        ],
+        [
+          "Monthly billing",
+          "₦10,000 per month",
+          "₦20,000 per month"
+        ],
+        [
+          "Quarterly billing",
+          "₦27,000 per quarter",
+          "₦54,000 per quarter"
+        ],
+        [
+          "Quarterly works out at",
+          "₦9,000 per month",
+          "₦18,000 per month"
+        ],
+        [
+          "Required to buy or launch a store",
+          "No",
+          "No"
+        ]
+      ]
+    },
+    {
+      "type": "list",
+      "title": "How billing works",
+      "items": [
+        "Monthly is paid upfront, for the month it covers.",
+        "Quarterly is paid in full in advance, for three months.",
+        "The quarterly price is a discount against paying for three months one at a time.",
+        "Anaxx sends a reminder before the paid period ends.",
+        "Nothing renews automatically. No payment is taken for a further period without the client's agreement.",
+        "Payment is by bank transfer, to the same account used for the build.",
+        "A plan can be stopped at the end of a paid period. Ending it ends maintenance and support only. It does not by itself take the storefront offline, and hosting continues under the hosting arrangement on the quotation."
+      ]
+    },
+    {
+      "type": "list",
+      "title": "How an update is counted",
+      "items": [
+        "One existing product listing changed counts as one update, however many fields change in the same request.",
+        "A new price, a new name, a new description, a new stock status, a replacement photo and a spelling fix on the same product in one message is still one update.",
+        "The allowance applies per month. Unused updates do not roll over to the next month.",
+        "On a quarterly plan, each month gets its own allowance.",
+        "Adding a brand new product listing is not an update. It is separate work.",
+        "Send the correct replacement text, price and image with the request, so the work can be done in one pass."
+      ]
+    },
+    {
+      "type": "list",
+      "title": "Not included in either plan, quoted separately",
+      "items": [
+        "Adding new product listings.",
+        "Creating new product categories.",
+        "Bulk catalogue uploads.",
+        "Major catalogue restructuring.",
+        "Major storefront redesigns.",
+        "New storefront features or additional development.",
+        "Marketing, advertising, social media management, or any promise of sales.",
+        "Domain registration and renewal, and hosting charges, where they apply.",
+        "Anything outside the plan chosen."
+      ]
+    },
+    {
+      "type": "note",
+      "text": "Priority support means the message is seen first during business hours. It is not instant repair, and resolution time depends on what the issue is. No plan promises sales, traffic, uninterrupted uptime, or that WhatsApp, Cloudflare or Supabase will always be available."
+    },
+    {
+      "type": "list",
+      "title": "If you would rather not take a plan",
+      "items": [
+        "Clients can ask for individual work at any time, with no plan at all.",
+        "Send the request, Anaxx quotes that piece of work, and it is done once the quote is approved.",
+        "Catalogue management is priced per job and is a different service from maintenance.",
+        "The same work is never charged twice. A change covered by a plan is not also billed as a catalogue job."
+      ]
+    },
+    {
+      "type": "list",
+      "title": "Two things a plan does not change",
+      "items": [
+        "A bug or defect in Anaxx's own work, inside the agreed original scope, is corrected free. A maintenance plan is never a condition for that.",
+        "Requests for new features, expanded functionality or work outside the original scope are quoted separately."
+      ]
+    },
+    {
+      "type": "note",
+      "text": "Approved prices: Essential ₦10,000 monthly or ₦27,000 quarterly. Growth ₦20,000 monthly or ₦54,000 quarterly. The figure on your own quotation is the one that applies. Questions: WhatsApp 09049787588 (international +234 904 978 7588) or celestinechurchill@gmail.com."
+    }
+  ]
+}
