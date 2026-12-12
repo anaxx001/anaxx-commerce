@@ -71,7 +71,7 @@
   }
 
   var db = null;
-  var state = { user: null, member: null, store: null, products: [], categories: [], categoriesMissing: false, busy: false };
+  var state = { user: null, member: null, memberships: [], store: null, products: [], categories: [], categoriesMissing: false, busy: false };
 
   /* ---------- screens ---------- */
   function show(id) {
@@ -274,7 +274,7 @@
 
   async function signOut() {
     try { await db.auth.signOut(); } catch (e) {}
-    state.user = null; state.member = null; state.store = null; state.products = [];
+    state.user = null; state.member = null; state.memberships = []; state.store = null; state.products = [];
     show("#auth-screen");
   }
 
@@ -283,36 +283,119 @@
     // 1. if Anaxx attached this email before she signed up, take the invite now
     try { await db.rpc("claim_store_invite"); } catch (e) {}
 
-    var res = await db.from("store_members")
-      .select("id,store_id,role,email,stores(id,name,slug,status,currency,logo_url,tagline,whatsapp_number,live_url)")
-      .order("created_at", { ascending: true });
+    /* Only this account's memberships. This used to be an unfiltered select
+       plus rows.filter(r => r.stores)[0], which handed whoever signed in the
+       first membership in the table. is_admin() lets the admin read every row,
+       so the admin landed in a stranger's store. Two explicit lookups now: by
+       auth user id, and by email for an invite row not claimed onto that id
+       yet. A row matched by both is kept once. */
+    var uid = state.user.id;
+    var mail = String(state.user.email || "").trim();
+    var SEL = "id,store_id,role,email,user_id,stores(id,name,slug,status,currency,logo_url,tagline,whatsapp_number,live_url)";
+    var rows = [];
+    var firstErr = null;
 
-    if (res.error) {
+    var byId = await db.from("store_members").select(SEL).eq("user_id", uid)
+      .order("created_at", { ascending: true });
+    if (byId.error) firstErr = byId.error;
+    else rows = rows.concat(byId.data || []);
+
+    if (mail) {
+      var byMail = await db.from("store_members").select(SEL).ilike("email", mail)
+        .order("created_at", { ascending: true });
+      if (byMail.error) { if (!firstErr) firstErr = byMail.error; }
+      else {
+        (byMail.data || []).forEach(function (r) {
+          var seen = false;
+          for (var k = 0; k < rows.length; k++) { if (rows[k].id === r.id) { seen = true; break; } }
+          if (!seen) rows.push(r);
+        });
+      }
+    }
+
+    if (firstErr && !rows.length) {
       // a missing table means the migration was not run; say so plainly
-      if (/does not exist|schema cache/i.test(res.error.message || "")) {
+      if (/does not exist|schema cache/i.test(firstErr.message || "")) {
         fatal("The vendor accounts table is not in the database yet. Ask Anaxx to run database/migration_007_store_members.sql.");
         return;
       }
-      fatal("Could not load your store: " + res.error.message);
+      fatal("Could not load your store: " + firstErr.message);
       return;
     }
 
-    var rows = res.data || [];
-    var mine = rows.filter(function (r) { return r.stores; })[0];
-    state.member = mine || null;
-    state.store = mine ? mine.stores : null;
+    /* a membership whose store is gone, or hidden by RLS, is not a store */
+    var usable = rows.filter(function (r) { return r.stores; });
 
-    if (!state.store) {
+    if (!usable.length) {
       var em = $("#pending-email");
-      if (em) em.textContent = state.user.email || "";
+      if (em) em.textContent = mail || "";
+      /* The admin account carries no store of its own and must not be handed
+         someone else's. Say where the admin work actually lives. */
+      var isAdmin = false;
+      try {
+        var adm = await db.rpc("is_admin");
+        if (!adm.error && adm.data === true) isAdmin = true;
+      } catch (e) {}
+      if (!isAdmin) {
+        /* same server-side role test the admin console uses */
+        try {
+          var arow = await db.from("admin_users").select("user_id").eq("user_id", uid).maybeSingle();
+          if (!arow.error && arow.data) isAdmin = true;
+        } catch (e) {}
+      }
+      if (isAdmin) {
+        var pend = $("#pending-screen");
+        if (pend) {
+          var h1 = pend.querySelector(".vendor-h1");
+          var copies = pend.querySelectorAll(".vendor-copy");
+          if (h1) h1.textContent = "This is the vendor portal";
+          if (copies[0]) copies[0].innerHTML = "You are signed in as <strong>" + esc(mail) + "</strong>, the Anaxx admin account. No store is attached to it, so there is nothing here to manage.";
+          if (copies[1]) copies[1].innerHTML = 'Every store is managed from the admin console: <a href="/admin/">open /admin</a>. The vendor portal is for vendor logins, one store each.';
+        }
+      }
       show("#pending-screen");
       return;
     }
+
+    /* More than one store on this login: keep the pick and allow a switch from
+       the top bar, instead of silently opening whichever row came first. */
+    state.memberships = usable;
+    var remembered = null;
+    try { remembered = sessionStorage.getItem("anaxx.vendorMember"); } catch (e) {}
+    var pick = null;
+    for (var m = 0; m < usable.length; m++) { if (usable[m].id === remembered) pick = usable[m]; }
+    state.member = pick || usable[0];
+    state.store = state.member.stores;
 
     await renderPortal();
   }
 
   /* ---------- render ---------- */
+  /* Shown only when the login owns more than one store. */
+  function paintStorePicker() {
+    var wrap = $("#vendor-store-pick-wrap"), sel = $("#vendor-store-pick");
+    if (!wrap || !sel) return;
+    var list = state.memberships || [];
+    if (list.length < 2) { wrap.hidden = true; sel.innerHTML = ""; return; }
+    wrap.hidden = false;
+    sel.innerHTML = list.map(function (r) {
+      return '<option value="' + esc(r.id) + '"' + (state.member && r.id === state.member.id ? " selected" : "") + ">" + esc(r.stores.name) + "</option>";
+    }).join("");
+  }
+  async function switchStore(memberId) {
+    var hit = null;
+    (state.memberships || []).forEach(function (r) { if (r.id === memberId) hit = r; });
+    if (!hit || !hit.stores || (state.member && hit.id === state.member.id)) return;
+    state.member = hit;
+    state.store = hit.stores;
+    try { sessionStorage.setItem("anaxx.vendorMember", hit.id); } catch (e) {}
+    state.categories = []; state.products = [];
+    paintPortal();
+    paintStorePicker();
+    await loadProducts();
+    await loadCategories();
+  }
+
   async function renderPortal() {
     show("#portal-screen");
     try {
@@ -322,8 +405,9 @@
       softFail("Your store opened but part of the page failed to draw. Reload the page; if it repeats, tell Anaxx: " + ((e && e.message) || "unknown error"));
       return;
     }
+    paintStorePicker();
     await loadProducts();
-    await loadCategories();;
+    await loadCategories();
   }
 
   function paintPortal() {
@@ -841,6 +925,7 @@
   /* ---------- password change ---------- */
   function wirePortal() {
     on("#signout-btn", "click", signOut);
+    on("#vendor-store-pick", "change", function () { switchStore(this.value); });
     on("#add-product-btn", "click", function () { productForm(null); });
     on("#modal-close", "click", closeModal);
     on("#modal", "click", function (e) { if (e.target === this) closeModal(); });
