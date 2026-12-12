@@ -1,0 +1,21 @@
+-- migration_014_pack_internal_seed.sql
+--
+-- STATUS: ALREADY APPLIED to Supabase project rartqeehwlaonuwibrzf on 2026-12-12.
+-- public.pack_internal currently holds 6 rows (5 internal pack documents plus the
+-- administration notes), wording byte-identical to the versions that used to sit
+-- in content/pack/internal/ and content/pack/reference/.
+--
+-- WHY THIS FILE HAS NO CONTENT: Cloudflare Pages serves every file in this
+-- repository, including database/*.sql (verified: /database/migration_012_client_intakes.sql
+-- returns 200 with content-type application/x-sql). A seed script holding the internal
+-- text would therefore be readable by anyone who guessed the path, which is exactly
+-- the exposure this migration exists to close. The runnable seed is kept OUTSIDE the
+-- deployed tree (the owner has a local copy); the database is now the source of truth.
+--
+-- TO ADD OR EDIT AN INTERNAL DOCUMENT: sign in to /admin, use the Internal docs panel
+-- to read what is there, and change it with the Supabase SQL editor as an admin, e.g.
+--   insert into public.pack_internal (slug, title, body)
+--   values ('new-slug', 'New title', '{"title":"..."}'::jsonb)
+--   on conflict (slug) do update set title = excluded.title, body = excluded.body,
+--     updated_at = now();
+-- RLS keeps every one of those rows unreadable to anon and to non-admin accounts.

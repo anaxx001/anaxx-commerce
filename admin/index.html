@@ -10,7 +10,7 @@
 <link rel="icon" href="../assets/images/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/images/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../assets/images/apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/css/admin.css?v=vend5">
+<link rel="stylesheet" href="../assets/css/admin.css?v=intern1">
 <script src="../assets/js/theme-init.js"></script>
 <script src="../assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -132,6 +132,12 @@
       <button class="nav-btn" data-view="intakes">
         <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2.5" width="8" height="4" rx="1.2"/><path d="M8.5 11h7M8.5 15h4.5"/></svg></span>
         <span class="nav-txt">Client intakes</span>
+      </button>
+
+      <p class="nav-label">Internal</p>
+      <button class="nav-btn" data-view="internal">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.8a4 4 0 018 0v2.7"/><path d="M12 14.6v2.4"/></svg></span>
+        <span class="nav-txt">Internal docs</span>
       </button>
 
       <p class="nav-label">History</p>
@@ -352,6 +358,21 @@
       <p class="hint" id="intake-foot">Sending the /intake link never creates a store or an account. A row here is only a set of answers to read.</p>
     </section>
 
+    <!-- INTERNAL DOCUMENTS — read-only copy of the pack documents that are
+         no longer published anywhere on the public site. They live in the
+         database (public.pack_internal) and only a signed-in admin can read
+         them, so the text is never part of a file that ships publicly. -->
+    <section class="view" id="view-internal" style="display:none">
+      <div class="toolbar">
+        <span class="grow hint">Internal working documents. Read-only here. They are not on the public site any more and are only readable while signed in as an admin.</span>
+        <button class="btn btn-outline btn-sm" id="internal-reload" type="button">Reload</button>
+      </div>
+      <div class="panel">
+        <div id="internal-list" class="doc-list"><div class="empty">Loading…</div></div>
+      </div>
+      <p class="hint" id="internal-foot">These are the internal checklists only: the internal review block, preview tracker, publishing gate, offboarding checklist, Form 13 project control checklist and the administration notes. The client-facing forms and messages live in the public pack at /pack/.</p>
+    </section>
+
     <!-- SETTINGS -->
     <section class="view" id="view-settings" style="display:none">
       <div class="panel">
@@ -471,6 +492,6 @@
 
 <script src="../assets/js/config.js"></script>
 <script src="../assets/js/supabase-client.js"></script>
-<script src="../assets/js/admin.js?v=vend5"></script>
+<script src="../assets/js/admin.js?v=intern1"></script>
 </body>
 </html>

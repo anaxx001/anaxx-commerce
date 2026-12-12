@@ -136,61 +136,6 @@
       "url": "store-closure-and-offboarding/"
     },
     {
-      "slug": "internal-project-control-checklist",
-      "title": "Internal project control checklist",
-      "audience": "internal",
-      "kind": "form",
-      "form_no": 13,
-      "label": "Form 13",
-      "summary": "The engagement tracker from enquiry to launch, with the project record fields at the end.",
-      "file": "internal/form-13-internal-project-control-checklist.json",
-      "url": null
-    },
-    {
-      "slug": "internal-application-review",
-      "title": "Internal review (vendor application)",
-      "audience": "internal",
-      "kind": "block",
-      "form_no": null,
-      "label": "Internal block",
-      "summary": "Decision, reason, next action and the date the decision was communicated.",
-      "file": "internal/internal-application-review.json",
-      "url": null
-    },
-    {
-      "slug": "internal-preview-tracker",
-      "title": "Internal preview tracker",
-      "audience": "internal",
-      "kind": "block",
-      "form_no": null,
-      "label": "Internal block",
-      "summary": "Dates for the five-working-day review, the reminder, the extra five days, and which round closed.",
-      "file": "internal/internal-preview-tracker.json",
-      "url": null
-    },
-    {
-      "slug": "internal-publishing-gate",
-      "title": "Internal publishing gate (all must be true)",
-      "audience": "internal",
-      "kind": "block",
-      "form_no": null,
-      "label": "Internal block",
-      "summary": "Seven conditions, each one a hard stop, plus who published and the live URL.",
-      "file": "internal/internal-publishing-gate.json",
-      "url": null
-    },
-    {
-      "slug": "internal-offboarding-checklist",
-      "title": "Internal offboarding checklist",
-      "audience": "internal",
-      "kind": "block",
-      "form_no": null,
-      "label": "Internal block",
-      "summary": "Identity, agreement and balance check, export and transfer, access revocation, retention and the final closure record.",
-      "file": "internal/internal-offboarding-checklist.json",
-      "url": null
-    },
-    {
       "slug": "how-to-use-this-pack",
       "title": "How to use this pack",
       "audience": "public",
@@ -211,17 +156,6 @@
       "summary": "What Anaxx Commerce does and does not do, the payment split, the delivery estimate, the preview window and the support period.",
       "file": "reference/business-and-service-defaults.json",
       "url": "business-and-service-defaults/"
-    },
-    {
-      "slug": "administration-notes",
-      "title": "Important administration notes",
-      "audience": "internal",
-      "kind": "reference",
-      "form_no": null,
-      "label": "Reference",
-      "summary": "Eight internal rules: verify payments in the account, never publish on silence, never promise unquoted features, and get the agreement reviewed.",
-      "file": "reference/administration-notes.json",
-      "url": null
     },
     {
       "slug": "m01-application-received",

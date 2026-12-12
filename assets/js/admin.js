@@ -36,7 +36,7 @@
   function clearAlert(id) { var el = $("#" + id); if (el) { el.style.display = "none"; el.textContent = ""; } }
 
   var db = null, user = null, currentView = "dashboard";
-  var cache = { services: [], portfolio: [], pricing: [], faqs: [], testimonials: [], nav: [], socials: [], sections: [], enquiries: [], settings: {}, revisions: [], storeCategories: [], storeCategoriesMissing: false, intakes: [], intakesMissing: false, intakesMessage: "" };
+  var cache = { services: [], portfolio: [], pricing: [], faqs: [], testimonials: [], nav: [], socials: [], sections: [], enquiries: [], settings: {}, revisions: [], storeCategories: [], storeCategoriesMissing: false, intakes: [], intakesMissing: false, intakesMessage: "", internalDocs: [], internalMissing: false, internalMessage: "" };
 
   /* ---------- Auth ---------- */
   function showLogin() { $("#login-screen").style.display = ""; $("#app-shell").style.display = "none"; }
@@ -190,6 +190,7 @@
     if (view === "dashboard") renderDashboard();
     if (view === "enquiries") renderEnquiries();
     if (view === "intakes") { renderIntakes(); loadIntakes().then(renderIntakes); }
+    if (view === "internal") { renderInternalDocs(); loadInternalDocs().then(renderInternalDocs); }
     if (view === "sections") renderSections();
     if (view === "services") renderServices();
     if (view === "portfolio") renderPortfolio();
@@ -724,6 +725,97 @@
 
   function intakeShareLink() {
     return location.origin + "/intake/";
+  }
+
+  /* ---------- Internal pack documents ----------
+     These used to be static pages at /pack/internal/. A static site cannot
+     gate a path by session, so the pages were removed from the build and the
+     text now lives only in public.pack_internal, which has RLS on and a
+     single admin-only policy. This panel is read-only: it renders whatever
+     the database returns and nothing is hard-coded here, so no internal text
+     ever ships inside a public JS file. If the table is missing (or the
+     signed-in user is somehow not an admin) the panel says so in plain words
+     instead of showing a broken screen. */
+  function internalErrsAsMissing(err) {
+    var code = (err && err.code) || "";
+    var msg = (err && err.message) || "";
+    return code === "42P01" || code === "PGRST205" ||
+      /does not exist|Could not find the table|schema cache|permission denied/i.test(msg);
+  }
+
+  async function loadInternalDocs() {
+    if (!db) {
+      cache.internalDocs = [];
+      cache.internalMissing = true;
+      cache.internalMessage = "Supabase is not configured in this browser, so the internal documents can't load.";
+      return;
+    }
+    var res = await db.from("pack_internal").select("slug,title,body,updated_at").order("title", { ascending: true });
+    if (res.error) {
+      cache.internalDocs = [];
+      cache.internalMissing = true;
+      cache.internalMessage = internalErrsAsMissing(res.error)
+        ? "Internal documents aren't available yet - the pack_internal table isn't readable from this account. If you are signed in as an admin and still see this, the table is missing or empty: run database/migration_013_pack_internal.sql in Supabase, then press Reload. Nothing on the public site depends on this."
+        : "Couldn't load the internal documents: " + (res.error.message || "unknown error") + ". Nothing was changed.";
+      return;
+    }
+    cache.internalDocs = res.data || [];
+    cache.internalMissing = false;
+    cache.internalMessage = "";
+  }
+
+  function docSectionBlock(sec) {
+    if (!sec) return "";
+    var out = '<div class="doc-sec">';
+    if (sec.legend) out += "<h4>" + esc(sec.legend) + "</h4>";
+    if (sec.items && sec.items.length) {
+      out += '<ul class="doc-list">' + sec.items.map(function (t) {
+        return "<li>" + esc(typeof t === "string" ? t : (t.text || t.label || "")) + "</li>";
+      }).join("") + "</ul>";
+    }
+    if (sec.fields && sec.fields.length) {
+      out += '<div class="doc-fields">' + sec.fields.map(function (f) {
+        var opts = (f.options && f.options.length) ? '<span class="doc-opts">' + f.options.map(esc).join(" · ") + "</span>" : "";
+        return '<div class="doc-field"><span class="doc-label">' + esc(f.label || "") + "</span>" +
+          (f.type ? '<span class="doc-type">' + esc(f.type) + "</span>" : "") + opts + "</div>";
+      }).join("") + "</div>";
+    }
+    return out + "</div>";
+  }
+
+  function docCard(row, index) {
+    var b = row.body || {};
+    if (typeof b === "string") { try { b = JSON.parse(b); } catch (e) { b = {}; } }
+    var out = '<details class="doc-card"' + (index === 0 ? " open" : "") + ">";
+    out += "<summary><span class=\"doc-chev\" aria-hidden=\"true\">›</span><span class=\"doc-t\">" + esc(row.title || b.title || row.slug) + "</span></summary>";
+    out += '<div class="doc-body">';
+    if (b.form_no) out += '<p class="doc-meta">Form ' + esc(String(b.form_no)) + "</p>";
+    if (b.purpose) out += '<p class="doc-purpose">' + esc(b.purpose) + "</p>";
+    if (b.summary) out += '<p class="doc-sum">' + esc(b.summary) + "</p>";
+    (b.sections || []).forEach(function (sec) { out += docSectionBlock(sec); });
+    if (b.items && b.items.length) {
+      var tag = b.numbered ? "ol" : "ul";
+      out += '<div class="doc-sec"><' + tag + ' class="doc-list">' + b.items.map(function (t) {
+        return "<li>" + esc(typeof t === "string" ? t : (t.text || t.label || "")) + "</li>";
+      }).join("") + "</" + tag + "></div>";
+    }
+    if (b.closing) out += '<p class="doc-close">' + esc(b.closing) + "</p>";
+    if (row.updated_at) out += '<p class="doc-meta">Updated ' + esc(new Date(row.updated_at).toLocaleString()) + "</p>";
+    return out + "</div></details>";
+  }
+
+  function renderInternalDocs() {
+    var el = $("#internal-list");
+    if (!el) return;
+    if (cache.internalMissing) {
+      el.innerHTML = '<div class="empty">' + esc(cache.internalMessage || "Internal documents aren't available yet.") + "</div>";
+      return;
+    }
+    if (!cache.internalDocs.length) {
+      el.innerHTML = '<div class="empty">No internal documents in the database yet. The table exists but is empty. Nothing on the public site depends on this.</div>';
+      return;
+    }
+    el.innerHTML = cache.internalDocs.map(docCard).join("");
   }
 
   /* ---------- Settings ---------- */
@@ -2730,6 +2822,11 @@
     $("#enquiry-filter").addEventListener("change", renderEnquiries);
     var intakeFilter = $("#intake-filter");
     if (intakeFilter) intakeFilter.addEventListener("change", renderIntakes);
+    var internalReload = $("#internal-reload");
+    if (internalReload) internalReload.addEventListener("click", function () {
+      $("#internal-list").innerHTML = '<div class="empty">Loading…</div>';
+      loadInternalDocs().then(renderInternalDocs);
+    });
     var intakeCopy = $("#intake-copy-link");
     if (intakeCopy) intakeCopy.addEventListener("click", function () {
       var url = intakeShareLink();

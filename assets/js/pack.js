@@ -4,16 +4,16 @@
    controls. No framework, no build step.
 
    Public pages: index, one page per public form, the message
-   library, and the public reference blocks.
-   Internal page (pack/internal): renders only after the same
-   admin check /admin uses (Supabase session + admin_users row).
+   library, and the public reference blocks. Internal working
+   documents are not part of this build; they live in the
+   pack_internal table and are read only inside /admin.
    ============================================================ */
 (function () {
   "use strict";
 
   var body = document.body;
   var ROOT = body.getAttribute("data-root") || "../";
-  var MODE = body.getAttribute("data-pack-mode") || "";   /* index | form | messages | internal */
+  var MODE = body.getAttribute("data-pack-mode") || "";   /* index | form | messages | reference */
   var FILE = body.getAttribute("data-file") || "";
   var SLUG = body.getAttribute("data-slug") || "";
   var out = document.getElementById("pack-doc");
@@ -379,82 +379,11 @@
     });
   }
 
-  /* ---------------- internal gate ----------------
-     Same two checks /admin runs: a Supabase session, then an
-     admin_users row for that user id (RLS scoped). Nothing from
-     content/pack/internal is requested until both pass. */
-  function renderInternal() {
-    var gate = document.getElementById("pack-gate");
-    var content = document.getElementById("pack-internal-content");
-    var status = document.getElementById("pack-gate-status");
-
-    function showGate(msg) {
-      if (content) { content.innerHTML = ""; content.hidden = true; }
-      if (gate) gate.hidden = false;
-      if (status && msg) status.textContent = msg;
-    }
-    if (out) out.hidden = true;
-
-    var db = window.AnaxxDB && window.AnaxxDB.getClient ? window.AnaxxDB.getClient() : null;
-    if (!db) {
-      var reason = (window.AnaxxDB && window.AnaxxDB.getStatus) ? window.AnaxxDB.getStatus() : "config";
-      showGate(reason === "config"
-        ? "Sign-in is not available on this deployment yet (Supabase is not configured), so the internal pages stay locked. Sign in at /admin."
-        : "Sign-in could not start in this browser. Sign in at /admin and try again.");
-      return;
-    }
-
-    db.auth.getSession().then(function (res) {
-      var sess = res && res.data ? res.data.session : null;
-      if (!sess || !sess.user) { showGate("No admin session found."); return; }
-      return db.from("admin_users").select("user_id").eq("user_id", sess.user.id).maybeSingle().then(function (r) {
-        if (!r.data || !r.data.user_id) { showGate("That account is signed in but is not an administrator."); return; }
-        loadInternal(content, gate);
-      });
-    }).catch(function () {
-      showGate("The admin check could not run. Sign in at /admin and reload.");
-    });
-  }
-
-  function loadInternal(content, gate) {
-    getJSON(ROOT + "content/pack/index.json").then(function (index) {
-      var internal = (index.entries || []).filter(function (e) { return e.audience === "internal"; });
-      return Promise.all(internal.map(function (e) { return getJSON(ROOT + "content/pack/" + e.file); }));
-    }).then(function (entries) {
-      if (!content) return;
-      if (gate) gate.hidden = true;
-      content.hidden = false;
-      content.innerHTML = entries.map(function (e) {
-        var inner = e.kind === "reference"
-          ? ((e.intro || []).map(function (p) { return '<p class="pack-lede">' + esc(p) + "</p>"; }).join("") +
-             (e.numbered ? '<ol class="pack-numlist">' : '<ul class="pack-bullets">') +
-             (e.items || []).map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") +
-             (e.numbered ? "</ol>" : "</ul>"))
-          : formHTML(e);
-        return '<section class="pack-form" id="' + esc(e.slug) + '" data-audience="internal">' +
-          '<p class="pack-doc-title">' + (e.form_no ? "Internal · Form " + esc(e.form_no) : "Internal working document") + "</p>" +
-          '<h2 class="pack-form-title">' + esc(e.title) + "</h2>" +
-          '<p class="pack-purpose">' + esc(e.purpose || "") + "</p>" +
-          inner + "</section>";
-      }).join("");
-      var bar = actionBar(function () {
-        return entries.map(function (e) {
-          return e.kind === "reference" ? referenceToText(e) : formToText(e, true);
-        }).join("\n====================\n");
-      }, "Print all");
-      content.insertBefore(bar, content.firstChild);
-      if (out) out.hidden = true;
-    }).catch(function () {
-      if (content) content.innerHTML = '<div class="pack-error">The internal documents could not load.</div>';
-    });
-  }
-
   function init() {
     if (MODE === "index") renderIndex();
     else if (MODE === "form") renderFormPage();
     else if (MODE === "messages") renderMessagesPage();
     else if (MODE === "reference") renderReferencePage();
-    else if (MODE === "internal") renderInternal();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
