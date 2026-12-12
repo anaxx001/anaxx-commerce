@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/main.css?v=portrait2">
+<link rel="stylesheet" href="assets/css/main.css?v=logo6">
 <script src="assets/js/theme-init.js"></script>
 <script defer src="assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -47,8 +47,7 @@
 <header class="site-header">
   <div class="container header-inner">
     <a class="brand" href="#home" aria-label="Anaxx Commerce home">
-      <span class="brand-mark" id="brand-mark">A</span>
-      <img id="brand-logo" src="assets/images/anaxx-mark-144.png" srcset="assets/images/anaxx-mark-108.png 108w, assets/images/anaxx-mark-144.png 144w, assets/images/anaxx-mark-216.png 216w" sizes="38px" alt="Anaxx Commerce logo" width="38" height="38" decoding="async">
+      <img id="brand-logo" src="assets/images/anaxx-mark-121x72.png" srcset="assets/images/anaxx-mark-121x72.png 121w, assets/images/anaxx-mark-181x108.png 181w, assets/images/anaxx-mark-242x144.png 242w, assets/images/anaxx-mark-363x216.png 363w" sizes="60px" alt="Anaxx Commerce logo" width="60" height="36" decoding="async" style="width:60px;height:36px;border-radius:8px;object-fit:contain;flex:0 0 60px">
       <span class="brand-text"><span id="brand-name">Anaxx Commerce</span><small id="brand-tagline" style="font-family:var(--sans);font-weight:500;font-size:.72rem;color:#7A7568"></small></span>
     </a>
     <div class="header-actions">
@@ -99,7 +98,12 @@
           <span class="hse-text">December offer</span>
         </p>
         <h1 id="hero-title" class="hero-anim" style="--d:.15s">Your business deserves its own <span class="hero-accent">space online.</span></h1>
-        <p class="lead hero-anim" id="hero-subtitle" style="--d:.25s"></p>
+        <!-- The subtitle ships in the markup with the same default string the
+             seed data carries. public.js overwrites it with the live value, so
+             leaving it empty here made the hero grow ~110px when the script
+             ran, which pushed everything below it down (CLS 0.064 on a phone).
+             Shipping the text means the box is already the right height. -->
+        <p class="lead hero-anim" id="hero-subtitle" style="--d:.25s">We build the storefront for you: your products, your prices, your colours, your name on it, with WhatsApp ordering wired in. It goes live on your own domain, and we stay reachable after launch.</p>
         <div class="btn-row hero-anim" style="--d:.35s">
           <a class="btn btn-primary btn-lg" id="hero-primary-cta" href="#services">Explore the services</a>
           <a class="btn btn-gold btn-lg" id="hero-apply-cta" href="apply/">Apply to sell</a>
@@ -116,21 +120,26 @@
       <div class="hero-visual hero-anim" style="--d:.3s">
         <div class="hero-stage">
           <img id="hero-image" class="hero-img" alt="Illustrative online storefront" width="1200" height="900" style="display:none">
-          <div class="storefront-mock" id="hero-mock" aria-hidden="true">
-            <div class="mock-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="mock-url">yourstore.com</span></div>
-            <div class="mock-body">
-              <div class="mock-hero"><strong>Your Store Name</strong><br><span style="font-size:.85rem">Beautiful products, ordered in one tap.</span></div>
-              <div class="mock-grid">
-                <div class="mock-card"><div class="mock-thumb"></div><div class="mock-line"></div><div class="mock-line short"></div><div class="mock-price">Shop now</div></div>
-                <div class="mock-card"><div class="mock-thumb"></div><div class="mock-line"></div><div class="mock-line short"></div><div class="mock-price">Shop now</div></div>
-                <div class="mock-card"><div class="mock-thumb"></div><div class="mock-line"></div><div class="mock-line short"></div><div class="mock-price">Shop now</div></div>
-              </div>
-              <div class="mock-wa">💬 Order on WhatsApp</div>
-            </div>
+          <!-- REAL captures of a real live Anaxx storefront (Velora Hair Growth,
+               anaxx-storefront-preview.pages.dev/s/velora-hair-growth), taken with
+               headless Chromium at 390x844 and 1366x900 and saved as optimised JPEGs.
+               Nothing here is drawn in CSS. Explicit width/height on both images so
+               the panel reserves its box; the desktop shot is lazy so it stays off
+               the critical path. -->
+          <div class="device-showcase">
+            <figure class="dev-desk">
+              <img src="assets/images/storefront-desktop.jpg"
+                   alt="A live Anaxx storefront on desktop: Velora Hair Growth, with its hero, product grid and prices"
+                   width="1040" height="685" loading="lazy" decoding="async">
+            </figure>
+            <figure class="dev-phone">
+              <img src="assets/images/storefront-phone.jpg"
+                   alt="The same live Anaxx storefront on a phone: Velora Hair Growth product list with an order button"
+                   width="430" height="931" decoding="async">
+            </figure>
           </div>
-          <div class="float-card float-cat" aria-hidden="true"><span>▦</span><div><strong>Catalogue</strong><small>always up to date</small></div></div>
         </div>
-        <p class="muted center" style="font-size:.82rem;margin-top:12px">Illustrative storefront. Yours is built around your brand.</p>
+        <p class="muted center" style="font-size:.82rem;margin-top:12px">A real Anaxx storefront, live right now: Velora Hair Growth. Yours is built around your brand.</p>
       </div>
     </div>
   </section>
@@ -152,6 +161,24 @@
           <span class="hs-term">Ends <strong>31 Dec 2026</strong></span>
         </p>
         <p class="hs-note">Both templates, this season. You still get a proper quote first, and the discount comes off that quote.</p>
+        <!-- Live deadline countdown. data-deadline is the single source of truth:
+             23:59 on 31 December 2026 in Africa/Lagos (WAT, UTC+1, no DST), written
+             with its offset so every visitor's clock resolves to the same instant.
+             The box is reserved in CSS and the digits are tabular + fixed width, so
+             ticking numbers never move the strip. If the script never runs, the
+             dashes stay put rather than a fake 00:00:00. See assets/js/offer-countdown.js -->
+        <p class="hs-count" id="offer-countdown" data-deadline="2026-12-31T23:59:00+01:00">
+          <svg class="hc-ico" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M12 7.4V12l3.1 1.9"/></svg>
+          <span class="hc-lead" id="hc-lead">Offer ends in</span>
+          <span class="hc-clock" id="hc-clock">
+            <span class="hc-u"><span class="hc-n" id="hc-d">--</span><span class="hc-s">d</span></span>
+            <span class="hc-u"><span class="hc-n" id="hc-h">--</span><span class="hc-s">h</span></span>
+            <span class="hc-u"><span class="hc-n" id="hc-m">--</span><span class="hc-s">m</span></span>
+            <span class="hc-u"><span class="hc-n" id="hc-s">--</span><span class="hc-s">s</span></span>
+          </span>
+          <span class="hc-ended" id="hc-ended" hidden>Offer ended</span>
+          <span class="sr-only">Offer ends 31 December 2026 at 11:59pm West Africa Time.</span>
+        </p>
       </div>
       <a class="hs-cta" id="holiday-cta" data-wa-cta href="https://wa.me/2349049787588?text=Hello%20Anaxx%20Commerce%2C%20I%20saw%20the%20Christmas%20offer%20%2840%25%20off%20Starter%20packs%2C%2025%25%20off%20Growth%20packs%29%20and%20I%27d%20like%20to%20know%20more." target="_blank" rel="noopener">Claim the offer on WhatsApp <span class="hs-arrow" aria-hidden="true">→</span></a>
     </div>
@@ -405,10 +432,11 @@
 </button>
 
 <script defer src="assets/js/footer-year.js"></script>
+<script defer src="assets/js/offer-countdown.js?v=1"></script>
 <script defer src="assets/js/hero-scene.js"></script>
 <script defer src="assets/js/config.js"></script>
 <script defer src="assets/js/supabase-client.js"></script>
 <script defer src="assets/js/seed.js?v=fest1"></script>
-<script defer src="assets/js/public.js?v=pack1"></script>
+<script defer src="assets/js/public.js?v=pack2"></script>
 </body>
 </html>

@@ -66,8 +66,12 @@ p{margin:0 0 1em}
 .header-inner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:1.25rem;color:var(--charcoal);font-weight:700;min-width:0}
 .brand:hover{text-decoration:none}
-.brand-mark{width:38px;height:38px;flex:0 0 38px;border-radius:10px;background:var(--charcoal);color:var(--bronze-2);display:grid;place-items:center;font-size:1.1rem}
-.brand img{width:38px;height:38px;object-fit:contain;border-radius:10px}
+/* Header mark: the monogram is a WIDE glyph (571x340 in the master), so the
+   plate carries that ratio instead of a square. A square box letterboxed the
+   artwork to about half the tile height and shrank the copper A to ~19 CSS px,
+   which is what read as dull. 60x36 is the box every page uses, so the srcset
+   `sizes` value is exact and no page over- or under-fetches. */
+.brand img{width:60px;height:36px;object-fit:contain;border-radius:8px;flex:0 0 60px}
 #brand-tagline{font-family:var(--sans);font-weight:600;font-size:.72rem;color:var(--muted);display:block}
 .main-nav{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
 .main-nav a{color:var(--charcoal);font-weight:700;font-size:.93rem;padding:6px 2px}
@@ -92,8 +96,7 @@ p{margin:0 0 1em}
   .header-wa .header-wa-label{display:none}
   /* keep the wordmark from overflowing when three controls sit next to it */
   .brand{font-size:1.08rem;overflow:hidden;white-space:nowrap}
-  .brand-mark{width:34px;height:34px;flex-basis:34px}
-  .brand img{width:34px;height:34px}
+  .brand img{width:57px;height:34px;flex:0 0 57px}
   #brand-tagline{display:none}
 }
 @media(max-width:1023px){
@@ -416,6 +419,22 @@ html[data-theme="dark"] .at-dust{opacity:.35}
 .hero-copy .lead{max-width:56ch;font-size:1.14rem}
 .btn-lg{padding:16px 30px;font-size:1.02rem;min-height:54px}
 .hero-stage{position:relative;max-width:520px;margin:0 auto;width:100%}
+/* HERO DEVICE SHOWCASE
+   Two real captures of a live Anaxx storefront (Velora Hair Growth), phone in
+   front and desktop beside it, echoing the device shots in the hero background
+   video. Flex rather than absolute positioning: nothing can overflow, and the
+   panel height comes from the images' own explicit width/height attributes, so
+   the box is reserved before either file arrives (no shift). */
+.device-showcase{display:flex;align-items:flex-end;justify-content:flex-end;gap:14px;width:100%}
+.device-showcase figure{margin:0;background:#0B0A09;overflow:hidden;box-shadow:0 22px 46px rgba(0,0,0,.5)}
+.dev-desk{flex:1 1 auto;min-width:0;border-radius:12px;border:1px solid rgba(228,177,131,.26)}
+.dev-phone{flex:0 0 31%;min-width:0;border-radius:18px;border:2px solid rgba(228,177,131,.34)}
+.device-showcase img{display:block;width:100%;height:auto}
+@media(max-width:760px){
+  .device-showcase{flex-direction:column;align-items:center;gap:12px}
+  .dev-desk{flex:none;width:100%}
+  .dev-phone{flex:none;width:58%;max-width:230px}
+}
 .hero-stage .hero-img{width:100%;border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);border:1px solid var(--line);object-fit:cover;aspect-ratio:4/3}
 .float-card{position:absolute;display:flex;align-items:center;gap:10px;background:var(--white);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow-lg);font-size:.85rem;color:var(--ink);z-index:2}
 .float-card strong{display:block;color:var(--charcoal);font-size:.88rem;line-height:1.2}
@@ -801,7 +820,6 @@ h2{letter-spacing:-.015em}
 }
 .site-header.scrolled{background:rgba(12,11,9,.96);box-shadow:0 12px 40px rgba(0,0,0,.45)}
 .site-header .brand{color:var(--c-ivory);letter-spacing:-.01em}
-.site-header .brand-mark{background:linear-gradient(145deg,var(--c-copper-lt),var(--c-copper-dp));color:#17130F;font-family:"Playfair Display",serif;font-weight:700}
 .site-header #brand-tagline{color:var(--c-ink-soft)}
 .site-header .main-nav a{color:var(--c-ivory)}
 .site-header .main-nav a:hover,.site-header .main-nav a.active{color:var(--c-copper-lt)}
@@ -1600,6 +1618,49 @@ html[data-theme="dark"] .container > h2::after{color:var(--c-copper-lt)}
 .hs-cta:focus-visible{outline:2px solid #F2C89A;outline-offset:3px}
 .hs-cta .hs-arrow{font-size:1.02em;line-height:1}
 
+/* Deadline countdown, inside the strip under the offer terms.
+   - Box reserved: min-height + a fixed line-height mean the line occupies its
+     final space before the script paints, so nothing below it moves.
+   - Digits are tabular and each number has a fixed 2ch width, so 09 -> 10 or
+     10 -> 09 never changes the line width (no reflow while it ticks).
+   - Same copper/amber on navy as the strip; no new colours, no new assets. */
+.hs-count{
+  margin:8px 0 0;
+  display:flex;align-items:center;gap:8px;
+  min-height:20px;
+  font-family:var(--hx-sans);
+  font-size:.82rem;font-weight:600;line-height:20px;
+  color:rgba(244,241,234,.78);
+  font-variant-numeric:tabular-nums;
+}
+.hs-count .hc-ico{flex:0 0 auto;color:#E4B183;opacity:.9}
+.hs-count .hc-lead{
+  letter-spacing:.10em;text-transform:uppercase;
+  font-size:.68rem;font-weight:800;color:#E4B183;
+}
+.hc-clock{display:inline-flex;align-items:baseline;gap:7px}
+.hc-u{display:inline-flex;align-items:baseline;gap:1px}
+.hc-n{
+  display:inline-block;min-width:2ch;text-align:right;
+  font-weight:800;font-size:.92rem;line-height:1;
+  color:#F2C89A;letter-spacing:.02em;
+}
+.hc-s{
+  font-size:.64rem;font-weight:800;letter-spacing:.08em;
+  text-transform:uppercase;color:rgba(228,177,131,.68);
+}
+.hs-count .hc-ended{
+  font-size:.72rem;font-weight:800;letter-spacing:.10em;text-transform:uppercase;
+  color:#E4B183;
+  border:1px solid rgba(228,177,131,.38);border-radius:999px;
+  padding:2px 9px;line-height:1.4;
+}
+.hs-count [hidden]{display:none!important}
+.sr-only{
+  position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0;
+}
+
 /* phone: short lines, full-width tap target, nothing under 15px */
 @media(max-width:600px){
   .holiday-strip{padding:18px 0 20px}
@@ -1609,6 +1670,13 @@ html[data-theme="dark"] .container > h2::after{color:var(--c-copper-lt)}
   .hs-offer{font-size:1.04rem;gap:2px 10px}
   .hs-dot{display:none}
   .hs-note{font-size:.95rem;margin-top:4px}
+  /* countdown sits under the strip text as one tidy line; it wraps only if a
+     very narrow phone forces it, and the reserved height already covers the
+     single-line case so the CTA below never jumps */
+  .hs-count{margin-top:7px;gap:7px;font-size:.88rem;min-height:22px;line-height:22px}
+  .hs-count .hc-lead{font-size:.66rem}
+  .hc-clock{gap:6px}
+  .hc-n{font-size:.98rem}
   .hs-cta{flex:1 1 100%;width:100%;min-height:50px;font-size:.96rem}
 }
 
