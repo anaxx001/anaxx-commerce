@@ -146,6 +146,11 @@
        already points at it, so the header never shows it twice. */
     var hasPack = items.some(function (n) { return String(n.url || "").indexOf("pack") > -1; });
     if (!hasPack) html += '<a href="pack/" data-static="1">Client pack</a>';
+    /* /apply is static too. This is the one link a stranger needs: it opens
+       the vendor application form. Last in the row, plain text like the
+       others, so the header stays one line on desktop. */
+    var hasApply = items.some(function (n) { return String(n.url || "").indexOf("apply") > -1; });
+    if (!hasApply) html += '<a href="apply/" data-static="1">Apply to sell</a>';
     nav.innerHTML = html;
   }
   function renderServices() {

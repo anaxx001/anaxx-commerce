@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apply to sell · Anaxx Commerce</title>
+<meta name="description" content="Apply to sell with an Anaxx Commerce storefront. Tell us about your business and we will review it and reply on WhatsApp.">
+<!-- Public page, but not one that should turn up in a search result:
+     an application is a conversation, and the owner answers it by hand. -->
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#101A2E">
+<link rel="icon" href="../assets/images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/images/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../assets/images/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/css/main.css?v=fest1">
+<link rel="stylesheet" href="../assets/css/intake.css?v=intake3">
+<link rel="stylesheet" href="../assets/css/apply.css?v=apply1">
+<script src="../assets/js/theme-init.js"></script>
+<script defer src="../assets/js/config.js"></script>
+<script defer src="../assets/js/vendor/supabase-2.120.0.min.js"></script>
+<script defer src="../assets/js/supabase-client.js"></script>
+<script defer src="../assets/js/apply.js?v=apply1"></script>
+</head>
+<body class="intake-page apply-page">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header intake-header">
+  <div class="container header-inner">
+    <a class="brand" href="../index.html" aria-label="Anaxx Commerce home">
+      <img src="../assets/images/anaxx-logo-sm.jpg" alt="Anaxx Commerce logo" width="36" height="36" style="width:36px;height:36px;border-radius:10px;object-fit:cover;flex:0 0 36px">
+      <span class="brand-text"><span id="brand-name">Anaxx Commerce</span><span id="brand-tagline">Vendor application</span></span>
+    </a>
+    <button class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle dark / light mode"><span class="theme-icon" aria-hidden="true">&#9790;</span></button>
+  </div>
+</header>
+
+<main id="main" class="intake-main">
+  <div class="container intake-wrap">
+
+    <section class="intake-intro">
+      <p class="eyebrow">Apply to sell</p>
+      <h1>Start your store</h1>
+      <p class="lead">Tell us what you sell and where to reach you. A few short questions, about two minutes on a phone. Anaxx reads every application personally and replies on WhatsApp.</p>
+    </section>
+
+    <div class="intake-note" role="note">
+      <p><strong>What happens to this:</strong> it goes straight to Anaxx and stays there. We use it only to review your application, price your storefront and reply to you. <strong>Submitting does not create an account or a store</strong>, and nothing is built, published or charged until you have been reviewed, quoted, agreed to the quotation and paid a deposit.</p>
+    </div>
+
+    <!-- One form, four short blocks, nothing sent until the button at the
+         bottom. No login, no account, no store: the insert is the whole
+         side effect. -->
+    <form id="apply-form" class="form-card intake-card" novalidate>
+
+      <fieldset class="intake-set">
+        <legend><span class="set-num">1</span> Who you are</legend>
+
+        <div class="field">
+          <label for="f-contact">Your name <span class="req" aria-hidden="true">*</span></label>
+          <input id="f-contact" name="contact_name" type="text" autocomplete="name" placeholder="First name is fine" aria-describedby="e-contact" required>
+          <p class="err" id="e-contact"></p>
+        </div>
+
+        <div class="field">
+          <label for="f-business">Business name <span class="req" aria-hidden="true">*</span></label>
+          <input id="f-business" name="business_name" type="text" autocomplete="organization" placeholder="e.g. Neria Skincare" aria-describedby="e-business" required>
+          <p class="err" id="e-business"></p>
+        </div>
+
+        <div class="field">
+          <label for="f-whatsapp">WhatsApp number <span class="req" aria-hidden="true">*</span></label>
+          <input id="f-whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="+234 803 000 0000" aria-describedby="h-whatsapp e-whatsapp" required>
+          <p class="hint" id="h-whatsapp">Include the country code, e.g. +234 for Nigeria, +233 for Ghana, +254 for Kenya. This is the number we reply on.</p>
+          <p class="err" id="e-whatsapp"></p>
+        </div>
+
+        <div class="field">
+          <label for="f-email">Email <span class="opt">(optional)</span></label>
+          <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-describedby="e-email">
+          <p class="err" id="e-email"></p>
+        </div>
+      </fieldset>
+
+      <fieldset class="intake-set">
+        <legend><span class="set-num">2</span> What you sell</legend>
+
+        <div class="field">
+          <label for="f-category">Category <span class="opt">(optional)</span></label>
+          <input id="f-category" name="category" type="text" placeholder="e.g. skincare, wigs, fashion, food">
+        </div>
+
+        <div class="field">
+          <label for="f-description">What do you sell? <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="f-description" name="description" rows="3" maxlength="600" placeholder="e.g. handmade shea butter creams, soaps and body oils, sold mostly on Instagram" aria-describedby="h-description e-description" required></textarea>
+          <p class="hint" id="h-description">One or two lines is enough. What you make, who buys it, and how you sell now.</p>
+          <p class="err" id="e-description"></p>
+        </div>
+      </fieldset>
+
+      <fieldset class="intake-set">
+        <legend><span class="set-num">3</span> Where people can find you</legend>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="f-instagram">Instagram <span class="opt">(optional)</span></label>
+            <input id="f-instagram" name="instagram_url" type="text" inputmode="url" placeholder="instagram.com/yourbusiness" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="f-tiktok">TikTok <span class="opt">(optional)</span></label>
+            <input id="f-tiktok" name="tiktok_url" type="text" inputmode="url" placeholder="tiktok.com/@yourbusiness" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="f-facebook">Facebook <span class="opt">(optional)</span></label>
+            <input id="f-facebook" name="facebook_url" type="text" inputmode="url" placeholder="facebook.com/yourbusiness" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="f-other">Any other link <span class="opt">(optional)</span></label>
+            <input id="f-other" name="other_link" type="text" inputmode="url" placeholder="website, Linktree, catalogue..." autocomplete="off">
+          </div>
+        </div>
+
+        <p class="hint apply-social-hint">Handles are fine, no need for the full address. These help us see your products before we reply.</p>
+      </fieldset>
+
+      <fieldset class="intake-set">
+        <legend><span class="set-num">4</span> Which plan you are thinking of</legend>
+
+        <div class="field">
+          <span class="group-label" id="l-plan">Preferred plan</span>
+          <div class="plan-grid" role="radiogroup" aria-labelledby="l-plan">
+            <label class="plan-opt">
+              <input type="radio" name="preferred_plan" value="Starter" aria-describedby="p-starter">
+              <span class="plan-txt"><b>Starter</b><small id="p-starter">New business getting online for the first time.</small></span>
+            </label>
+            <label class="plan-opt">
+              <input type="radio" name="preferred_plan" value="Growth" aria-describedby="p-growth">
+              <span class="plan-txt"><b>Growth</b><small id="p-growth">Established business ready to sell online properly.</small></span>
+            </label>
+            <label class="plan-opt">
+              <input type="radio" name="preferred_plan" value="Not sure" aria-describedby="p-unsure" checked>
+              <span class="plan-txt"><b>Not sure yet</b><small id="p-unsure">Talk it through first. That is fine.</small></span>
+            </label>
+          </div>
+          <p class="hint">Both plans are quoted per business, so nothing is charged here. This just tells us what you have in mind.</p>
+        </div>
+
+        <div class="intake-actions">
+          <button class="btn btn-primary btn-block" type="submit" id="apply-submit">Send my application</button>
+          <p class="hint intake-fineprint">No account, no payment, no store is created by this form.</p>
+          <p class="alert alert-error" id="apply-error" role="alert" hidden></p>
+        </div>
+      </fieldset>
+    </form>
+
+    <!-- Explicit success state. Replaces the form so nothing can be sent
+         twice, and says in plain words what happens next. -->
+    <section class="form-card intake-card intake-done" id="apply-done" hidden tabindex="-1" aria-live="polite">
+      <div class="done-mark" aria-hidden="true">&#10003;</div>
+      <h2>Application received.</h2>
+      <p>Thank you. <strong>Anaxx will review it and reach out on your WhatsApp</strong> within a few working days. Nothing has started yet and no account or store was created.</p>
+      <p class="done-next-label">What happens next</p>
+      <ol class="done-steps">
+        <li>Your application is read personally and checked against your social links and what you sell.</li>
+        <li>If it is a fit, you get a message on WhatsApp with questions and a quotation for the plan that suits you.</li>
+        <li>Work starts only after the quotation is agreed and the deposit is paid. Before that, nothing is built or published.</li>
+      </ol>
+      <p class="hint">You can close this page. If you remember something important, message Anaxx on WhatsApp with the same business name.</p>
+    </section>
+
+    <p class="intake-back"><a href="../index.html">Back to Anaxx Commerce</a></p>
+  </div>
+</main>
+
+<noscript>
+  <div class="container" style="padding:0 0 40px">
+    <p class="alert alert-error">This form needs JavaScript to send. Message Anaxx on WhatsApp instead and we will take your details there.</p>
+  </div>
+</noscript>
+</body>
+</html>

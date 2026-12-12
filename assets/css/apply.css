@@ -1,0 +1,62 @@
+/* ============================================================
+   ANAXX COMMERCE — /apply (public vendor application)
+   ------------------------------------------------------------
+   Everything visual comes from intake.css, which this page loads too.
+   Only two things need rules of their own: the plan picker (radios,
+   which main.css would otherwise stretch into full-width boxes the way
+   it did to the intake checkboxes) and the small social-links note.
+
+   Same trap, same fix as the intake checkbox block: main.css carries
+   .field input{width:100%;padding:12px 14px;min-height:48px} at (0,2,1)
+   and .field label{display:block;margin-bottom:6px} at (0,1,1). A bare
+   .plan-opt loses to both, so the radio grows and the label stacks.
+   .intake-card .field .plan-opt is (0,3,0) and wins.
+   ============================================================ */
+
+.plan-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+
+.intake-card .field .plan-opt{
+  display:flex;align-items:flex-start;gap:10px;
+  border:1px solid #B9AE94;border-radius:10px;
+  background:#fff;padding:11px 12px;min-height:44px;margin:0;
+  font-size:.86rem;font-weight:600;color:var(--ink);line-height:1.35;
+  cursor:pointer;transition:border-color .2s ease,background .2s ease;
+}
+.intake-card .field .plan-opt:hover{border-color:var(--bronze)}
+.intake-card .field .plan-opt:has(input:checked){border-color:var(--charcoal);background:var(--ivory-2,#F3EDE2)}
+
+.intake-card .field .plan-opt input[type="radio"]{
+  -webkit-appearance:none;appearance:none;
+  width:20px;height:20px;min-height:0;flex:0 0 20px;
+  margin:1px 0 0;padding:0;
+  border:1.5px solid #9C8F73;border-radius:50%;background:#fff;
+  display:grid;place-items:center;cursor:pointer;
+}
+.intake-card .field .plan-opt input[type="radio"]:checked{border-color:var(--charcoal);border-width:6px}
+.intake-card .field .plan-opt input[type="radio"]:focus-visible{outline:2px solid var(--bronze);outline-offset:2px}
+
+.plan-txt{display:block;min-width:0}
+.plan-txt b{display:block;font-weight:800;font-size:.9rem;color:var(--charcoal)}
+.plan-txt small{display:block;margin-top:2px;font-weight:500;font-size:.79rem;line-height:1.4;color:var(--muted)}
+
+/* The plan picker's caption is a span, not a <label>, because the three
+   labels below it are the options. intake.css colours it; it needs the
+   block + spacing that a real <label> gets from main.css. */
+.intake-card .field .group-label{display:block;margin-bottom:6px;font-weight:700}
+
+.apply-social-hint{font-size:.79rem;line-height:1.5;margin:6px 0 0;color:var(--muted)}
+html[data-theme="dark"] .apply-social-hint{color:#C4B99E}
+
+#apply-submit[aria-busy="true"]{opacity:.7;cursor:progress}
+
+@media (min-width:560px){
+  .plan-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* ---------- dark mode ---------- */
+html[data-theme="dark"] .intake-card .field .plan-opt{background:#14120E;border-color:#4A463C;color:#F5EFE0}
+html[data-theme="dark"] .intake-card .field .plan-opt:has(input:checked){background:#241E12;border-color:var(--bronze-2)}
+html[data-theme="dark"] .intake-card .field .plan-opt input[type="radio"]{background:#14120E;border-color:#8A8069}
+html[data-theme="dark"] .intake-card .field .plan-opt input[type="radio"]:checked{border-color:var(--bronze-2)}
+html[data-theme="dark"] .plan-txt b{color:#F5EFE0}
+html[data-theme="dark"] .plan-txt small{color:#C4B99E}

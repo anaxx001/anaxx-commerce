@@ -802,6 +802,18 @@ h2{letter-spacing:-.015em}
 .site-header .main-nav a::after{background:var(--c-copper-lt)}
 .site-header .theme-toggle,.site-header .nav-toggle{background:rgba(255,255,255,.06);border-color:var(--c-hair-dark);color:var(--c-ivory)}
 .site-header .theme-toggle:hover{border-color:var(--c-copper);background:rgba(224,169,109,.14)}
+/* Cream-surface headers (intake, privacy): the dark-plate treatment above left the
+   button nearly invisible on ivory. Solid white disc, 2px dark-copper ring, charcoal
+   glyph: ring 5.9:1 and glyph 14.7:1 against #FAF7F1. Dark mode keeps a bronze ring
+   (4.0:1 against the #1E1B15 button face) so it stays quiet but defined. */
+.site-header.intake-header .theme-toggle,
+.site-header.site-header--light .theme-toggle{background:#FFFFFF;border:2px solid #7A5A2E;color:#2B2823;box-shadow:0 1px 2px rgba(43,40,35,.10)}
+.site-header.intake-header .theme-toggle:hover,
+.site-header.site-header--light .theme-toggle:hover{background:#F7EFDF;border-color:#5C431F;color:#2B2823}
+html[data-theme="dark"] .site-header.intake-header .theme-toggle,
+html[data-theme="dark"] .site-header.site-header--light .theme-toggle{background:#1E1B15;border:2px solid #8A7757;color:#F5EFE0;box-shadow:none}
+html[data-theme="dark"] .site-header.intake-header .theme-toggle:hover,
+html[data-theme="dark"] .site-header.site-header--light .theme-toggle:hover{background:#26221A;border-color:#A08A63;color:#F5EFE0}
 
 /* mobile menu panel + backdrop */
 @media(max-width:1023px){

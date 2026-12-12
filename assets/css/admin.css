@@ -1121,9 +1121,17 @@ a.intake-wa:hover{color:var(--ink);text-decoration:underline}
 .intake-status{font:inherit;font-size:.82rem;padding:5px 8px;border:1px solid var(--line);
   border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
 .intake-status:disabled{opacity:.6}
+/* Row delete: a quiet icon that only turns red on hover, so it never
+   competes with the row's real content. 32px hit area, works at 390px. */
+.row-del{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;
+  padding:0;border:1px solid transparent;border-radius:8px;background:none;color:var(--muted);
+  cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+.row-del:hover{color:var(--danger);border-color:var(--line);background:var(--danger-soft)}
+.row-del:focus-visible{outline:2px solid var(--bronze);outline-offset:2px}
+.row-del:disabled{opacity:.45;cursor:default}
 @media (max-width:520px){
   .intake-status{font-size:.8rem;padding:4px 6px}
-  #view-intakes .toolbar .btn{flex:1 1 auto}
+  #view-intakes .toolbar .btn,#view-applications .toolbar .btn{flex:1 1 auto}
 }
 
 /* ---------- Internal pack documents (admin-only, read-only) ----------

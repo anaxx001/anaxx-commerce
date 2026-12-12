@@ -133,6 +133,10 @@
         <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2.5" width="8" height="4" rx="1.2"/><path d="M8.5 11h7M8.5 15h4.5"/></svg></span>
         <span class="nav-txt">Client intakes</span>
       </button>
+      <button class="nav-btn" data-view="applications">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 20v-1.6a3.4 3.4 0 00-3.4-3.4H6.4A3.4 3.4 0 003 18.4V20"/><circle cx="9" cy="8" r="3.2"/><path d="M18 8h4M20 6v4"/></svg></span>
+        <span class="nav-txt">Applications</span>
+      </button>
 
       <p class="nav-label">Internal</p>
       <button class="nav-btn" data-view="internal">
@@ -349,13 +353,36 @@
       <div class="panel panel-flush" id="intake-panel">
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Business</th><th>Contact</th><th>Category</th><th>Status</th><th>Received</th></tr></thead>
+            <thead><tr><th>Business</th><th>Contact</th><th>Category</th><th>Status</th><th>Received</th><th>Actions</th></tr></thead>
             <tbody id="intakes-list"></tbody>
           </table>
         </div>
         <div class="table-fade" aria-hidden="true"></div>
       </div>
       <p class="hint" id="intake-foot">Sending the /intake link never creates a store or an account. A row here is only a set of answers to read.</p>
+    </section>
+
+    <!-- APPLICATIONS — inbound from the public /apply page on the site.
+         Separate table, separate route: these are strangers who found
+         Anaxx, not businesses you already pitched. Approving one here
+         still builds nothing; it only changes the label. -->
+    <section class="view" id="view-applications" style="display:none">
+      <div class="toolbar">
+        <select id="application-filter" class="search"><option value="all">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
+        <span class="grow hint">Applications are private — only you can view them.</span>
+        <button class="btn btn-ghost btn-sm" id="application-copy-link" type="button">Copy apply link</button>
+        <a class="btn btn-ghost btn-sm" href="../apply/" target="_blank" rel="noopener">Open form ↗</a>
+      </div>
+      <div class="panel panel-flush" id="application-panel">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Business</th><th>Contact</th><th>Plan</th><th>Status</th><th>Received</th><th>Actions</th></tr></thead>
+            <tbody id="applications-list"></tbody>
+          </table>
+        </div>
+        <div class="table-fade" aria-hidden="true"></div>
+      </div>
+      <p class="hint" id="application-foot">An application is only a set of answers. Approving it here does not create a store, a login or a product — that is still done by hand in Stores.</p>
     </section>
 
     <!-- INTERNAL DOCUMENTS — read-only copy of the pack documents that are

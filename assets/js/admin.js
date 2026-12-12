@@ -36,7 +36,7 @@
   function clearAlert(id) { var el = $("#" + id); if (el) { el.style.display = "none"; el.textContent = ""; } }
 
   var db = null, user = null, currentView = "dashboard";
-  var cache = { services: [], portfolio: [], pricing: [], faqs: [], testimonials: [], nav: [], socials: [], sections: [], enquiries: [], settings: {}, revisions: [], storeCategories: [], storeCategoriesMissing: false, intakes: [], intakesMissing: false, intakesMessage: "", internalDocs: [], internalMissing: false, internalMessage: "" };
+  var cache = { services: [], portfolio: [], pricing: [], faqs: [], testimonials: [], nav: [], socials: [], sections: [], enquiries: [], settings: {}, revisions: [], storeCategories: [], storeCategoriesMissing: false, intakes: [], intakesMissing: false, intakesMessage: "", applications: [], applicationsMissing: false, applicationsMessage: "", internalDocs: [], internalMissing: false, internalMessage: "" };
 
   /* ---------- Auth ---------- */
   function showLogin() { $("#login-screen").style.display = ""; $("#app-shell").style.display = "none"; }
@@ -190,6 +190,7 @@
     if (view === "dashboard") renderDashboard();
     if (view === "enquiries") renderEnquiries();
     if (view === "intakes") { renderIntakes(); loadIntakes().then(renderIntakes); }
+    if (view === "applications") { renderApplications(); loadApplications().then(renderApplications); }
     if (view === "internal") { renderInternalDocs(); loadInternalDocs().then(renderInternalDocs); }
     if (view === "sections") renderSections();
     if (view === "services") renderServices();
@@ -648,11 +649,15 @@
         "<td>" + esc(r.category || "-") + "</td>" +
         "<td>" + intakeStatusSelect(r) + "</td>" +
         '<td><span class="hint">' + esc(intakeDate(r.created_at)) + "</span></td>" +
+        '<td><button type="button" class="row-del" data-del="' + esc(r.id) + '" title="Delete this row" aria-label="Delete intake from ' + esc(r.business_name) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V5.2A1.2 1.2 0 0110.7 4h2.6a1.2 1.2 0 011.2 1.2V7M6.5 7l.8 12.1A1.9 1.9 0 009.2 21h5.6a1.9 1.9 0 001.9-1.9L17.5 7M10.5 11v6M13.5 11v6"/></svg></button></td>' +
         "</tr>";
     }).join("");
 
     $$("button[data-open]", el).forEach(function (b) {
       b.addEventListener("click", function () { intakeDetail(b.getAttribute("data-open")); });
+    });
+    $$("button[data-del]", el).forEach(function (b) {
+      b.addEventListener("click", function () { deleteIntake(b.getAttribute("data-del"), b); });
     });
     $$("select[data-status-for]", el).forEach(function (sel) {
       sel.addEventListener("change", async function () {
@@ -725,6 +730,197 @@
 
   function intakeShareLink() {
     return location.origin + "/intake/";
+  }
+
+  /* Delete one intake row. Admin-only (the delete policy is is_admin()),
+     confirm first, and the row is only removed from the screen once the
+     database has actually returned it as deleted. */
+  async function deleteIntake(id, btn) {
+    var row = cache.intakes.filter(function (x) { return x.id === id; })[0];
+    if (!row) return;
+    var ok = window.confirm("Delete the intake from \"" + row.business_name + "\"?\n\nThis removes it from the database for good. It cannot be undone.");
+    if (!ok) return;
+    if (btn) btn.disabled = true;
+    try {
+      var res = await db.from("client_intakes").delete().eq("id", id).select();
+      if (res.error) throw res.error;
+      if (!res.data || !res.data.length) throw new Error("nothing was deleted");
+      cache.intakes = cache.intakes.filter(function (x) { return x.id !== id; });
+      renderIntakes();
+      toast("Intake deleted.");
+    } catch (err) {
+      if (btn) btn.disabled = false;
+      toast("Couldn't delete it: " + (err.message || err));
+    }
+  }
+
+  /* ---------- Vendor applications ----------
+     Rows here come only from the public /apply page. Same rules as the
+     intakes panel: read, relabel, delete. Approving an application never
+     creates a store, a login, a product or a vendor row - that stays a
+     manual job in Stores. If the table is missing (migration 015 not run)
+     the panel says so in plain words instead of showing a broken table. */
+  var APPLICATION_STATUSES = ["new", "contacted", "approved", "rejected"];
+
+  async function loadApplications() {
+    if (!db) {
+      cache.applications = []; cache.applicationsMissing = true;
+      cache.applicationsMessage = "Supabase is not configured in this browser, so applications can't load.";
+      return;
+    }
+    var res = await db.from("vendor_applications").select("*").order("created_at", { ascending: false }).limit(200);
+    if (res.error) {
+      cache.applications = [];
+      cache.applicationsMissing = true;
+      cache.applicationsMessage = intakeErrsAsMissing(res.error)
+        ? "Applications aren't available yet - the vendor_applications table doesn't exist in this database. Run database/migration_015_vendor_applications.sql, then reload this page. Anyone opening /apply right now sees the same waiting message, and nothing they type is saved."
+        : "Couldn't load applications: " + (res.error.message || "unknown error") + ". Nothing was changed.";
+      return;
+    }
+    cache.applications = res.data || [];
+    cache.applicationsMissing = false;
+    cache.applicationsMessage = "";
+  }
+
+  function applicationStatusSelect(row) {
+    return '<select class="intake-status" data-app-status="' + esc(row.id) + '" aria-label="Status for ' + esc(row.business_name) + '">' +
+      APPLICATION_STATUSES.map(function (s) {
+        return '<option value="' + s + '"' + (row.status === s ? " selected" : "") + ">" + s.charAt(0).toUpperCase() + s.slice(1) + "</option>";
+      }).join("") + "</select>";
+  }
+
+  function renderApplications() {
+    var el = $("#applications-list");
+    if (!el) return;
+    var foot = $("#application-foot");
+    if (cache.applicationsMissing) {
+      el.innerHTML = '<div class="empty">' + esc(cache.applicationsMessage || "Applications aren't available yet.") + "</div>";
+      if (foot) foot.style.display = "none";
+      return;
+    }
+    if (foot) foot.style.display = "";
+    var filter = $("#application-filter") ? $("#application-filter").value : "all";
+    var items = cache.applications.filter(function (r) { return filter === "all" || r.status === filter; });
+    if (!items.length) {
+      el.innerHTML = '<div class="empty">' +
+        (cache.applications.length
+          ? "No applications with that status."
+          : "No applications yet. The /apply page is live on the site - anyone who wants to sell with Anaxx fills it there and lands here.") +
+        "</div>";
+      return;
+    }
+    el.innerHTML = items.map(function (r) {
+      var wa = waHref(r.whatsapp);
+      return "<tr>" +
+        '<td><button type="button" class="intake-open" data-app-open="' + esc(r.id) + '">' + esc(r.business_name) + "</button>" +
+        (r.category ? '<br><span class="hint">' + esc(r.category) + "</span>" : "") + "</td>" +
+        "<td>" + esc(r.contact_name) +
+        (wa ? '<br><a class="intake-wa" href="' + esc(wa) + '" target="_blank" rel="noopener" title="Chat on WhatsApp"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.6-6c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.1-.2 0-.4.1-.5l.6-.7c.1-.2.1-.3 0-.5l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.5 1 2.6c.1.2 1.7 2.6 4.1 3.6 1.6.7 2.2.8 3 .6.5-.1 1.4-.6 1.6-1.2.2-.6.2-1 .1-1.1z"/></svg> ' + esc(r.whatsapp) + "</a>" : "") + "</td>" +
+        "<td>" + esc(r.preferred_plan || "-") + "</td>" +
+        "<td>" + applicationStatusSelect(r) + "</td>" +
+        '<td><span class="hint">' + esc(intakeDate(r.created_at)) + "</span></td>" +
+        '<td><button type="button" class="row-del" data-app-del="' + esc(r.id) + '" title="Delete this application" aria-label="Delete application from ' + esc(r.business_name) + '"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V5.2A1.2 1.2 0 0110.7 4h2.6a1.2 1.2 0 011.2 1.2V7M6.5 7l.8 12.1A1.9 1.9 0 009.2 21h5.6a1.9 1.9 0 001.9-1.9L17.5 7M10.5 11v6M13.5 11v6"/></svg></button></td>' +
+        "</tr>";
+    }).join("");
+
+    $$("button[data-app-open]", el).forEach(function (b) {
+      b.addEventListener("click", function () { applicationDetail(b.getAttribute("data-app-open")); });
+    });
+    $$("button[data-app-del]", el).forEach(function (b) {
+      b.addEventListener("click", function () { deleteApplication(b.getAttribute("data-app-del"), b); });
+    });
+    $$("select[data-app-status]", el).forEach(function (sel) {
+      sel.addEventListener("change", async function () {
+        var id = sel.getAttribute("data-app-status");
+        var row = cache.applications.filter(function (x) { return x.id === id; })[0] || {};
+        var prev = row.status;
+        sel.disabled = true;
+        try {
+          var res = await db.from("vendor_applications").update({ status: sel.value }).eq("id", id).select();
+          if (res.error) throw res.error;
+          if (!res.data || !res.data.length) throw new Error("no row updated");
+          row.status = sel.value;
+          toast("Status set to " + sel.value + ".");
+        } catch (err) {
+          if (prev) sel.value = prev;
+          toast("Couldn't change the status: " + (err.message || err));
+        } finally {
+          sel.disabled = false;
+        }
+      });
+    });
+  }
+
+  function applicationDetail(id) {
+    var r = cache.applications.filter(function (x) { return x.id === id; })[0];
+    if (!r) return;
+    var wa = waHref(r.whatsapp);
+    function line(label, value) {
+      return "<p><strong>" + esc(label) + ":</strong> " + (value ? esc(value) : "-") + "</p>";
+    }
+    function block(label, value) {
+      return "<div class='field'><label>" + esc(label) + "</label><p style='background:var(--ivory);padding:12px 14px;border-radius:10px;white-space:pre-wrap;margin:0'>" + (value ? esc(value) : "-") + "</p></div>";
+    }
+    function link(label, url) {
+      if (!url) return line(label, "");
+      var href = /^https?:\/\//i.test(url) ? url : "https://" + url.replace(/^\/+/, "");
+      return "<p><strong>" + esc(label) + ":</strong> <a href='" + esc(href) + "' target='_blank' rel='noopener'>" + esc(url) + "</a></p>";
+    }
+    openModal("Application - " + r.business_name,
+      line("Business", r.business_name) +
+      line("Contact", r.contact_name) +
+      "<p><strong>WhatsApp:</strong> " + (wa ? "<a href='" + esc(wa) + "' target='_blank' rel='noopener'>" + esc(r.whatsapp) + " (open chat)</a>" : esc(r.whatsapp || "-")) + "</p>" +
+      line("Email", r.email) +
+      line("Category", r.category) +
+      line("Preferred plan", r.preferred_plan) +
+      line("Received", intakeDate(r.created_at)) +
+      line("Source", r.source) +
+      "<hr style='border:none;border-top:1px solid var(--line);margin:16px 0'>" +
+      block("What they sell", r.description) +
+      link("Instagram", r.instagram_url) +
+      link("TikTok", r.tiktok_url) +
+      link("Facebook", r.facebook_url) +
+      link("Other link", r.other_link) +
+      "<div class='field'><label>Status</label><select id='app-status'>" +
+      APPLICATION_STATUSES.map(function (s) { return "<option value='" + s + "'" + (r.status === s ? " selected" : "") + ">" + s.charAt(0).toUpperCase() + s.slice(1) + "</option>"; }).join("") +
+      "</select></div>" +
+      "<div class='modal-actions'><button class='btn btn-ghost' id='app-close'>Close</button><button class='btn btn-primary' id='app-save'>Save status</button></div>");
+    $("#app-close").addEventListener("click", closeModal);
+    $("#app-save").addEventListener("click", async function () {
+      try {
+        var v = $("#app-status").value;
+        var res = await db.from("vendor_applications").update({ status: v }).eq("id", r.id).select();
+        if (res.error) throw res.error;
+        if (!res.data || !res.data.length) throw new Error("no row updated");
+        r.status = v;
+        closeModal(); renderApplications(); toast("Status updated.");
+      } catch (err) {
+        toast("Couldn't save the status: " + (err.message || err));
+      }
+    });
+  }
+
+  async function deleteApplication(id, btn) {
+    var row = cache.applications.filter(function (x) { return x.id === id; })[0];
+    if (!row) return;
+    var ok = window.confirm("Delete the application from \"" + row.business_name + "\"?\n\nThis removes it from the database for good. It cannot be undone.");
+    if (!ok) return;
+    if (btn) btn.disabled = true;
+    try {
+      var res = await db.from("vendor_applications").delete().eq("id", id).select();
+      if (res.error) throw res.error;
+      if (!res.data || !res.data.length) throw new Error("nothing was deleted");
+      cache.applications = cache.applications.filter(function (x) { return x.id !== id; });
+      renderApplications();
+      toast("Application deleted.");
+    } catch (err) {
+      if (btn) btn.disabled = false;
+      toast("Couldn't delete it: " + (err.message || err));
+    }
+  }
+
+  function applyShareLink() {
+    return location.origin + "/apply/";
   }
 
   /* ---------- Internal pack documents ----------
@@ -2822,6 +3018,14 @@
     $("#enquiry-filter").addEventListener("change", renderEnquiries);
     var intakeFilter = $("#intake-filter");
     if (intakeFilter) intakeFilter.addEventListener("change", renderIntakes);
+    var appFilter = $("#application-filter");
+    if (appFilter) appFilter.addEventListener("change", renderApplications);
+    var appCopy = $("#application-copy-link");
+    if (appCopy) appCopy.addEventListener("click", function () {
+      var url = applyShareLink();
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast("Apply link copied."); }, function () { window.prompt("Copy this link:", url); });
+      else window.prompt("Copy this link:", url);
+    });
     var internalReload = $("#internal-reload");
     if (internalReload) internalReload.addEventListener("click", function () {
       $("#internal-list").innerHTML = '<div class="empty">Loading…</div>';
