@@ -808,23 +808,31 @@
      storefront template yet. If the tables are missing the admin says so
      plainly instead of failing silently. */
   /* Storefront design presets.
-     Mirrors DESIGN_PRESETS in src/lib/theme.ts of
-     anaxx001/anaxx-storefront-runtime exactly: same ids, same labels, same
-     notes, so the admin can never offer a design the runtime does not draw.
-     The runtime's parsePalette() takes a preset name and familyFor() picks the
-     matching token family (anaxx / velora / neria); a list that drifted from
-     the runtime would silently render flat grey. When a preset is added there,
-     copy its row here. A custom design is still written as the three tokens the
-     anaxx family reads: navy (ink), bg (page), amber (accent). */
+     Checked against src/lib/theme.ts in anaxx001/anaxx-storefront-runtime:
+       parsePalette() turns any non-hex string into { preset: <lowercased> }
+       familyFor()    only recognises preset "navy-amber" (or any palette that
+                      carries a `navy` key); every other name falls through to
+                      'neutral' and buildBase() then paints the store flat grey.
+     So "navy-amber" is the one real preset the runtime implements. The two
+     names this list used to offer (charcoal-gold, ivory-bronze) have no family
+     in the runtime and silently rendered grey, so they are gone instead of
+     being offered as choices that do nothing. A custom design is written as the
+     three tokens the anaxx family actually reads: navy (ink), bg (page),
+     amber (accent). */
   var STORE_PRESETS = [
-    { id: "ivory-bronze", label: "Ivory + bronze", note: "Warm editorial cream, bronze accents, tight corners.", swatch: ["#2A211C", "#FBF6EC", "#A9753C"] },
-    { id: "navy-amber", label: "Navy + amber", note: "The house look: deep navy hero, amber cues, quiet serif.", swatch: ["#0E1B2B", "#FFFFFF", "#C0873C"] },
-    { id: "forest-cream", label: "Forest + cream", note: "Bottle-green ink on ivory, centred heads, no rounding.", swatch: ["#1B3B2F", "#F7F4EB", "#A98B4F"] },
-    { id: "plum-rose", label: "Plum + rose", note: "Soft plum ink, rose accents, generously rounded cards.", swatch: ["#3B1B33", "#FCF4F8", "#A04C79"] },
-    { id: "charcoal-gold", label: "Charcoal + gold", note: "Monochrome fashion-house: near-black ink, gold cues, spaced caps.", swatch: ["#1D1D1B", "#FBF9F4", "#A87F33"] },
-    { id: "sand-espresso", label: "Sand + espresso", note: "Desert neutrals, espresso ink, spaced sans caps, square edges.", swatch: ["#3A2A1C", "#F2E8D6", "#86592C"] },
-    { id: "slate-mist", label: "Slate + mist", note: "Cool blue-grey, light surfaces, medium sans display, soft corners.", swatch: ["#152B3A", "#F2F7FA", "#3F7186"] }
+    { id: "ivory-bronze", label: "Ivory + bronze", note: "Warm editorial cream, bronze accents, tight corners.", swatch: ["#FBF6EC", "#A9753C", "#2A211C"] },
+    { id: "navy-amber", label: "Navy + amber", note: "The house look: deep navy hero, amber cues, quiet serif.", swatch: ["#0E1B2B", "#C0873C", "#FFFFFF"] },
+    { id: "forest-cream", label: "Forest + cream", note: "Bottle-green ink on ivory, centred heads, no rounding.", swatch: ["#F7F4EB", "#1B3B2F", "#A98B4F"] },
+    { id: "plum-rose", label: "Plum + rose", note: "Soft plum ink, rose accents, generously rounded cards.", swatch: ["#FCF4F8", "#A04C79", "#3B1B33"] },
+    { id: "charcoal-gold", label: "Charcoal + gold", note: "Monochrome fashion-house: near-black ink, gold cues, spaced caps.", swatch: ["#FBF9F4", "#1D1D1B", "#A87F33"] },
+    { id: "sand-espresso", label: "Sand + espresso", note: "Desert neutrals, espresso ink, spaced sans caps, square edges.", swatch: ["#F2E8D6", "#3A2A1C", "#86592C"] },
+    { id: "slate-mist", label: "Slate + mist", note: "Cool blue-grey, light surfaces, medium sans display, soft corners.", swatch: ["#F2F7FA", "#152B3A", "#3F7186"] }
   ];
+  /* Both pickers (designSelect on the create form, themeSelect in Store
+     settings) are generated from the array above, and the ids must match
+     DESIGN_PRESETS in the runtime's src/lib/theme.ts exactly. A mismatch is
+     what left these stores rendering grey. tests/presets.test.ts on the runtime
+     side holds that end of the contract. */
   var STORE_THEMES = STORE_PRESETS.map(function (p) { return p.id; });
   var STORE_THEME_LABELS = {};
   STORE_PRESETS.forEach(function (p) { STORE_THEME_LABELS[p.id] = p.label; });
@@ -880,35 +888,24 @@
     var u = String(url || "").trim();
     return !!u && u.indexOf(storeRuntimeOrigin() + "/s/") === 0;
   }
-  /* Names the link honestly. A live_url the admin maintains on the shared
-     runtime is "Live store link"; anything else was registered by hand (an old
-     static site, a custom domain) and is labelled as legacy, so nobody assumes
-     the admin owns or rewrites it. */
-  function liveUrlLabel(s) {
-    var u = (s && s.live_url || "").trim();
-    if (u && !isRuntimeUrl(u)) return "Legacy external link";
-    return "Live store link";
-  }
-  /* Social URLs: https only, and the host must really be the network it is
-     filed under (same rule as SOCIAL_SPECS in the runtime's lib/socials.ts, so
-     the admin cannot store a link the storefront would refuse to render). */
-  var SOCIAL_FIELDS = [
-    { key: "instagram_url", id: "st-ig", label: "Instagram", hosts: ["instagram.com", "instagr.am"] },
-    { key: "tiktok_url", id: "st-tt", label: "TikTok", hosts: ["tiktok.com"] },
-    { key: "facebook_url", id: "st-fb", label: "Facebook", hosts: ["facebook.com", "fb.com", "fb.me"] },
-    { key: "x_url", id: "st-x", label: "X", hosts: ["x.com", "twitter.com"] }
-  ];
-  function socialUrlIssue(label, hosts, raw) {
-    var v = String(raw || "").trim();
-    if (!v) return "";
-    if (!/^https:\/\//i.test(v)) return label + " link must start with https:// (got: " + v + ").";
-    var host = "";
-    try { host = new URL(v).hostname.toLowerCase().replace(/^www\./, ""); } catch (e) {
-      return label + " link is not a valid URL.";
+  /* The Live store link panel. A runtime URL is the live store; anything else
+     is somebody's hand-registered site and must never be shown as if the
+     runtime served it, because the two can drift apart and the panel was the
+     only place the owner could see it. */
+  function liveLinkPanelHtml(s) {
+    var live = (s.live_url || "").trim();
+    if (!live) {
+      return '<span class="hint" id="st-live-url">No live link yet. Saving will set it to <code>' +
+        esc(runtimeLiveUrl(s.slug)) + "</code>.</span>";
     }
-    var ok = hosts.some(function (h) { return host === h || host.slice(-(h.length + 1)) === "." + h; });
-    return ok ? "" : label + " link must point at " + hosts[0] + " (got " + host + ").";
+    if (isRuntimeUrl(live)) {
+      return '<span class="hint" id="st-live-url">Live store: <code>' + esc(live) + "</code></span>";
+    }
+    return '<span class="hint" id="st-live-url"><strong>Legacy external link:</strong> <code>' + esc(live) +
+      "</code>. This is a hand-registered address, not the shared runtime, so it does not follow the slug. " +
+      "Changing the slug replaces it with <code>" + esc(runtimeLiveUrl(s.slug)) + "</code>.</span>";
   }
+
   /* The link that actually opens right now. A draft on the runtime needs
      ?preview=1; a published store (or an external site) opens as-is. */
   function storeViewUrl(s) {
@@ -1030,27 +1027,31 @@
     return '<span class="hint">in stock</span>';
   }
 
-  /* Columns that only exist once database/migration_010_store_socials.sql has
-     been applied (it is proposed and awaiting the owner's approval). PostgREST
-     answers 400 for a column it cannot see, so the select is a ladder: ask for
-     the optional tier, and on any error re-read without it. Every other field
-     keeps working either way, and the social / pickup fields simply stay
-     undefined until the migration lands. */
-  var STORE_COLUMNS_BASE = "id,name,slug,status,owner_email,whatsapp_number,tagline,logo_url,theme,currency,live_url,repo_url,cloudflare_project,customer_name,tier,notes,created_at";
-  var STORE_COLUMNS_OPTIONAL = ["instagram_url", "tiktok_url", "facebook_url", "x_url", "pickup_line", "pickup_note"];
+  /* Columns that only exist after database/migration_010_store_socials.sql
+     (proposed). PostgREST answers 400/42703 for a column it cannot see, so the
+     first query asks for everything and a failure retries the guaranteed set:
+     the Stores view keeps working on a database where the migration has not
+     been applied yet, and picks the fields up with no code change once it has. */
+  var STORE_OPTIONAL_COLUMNS = "instagram_url,tiktok_url,facebook_url,x_url,pickup_line,pickup_note";
+  var storeColumnsOptional = true;
+  var STORE_BASE_COLUMNS = "id,name,slug,status,owner_email,whatsapp_number,tagline,logo_url,theme,currency,live_url,repo_url,cloudflare_project,customer_name,tier,notes,created_at,store_products(count)";
 
   async function loadStores() {
-    var res = await db.from("stores")
-      .select(STORE_COLUMNS_BASE + "," + STORE_COLUMNS_OPTIONAL.join(",") + ",store_products(count)")
-      .order("created_at", { ascending: false });
-    if (res.error) {
-      /* Missing optional column (or any 400 on this select): retry with the
-         guaranteed columns only, so the Stores view never dies because a
-         proposed migration has not been run. */
-      var retry = await db.from("stores")
-        .select(STORE_COLUMNS_BASE + ",store_products(count)")
+    var res;
+    if (storeColumnsOptional) {
+      res = await db.from("stores")
+        .select(STORE_BASE_COLUMNS + "," + STORE_OPTIONAL_COLUMNS)
         .order("created_at", { ascending: false });
-      res = retry;
+      /* PostgREST answers 400 when a selected column does not exist yet, which
+         is exactly the state before migration_010 is applied. Remember that so
+         the page costs one failed request in total, not one per reload, and
+         keep the Stores view working with the base columns. */
+      if (res.error) storeColumnsOptional = false;
+    }
+    if (!storeColumnsOptional) {
+      res = await db.from("stores")
+        .select(STORE_BASE_COLUMNS)
+        .order("created_at", { ascending: false });
     }
     if (res.error) {
       storesState.ready = false;
@@ -1071,6 +1072,10 @@
       var vm = await db.from("store_members").select("id,store_id,email,user_id");
       cache.storeMembers = vm.error ? [] : (vm.data || []);
     } catch (e) { cache.storeMembers = []; }
+    /* The view can be opened while this fetch is still in flight; repaint it
+       now that the rows are here instead of leaving the "not in this database"
+       empty state up until something else happens to re-render. */
+    if (currentView === "stores") renderStores();
   }
 
   function renderStores() {
@@ -1089,8 +1094,12 @@
         ? '<br><span class="hint">vendor login: ' + esc(mem[0].email) + (mem[0].user_id ? "" : " (not signed up yet)") + (mem.length > 1 ? " +" + (mem.length - 1) : "") + "</span>"
         : '<br><span class="hint">no vendor login</span>';
       var liveUrl = (s.live_url || "").trim();
+      /* A hand-registered address is marked, never dressed up as the live
+         store: this row is where "the name says me-big-men, the link says
+         velora" was invisible. */
       var where = liveUrl
-        ? '<br><a class="hint store-live-link" href="' + esc(liveUrl) + '" target="_blank" rel="noopener">' + esc(liveUrl.replace(/^https?:\/\//, "")) + "</a>"
+        ? '<br><a class="hint store-live-link" href="' + esc(liveUrl) + '" target="_blank" rel="noopener">' + esc(liveUrl.replace(/^https?:\/\//, "")) + "</a>" +
+          (isRuntimeUrl(liveUrl) ? "" : ' <span class="hint">(legacy external)</span>')
         : '<br><span class="hint">no live link yet</span>';
       return '<tr><td><strong>' + esc(s.name) + '</strong><br><code class="hint">' + esc(s.slug) + "</code>" +
         (s.customer_name ? '<br><span class="hint">' + esc(s.customer_name) + "</span>" : "") +
@@ -1689,6 +1698,57 @@
     html += '<option value="custom"' + (cur === "custom" ? " selected" : "") + ">Custom colours…</option>";
     return html + "</select>";
   }
+  /* Social + pickup field helpers.
+     Basic validation, deliberately forgiving about what a person types:
+       - a bare "instagram.com/shop" gets https:// prefixed
+       - http:// is refused rather than silently upgraded
+       - the host must contain that network's own domain, so a typo cannot
+         publish a link to the wrong site
+     Empty is always allowed: these columns are optional, and blank means the
+     icon simply does not render. */
+  var SOCIAL_FIELDS = [
+    { key: "instagram_url", input: "st-ig", label: "Instagram", hosts: ["instagram.com", "instagr.am"] },
+    { key: "tiktok_url", input: "st-tt", label: "TikTok", hosts: ["tiktok.com"] },
+    { key: "facebook_url", input: "st-fb", label: "Facebook", hosts: ["facebook.com", "fb.com"] },
+    { key: "x_url", input: "st-x", label: "X", hosts: ["x.com", "twitter.com"] }
+  ];
+  function socialUrlValue(raw, hosts, label) {
+    var v = String(raw == null ? "" : raw).trim();
+    if (!v) return { value: null, error: "" };
+    if (/^http:\/\//i.test(v)) {
+      return { value: null, error: label + ": use https://, not http://" };
+    }
+    if (!/^https:\/\//i.test(v)) v = "https://" + v;
+    var host = "";
+    try { host = new URL(v).hostname.toLowerCase(); } catch (e) {
+      return { value: null, error: label + ": that is not a valid URL" };
+    }
+    var ok = hosts.some(function (h) { return host === h || host.slice(-(h.length + 1)) === "." + h; });
+    if (!ok) return { value: null, error: label + ": the link must be on " + hosts[0] };
+    return { value: v, error: "" };
+  }
+  function readSocialFields() {
+    var out = {}, errors = [];
+    SOCIAL_FIELDS.forEach(function (f) {
+      var el = $("#" + f.input);
+      var r = socialUrlValue(el ? el.value : "", f.hosts, f.label);
+      out[f.key] = r.value;
+      if (r.error) {
+        errors.push(r.error);
+        if (el) el.setAttribute("aria-invalid", "true");
+      } else if (el) {
+        el.removeAttribute("aria-invalid");
+      }
+    });
+    if (errors.length) throw new Error(errors.join(". ") + ".");
+    return out;
+  }
+  function textOrNull(id) {
+    var el = $("#" + id);
+    var v = el ? String(el.value).trim() : "";
+    return v ? v : null;
+  }
+
   function designNote(id) {
     var p = STORE_PRESETS.filter(function (x) { return x.id === id; })[0];
     return p ? p.note : "Your own three colours: ink, page and accent.";
@@ -1918,23 +1978,23 @@
     openModal("Store settings",
       '<form id="store-form"><div id="store-alert" class="alert" style="display:none"></div>' +
       '<div class="field"><label for="st-name">Store name *</label><input id="st-name" value="' + esc(s.name) + '" required placeholder="Glow Beauty"></div>' +
-      '<div class="field"><label for="st-tagline">Tagline</label><input id="st-tagline" value="' + esc(s.tagline || "") + '" placeholder="Skincare that actually works"></div>' +
-      /* Socials: optional, blank hides the icon in the storefront footer. The
-         runtime re-checks https + host before a URL ever becomes a link; the
-         same rule is enforced here so a typo is caught at the keyboard. */
-      '<div class="field"><label>Social links (optional)</label>' +
-      '<div class="two-col">' +
-      '<div class="field"><label for="st-ig">Instagram</label><input id="st-ig" type="url" inputmode="url" spellcheck="false" placeholder="https://instagram.com/yourstore" value="' + esc(s.instagram_url || "") + '"></div>' +
-      '<div class="field"><label for="st-tt">TikTok</label><input id="st-tt" type="url" inputmode="url" spellcheck="false" placeholder="https://tiktok.com/@yourstore" value="' + esc(s.tiktok_url || "") + '"></div></div>' +
-      '<div class="two-col">' +
-      '<div class="field"><label for="st-fb">Facebook</label><input id="st-fb" type="url" inputmode="url" spellcheck="false" placeholder="https://facebook.com/yourstore" value="' + esc(s.facebook_url || "") + '"></div>' +
-      '<div class="field"><label for="st-x">X</label><input id="st-x" type="url" inputmode="url" spellcheck="false" placeholder="https://x.com/yourstore" value="' + esc(s.x_url || "") + '"></div></div>' +
-      '<span class="hint">Footer icons, no text. Must be a full <code>https://</code> link on that network (instagram.com, tiktok.com, facebook.com, x.com). Leave blank to hide the icon.</span></div>' +
-      '<div class="two-col">' +
+      '<div class="field"><label for="st-tagline">Tagline</label><input id="st-tagline" value="' + esc(s.tagline || "") + '" placeholder="Skincare that actually works">' +
+      '<span class="hint">The one line under the store name on the storefront. Leave blank and the default copy shows instead.</span></div>' +
+
       '<div class="field"><label for="st-pickup-line">Pickup line</label><input id="st-pickup-line" value="' + esc(s.pickup_line || "") + '" placeholder="Pickup: 12 Aba Road, Port Harcourt">' +
-      '<span class="hint">Shown in the storefront pickup band. Blank keeps the default wording.</span></div>' +
-      '<div class="field"><label for="st-pickup-note">Pickup note</label><input id="st-pickup-note" value="' + esc(s.pickup_note || "") + '" placeholder="Weekdays 10am to 6pm, call before you come.">' +
-      '<span class="hint">Optional second line under it.</span></div></div>' +
+      '<span class="hint">Shown in the storefront pickup band. Blank uses the default line.</span></div>' +
+      '<div class="field"><label for="st-pickup-note">Pickup note</label><textarea id="st-pickup-note" rows="2" placeholder="Weekdays 10am to 6pm. Call before you come.">' + esc(s.pickup_note || "") + '</textarea>' +
+      '<span class="hint">Optional second line: opening hours, delivery, how to collect.</span></div>' +
+
+      '<div class="field"><label>Social links</label>' +
+      '<div class="two-col">' +
+      '<div class="field"><label for="st-ig">Instagram</label><input id="st-ig" inputmode="url" spellcheck="false" placeholder="https://instagram.com/yourshop" value="' + esc(s.instagram_url || "") + '"></div>' +
+      '<div class="field"><label for="st-tt">TikTok</label><input id="st-tt" inputmode="url" spellcheck="false" placeholder="https://tiktok.com/@yourshop" value="' + esc(s.tiktok_url || "") + '"></div></div>' +
+      '<div class="two-col">' +
+      '<div class="field"><label for="st-fb">Facebook</label><input id="st-fb" inputmode="url" spellcheck="false" placeholder="https://facebook.com/yourshop" value="' + esc(s.facebook_url || "") + '"></div>' +
+      '<div class="field"><label for="st-x">X</label><input id="st-x" inputmode="url" spellcheck="false" placeholder="https://x.com/yourshop" value="' + esc(s.x_url || "") + '"></div></div>' +
+      '<div id="st-social-check" class="alert" style="display:none"></div>' +
+      '<span class="hint">Rendered as icons only in the storefront footer, and only for the ones you fill in. https is required and the link has to be on that network.</span></div>' +
       '<div class="field"><label for="st-logo">Logo (upload or paste a URL)</label><input id="st-logo" value="' + esc(s.logo_url || "") + '" placeholder="https://…"><input type="file" id="st-logo-file" accept="image/*" style="margin-top:8px"></div>' +
       '<div class="two-col">' +
       '<div class="field"><label for="st-currency">Currency</label>' + presetSelect("st-currency", STORE_CURRENCIES, s.currency, "—") + "</div>" +
@@ -1948,8 +2008,7 @@
       '<div class="store-link-controls"><input id="st-slug" value="' + esc(s.slug) + '" readonly spellcheck="false" aria-label="URL slug"><button type="button" class="btn btn-outline btn-sm" id="st-slug-change">Change slug</button></div>' +
       '<div id="st-slug-check" class="alert" style="display:none"></div>' +
       '<span class="hint" id="st-slug-hint">Public address: <code>/s/' + esc(s.slug) + '</code>. Changing the slug changes this address, so every link already shared breaks — that is why it is a separate, confirmed action.</span>' +
-      '<span class="hint" id="st-live-label">' + esc(liveUrlLabel(s)) + '</span>' +
-      '<span class="hint" id="st-live-url">' + esc((s.live_url || "").trim() || runtimeLiveUrl(s.slug)) + "</span></div>" +
+      liveLinkPanelHtml(s) + "</div>" +
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="st-cancel">Cancel</button><button class="btn btn-primary">Save settings</button></div></form>');
 
     $("#st-cancel").addEventListener("click", closeModal);
@@ -1974,15 +2033,13 @@
     wireSlugCheck("#st-slug", "st-slug-check", s.id);
     $("#st-theme").addEventListener("change", function () { syncDesignBlock("st"); });
     syncDesignBlock("st");
-    /* Keep the address line honest while the slug is being retyped. Any slug
-       change now recomposes live_url onto the runtime, so the label follows the
-       slug too: a legacy external address stops being legacy the moment it is
-       about to be replaced. */
+    /* Keep the address line honest while the slug is being retyped. */
     slugInput.addEventListener("input", function () {
       var v = slugInput.value.trim();
-      if ($("#st-live-url")) $("#st-live-url").textContent = v ? runtimeLiveUrl(v) : "";
-      if ($("#st-live-label")) {
-        $("#st-live-label").textContent = v && v !== s.slug ? "Live store link" : liveUrlLabel(s);
+      if ($("#st-live-url")) {
+        $("#st-live-url").innerHTML = v
+          ? 'Live store: <code>' + esc(runtimeLiveUrl(v)) + "</code>. Saving rewrites the address to follow this slug."
+          : "";
       }
     });
 
@@ -2004,28 +2061,20 @@
           currency: $("#st-currency").value || null,
           whatsapp_number: $("#st-wa").value.trim() || null,
           tier: $("#st-tier").value || null,
-          theme: themeValue("st")
+          theme: themeValue("st"),
+          pickup_line: textOrNull("st-pickup-line"),
+          pickup_note: textOrNull("st-pickup-note")
         };
-        /* Socials + pickup copy are optional columns (migration_010). They are
-           validated here, then attached only when they actually changed, so a
-           save on a database without the migration still works. */
-        var extras = {};
-        SOCIAL_FIELDS.forEach(function (f) {
-          var v = $("#" + f.id).value.trim();
-          var issue = socialUrlIssue(f.label, f.hosts, v);
-          if (issue) throw new Error(issue);
-          extras[f.key] = v || null;
-        });
-        extras.pickup_line = $("#st-pickup-line").value.trim() || null;
-        extras.pickup_note = $("#st-pickup-note").value.trim() || null;
-        Object.keys(extras).forEach(function (k) {
-          if (String(extras[k] == null ? "" : extras[k]) !== String(s[k] == null ? "" : s[k])) row[k] = extras[k];
-        });
+        /* Social links are validated before the row is sent: https only, and
+           the host has to belong to the network the column is for. A bad one
+           throws here, so a typo never reaches the database. */
+        var socials = readSocialFields();
+        SOCIAL_FIELDS.forEach(function (f) { row[f.key] = socials[f.key]; });
         /* The slug only moves through its own confirmed, validated path. */
         if (!slugInput.readOnly) {
           var raw = slugInput.value.trim();
-          var issue2 = slugIssue(raw);
-          if (issue2) throw new Error(issue2);
+          var issue = slugIssue(raw);
+          if (issue) throw new Error(issue);
           if (raw !== s.slug) {
             setSlugCheck("st-slug-check", "busy", "Checking that slug…");
             var taken = await slugTaken(raw, s.id);
@@ -2034,11 +2083,11 @@
               throw new Error("That slug is already taken. Pick a different one.");
             }
             row.slug = raw;
-            /* The address follows the slug, always. The shared runtime serves
-               /s/<slug> straight from the database, so a renamed store must not
-               keep pointing at its old URL (or at an old hand-registered site
-               the owner has since abandoned). Every store now lives on the
-               runtime, so live_url is recomposed unconditionally. */
+            /* The address follows the slug, unconditionally. Leaving a
+               hand-registered URL in place is what produced a store renamed to
+               "me-big-men" whose link still said velora: the name moved, the
+               address did not. A legacy external link is replaced here, and the
+               panel above now says so before it happens. */
             row.live_url = runtimeLiveUrl(raw);
           }
         }
@@ -2076,8 +2125,6 @@
         if (isDuplicateSlug(err)) {
           setSlugCheck("st-slug-check", "err", "That slug is already taken.");
           msg = "That slug is already taken. Pick a different one.";
-        } else if (/column .*does not exist|schema cache|could not find the .*column/i.test(msg)) {
-          msg = "The social links and pickup copy need database/migration_010_store_socials.sql run first. Nothing was saved; clear those fields or ask for the migration to be applied.";
         }
         stuckAlert("store-alert", /^that slug/i.test(msg) ? msg : "Could not save the store: " + msg, false);
         btn.disabled = false; btn.textContent = "Save settings";

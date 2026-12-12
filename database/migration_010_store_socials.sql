@@ -1,41 +1,106 @@
--- ============================================================
--- Migration 010 — store socials + editable pickup copy
+-- migration_010_store_socials.sql
 --
--- STATUS: PROPOSED, AWAITING THE OWNER'S APPROVAL. Not applied. The admin
--- ships tolerant of these columns being absent: when PostgREST answers 400 the
--- admin re-reads the stores table without this optional tier, so the Stores
--- view keeps working either way.
+-- STATUS: PROPOSED, NOT APPLIED. Awaiting the owner's approval.
+-- Nothing in this file has been run against the database. Apply it from the
+-- Supabase SQL editor only after the owner says go.
 --
--- Additive, idempotent and nullable: every column is text, every one may be
--- NULL, no existing row is rewritten, no policy or grant changes.
--- Nothing here is required for a store to render; the shared runtime
--- (anaxx001/anaxx-storefront-runtime) already falls back to today's defaults
--- when these are missing or blank.
+-- What it adds (all on public.stores, all nullable, all text):
+--   instagram_url, tiktok_url, facebook_url, x_url: the store's own social
+--     profiles. The storefront runtime renders each one as an ICON-ONLY link in
+--     the footer, only when it is set, and only after validating that it is
+--     https and that the host really belongs to that network.
+--   pickup_line: one customer-facing line for the pickup band
+--                  (e.g. "Pickup: 12 Aba Road, Port Harcourt").
+--   pickup_note: a second, optional line (hours, "call before you come").
 --
---   instagram_url  https://instagram.com/<handle>   footer icon, blank = hidden
---   tiktok_url     https://tiktok.com/@<handle>
---   facebook_url   https://facebook.com/<page>
---   x_url          https://x.com/<handle>
---   pickup_line    "Pickup: 12 Aba Road, Port Harcourt"
---   pickup_note    "Weekdays 10am to 6pm, call before you come."
+-- Both pickup fields fall back to the runtime's default copy when blank, so an
+-- empty column changes nothing on the page.
 --
--- Host correctness for the four socials is enforced in the admin form and
--- re-checked by the runtime before a URL becomes a tappable link, so no check
--- constraint is added here (a bad host can never render, and a constraint
--- would only block edits on drift).
+-- Why nullable and no defaults: every existing store must read exactly as it
+-- does today until the owner fills something in. No backfill, no rewrite of
+-- live rows, no RLS change, no grant change.
 --
--- ROLLBACK (run only if this migration must be undone):
---   alter table public.stores drop column if exists instagram_url;
---   alter table public.stores drop column if exists tiktok_url;
---   alter table public.stores drop column if exists facebook_url;
---   alter table public.stores drop column if exists x_url;
---   alter table public.stores drop column if exists pickup_line;
---   alter table public.stores drop column if exists pickup_note;
--- ============================================================
+-- Safe to run twice: every statement is IF NOT EXISTS, and the constraints are
+-- added inside a guard that skips them when they already exist.
+--
+-- ROLLBACK (only if the owner wants it undone; drops any socials/copy typed in):
+--   ALTER TABLE public.stores DROP CONSTRAINT IF EXISTS stores_instagram_url_chk;
+--   ALTER TABLE public.stores DROP CONSTRAINT IF EXISTS stores_tiktok_url_chk;
+--   ALTER TABLE public.stores DROP CONSTRAINT IF EXISTS stores_facebook_url_chk;
+--   ALTER TABLE public.stores DROP CONSTRAINT IF EXISTS stores_x_url_chk;
+--   ALTER TABLE public.stores DROP COLUMN IF EXISTS instagram_url;
+--   ALTER TABLE public.stores DROP COLUMN IF EXISTS tiktok_url;
+--   ALTER TABLE public.stores DROP COLUMN IF EXISTS facebook_url;
+--   ALTER TABLE public.stores DROP COLUMN IF EXISTS x_url;
+--   ALTER TABLE public.stores DROP COLUMN IF EXISTS pickup_line;
+--   ALTER TABLE public.stores DROP COLUMN IF EXISTS pickup_note;
+--
+-- Transactional: run the whole file as one statement batch (the SQL editor does
+-- this by default). If anything fails, nothing is committed.
 
-alter table public.stores add column if not exists instagram_url text;
-alter table public.stores add column if not exists tiktok_url    text;
-alter table public.stores add column if not exists facebook_url  text;
-alter table public.stores add column if not exists x_url         text;
-alter table public.stores add column if not exists pickup_line   text;
-alter table public.stores add column if not exists pickup_note   text;
+begin;
+
+alter table public.stores
+  add column if not exists instagram_url text,
+  add column if not exists tiktok_url    text,
+  add column if not exists facebook_url  text,
+  add column if not exists x_url         text,
+  add column if not exists pickup_line   text,
+  add column if not exists pickup_note   text;
+
+comment on column public.stores.instagram_url is
+  'Instagram profile URL. Rendered icon-only in the storefront footer when set.';
+comment on column public.stores.tiktok_url is
+  'TikTok profile URL. Rendered icon-only in the storefront footer when set.';
+comment on column public.stores.facebook_url is
+  'Facebook page URL. Rendered icon-only in the storefront footer when set.';
+comment on column public.stores.x_url is
+  'X (Twitter) profile URL. Rendered icon-only in the storefront footer when set.';
+comment on column public.stores.pickup_line is
+  'Customer-facing pickup line for the storefront band. Blank falls back to the runtime default.';
+comment on column public.stores.pickup_note is
+  'Optional second pickup line (hours, instructions). Blank falls back to the runtime default.';
+
+-- Cheap shape guards. Deliberately permissive: https only, and the host must
+-- contain the network's own domain, so a typo cannot publish a link to the
+-- wrong site. Anything they reject, the admin refuses before it is ever sent,
+-- and the runtime refuses again at render time.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'stores_instagram_url_chk'
+  ) then
+    alter table public.stores add constraint stores_instagram_url_chk
+      check (instagram_url is null or (instagram_url ~* '^https://' and instagram_url ~* 'instagram\.com|instagr\.am'));
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint where conname = 'stores_tiktok_url_chk'
+  ) then
+    alter table public.stores add constraint stores_tiktok_url_chk
+      check (tiktok_url is null or (tiktok_url ~* '^https://' and tiktok_url ~* 'tiktok\.com'));
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint where conname = 'stores_facebook_url_chk'
+  ) then
+    alter table public.stores add constraint stores_facebook_url_chk
+      check (facebook_url is null or (facebook_url ~* '^https://' and facebook_url ~* 'facebook\.com|fb\.com'));
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint where conname = 'stores_x_url_chk'
+  ) then
+    alter table public.stores add constraint stores_x_url_chk
+      check (x_url is null or (x_url ~* '^https://' and x_url ~* 'x\.com|twitter\.com'));
+  end if;
+end $$;
+
+commit;
+
+-- Read-back, to confirm the six columns exist after applying:
+--   select column_name, data_type, is_nullable
+--     from information_schema.columns
+--    where table_schema = 'public' and table_name = 'stores'
+--      and column_name in ('instagram_url','tiktok_url','facebook_url','x_url','pickup_line','pickup_note')
+--    order by column_name;
