@@ -1,0 +1,90 @@
+{
+  "slug": "support-and-change-request",
+  "form_no": 10,
+  "kind": "form",
+  "audience": "public",
+  "title": "Support / change request",
+  "purpose": "Separate a fault report from a request for new work.",
+  "summary": "One place to log what broke, what was expected and what happened, so a fault is not confused with new scope.",
+  "sections": [
+    {
+      "legend": "Request",
+      "fields": [
+        {
+          "label": "Client/business",
+          "type": "text"
+        },
+        {
+          "label": "Store URL",
+          "type": "text"
+        },
+        {
+          "label": "Date submitted",
+          "type": "text"
+        },
+        {
+          "label": "Contact name and number",
+          "type": "text"
+        },
+        {
+          "label": "Request type",
+          "type": "multi",
+          "options": [
+            "Something is broken / technical issue",
+            "Incorrect content or product information",
+            "Product/catalogue update",
+            "Change to existing design or layout",
+            "New feature or additional work",
+            "Access/login assistance"
+          ],
+          "other": "Other"
+        },
+        {
+          "label": "Describe the issue or request",
+          "type": "multiline",
+          "lines": 3
+        },
+        {
+          "label": "Where does it occur? (page/product/device/browser)",
+          "type": "text"
+        },
+        {
+          "label": "When did it first occur?",
+          "type": "text"
+        },
+        {
+          "label": "Steps to reproduce (if applicable)",
+          "type": "text"
+        },
+        {
+          "label": "What did you expect to happen?",
+          "type": "text"
+        },
+        {
+          "label": "What happened instead?",
+          "type": "text"
+        },
+        {
+          "label": "Screenshots or screen recording attached?",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No"
+          ]
+        }
+      ]
+    },
+    {
+      "legend": "Priority/impact",
+      "type": "choice",
+      "options": [
+        "Store unavailable",
+        "Ordering/contact flow affected",
+        "One or more products affected",
+        "Visual/content issue",
+        "General question / new request"
+      ]
+    }
+  ],
+  "closing": null
+}

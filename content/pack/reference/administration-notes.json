@@ -1,0 +1,19 @@
+{
+  "slug": "administration-notes",
+  "kind": "reference",
+  "audience": "internal",
+  "title": "Important administration notes",
+  "purpose": "The rules that sit behind every form and message in this pack. Internal guidance, not client-facing copy.",
+  "summary": "Eight internal rules: verify payments in the account, never publish on silence, never promise unquoted features, and get the agreement reviewed.",
+  "numbered": true,
+  "items": [
+    "These templates are operational aids. They do not replace the Service Agreement, quotation, privacy notice or applicable law.",
+    "Keep copies of the accepted quotation, agreement, payment verification, client instructions, preview feedback and written launch approval in the relevant project record.",
+    "Never mark a payment as received based only on a screenshot or transfer notification; verify the funds in the receiving account.",
+    "Never publish solely because the client has stopped responding. Obtain explicit written approval.",
+    "Do not promise features that are not included in the accepted quotation or currently available in the platform.",
+    "Confirm current package limits and portal capabilities from the live Anaxx system before describing them to a client.",
+    "Do not collect or store customer payment-card data, account passwords, PINs or OTPs in these forms.",
+    "The current standard Service Agreement is intended for ordinary client engagements but has not yet been formally reviewed by a Nigerian legal practitioner. Arrange professional review as the business develops, especially for privacy/data protection, liability, refunds, termination and dispute provisions."
+  ]
+}

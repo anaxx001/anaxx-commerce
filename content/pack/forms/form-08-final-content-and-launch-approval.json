@@ -1,0 +1,59 @@
+{
+  "slug": "final-content-and-launch-approval",
+  "form_no": 8,
+  "kind": "form",
+  "audience": "public",
+  "title": "Final content and launch approval",
+  "purpose": "Obtain explicit written approval before the storefront is made publicly live.",
+  "summary": "The written go-ahead. Nine final checks, then the approval statement the client signs before the store goes public.",
+  "sections": [
+    {
+      "legend": "Store",
+      "fields": [
+        {
+          "label": "Client/business",
+          "type": "text"
+        },
+        {
+          "label": "Store name and URL",
+          "type": "text"
+        },
+        {
+          "label": "Final preview URL",
+          "type": "text"
+        },
+        {
+          "label": "Date",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "legend": "Client final checks",
+      "type": "checklist",
+      "items": [
+        "Business name and contact details are correct.",
+        "WhatsApp number and ordering message are correct.",
+        "Product names, descriptions and prices are correct.",
+        "Product photographs are approved for use.",
+        "Categories and product availability are correct.",
+        "Delivery/pickup information is correct.",
+        "Social media links are correct.",
+        "Storefront has been reviewed on a mobile device.",
+        "I have raised all corrections that are within the agreed scope."
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Approval statement",
+    "body": [
+      "I have reviewed the final preview and approve the storefront for public publishing. I confirm that the business information, product details, prices, images and instructions supplied or approved by me are accurate. I authorise Anaxx Commerce to publish the storefront."
+    ],
+    "lines": [
+      "Client name",
+      "Business",
+      "Written approval/signature",
+      "Date and time"
+    ]
+  }
+}

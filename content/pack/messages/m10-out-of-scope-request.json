@@ -1,0 +1,19 @@
+{
+  "slug": "m10-out-of-scope-request",
+  "letter": "J",
+  "kind": "message",
+  "audience": "public",
+  "title": "Out-of-scope request",
+  "summary": "When the ask falls outside the quotation or the support scope.",
+  "purpose": "When the ask falls outside the quotation or the support scope.",
+  "subject": null,
+  "body": [
+    "Hello [CLIENT NAME],",
+    "",
+    "Thank you for the request. This appears to fall outside the work included in the current quotation/support scope.",
+    "",
+    "We can assess it as additional work and provide a separate cost and timeline for your approval before proceeding.",
+    "",
+    "Regards, Anaxx Commerce"
+  ]
+}

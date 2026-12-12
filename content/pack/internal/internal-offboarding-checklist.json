@@ -1,0 +1,27 @@
+{
+  "slug": "internal-offboarding-checklist",
+  "kind": "block",
+  "audience": "internal",
+  "title": "Internal offboarding checklist",
+  "purpose": "The internal steps that follow a store closure or transfer request.",
+  "summary": "Identity, agreement and balance check, export and transfer, access revocation, retention and the final closure record.",
+  "sections": [
+    {
+      "legend": "Closure steps",
+      "type": "checklist",
+      "items": [
+        "Confirm identity and authority of requester.",
+        "Review agreement, outstanding balances and notice requirements.",
+        "Confirm requested action and effective date in writing.",
+        "Explain available export and transfer options.",
+        "Prepare agreed export within the applicable service-agreement timeline.",
+        "Confirm client receipt or retrieval arrangements.",
+        "Revoke vendor/staff access when authorised and appropriate.",
+        "Record domain/hosting responsibilities and any third-party dependencies.",
+        "Apply the agreement’s retrieval and retention provisions.",
+        "Record closure date and final status."
+      ]
+    }
+  ],
+  "closing": null
+}

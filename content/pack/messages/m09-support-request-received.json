@@ -1,0 +1,19 @@
+{
+  "slug": "m09-support-request-received",
+  "letter": "I",
+  "kind": "message",
+  "audience": "public",
+  "title": "Support request received",
+  "summary": "Acknowledge a support message and set the scope-check expectation.",
+  "purpose": "Acknowledge a support message and set the scope-check expectation.",
+  "subject": null,
+  "body": [
+    "Hello [CLIENT NAME],",
+    "",
+    "We have received your support request regarding [BRIEF DESCRIPTION]. We will review it and confirm whether it falls within the agreed support scope or requires a separate quotation.",
+    "",
+    "Our standard support hours are Monday to Friday, 9:00 a.m.–5:00 p.m. WAT. We aim to acknowledge requests within one working day; resolution time depends on the nature of the issue.",
+    "",
+    "Regards, Anaxx Commerce"
+  ]
+}

@@ -36,6 +36,16 @@
 /admin/*
   X-Robots-Tag: noindex, nofollow
 
+# The internal pack page and its JSON. These are static files, so this only
+# keeps them out of search results: it is not access control. See the note
+# at the top of pack/internal/index.html.
+/pack/internal/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/content/pack/internal/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cache-Control: no-store
+
 # ---------------------------------------------------------------
 # CACHE POLICY (FIX 2)
 # Rules apply in file order and a path inherits every rule it matches,

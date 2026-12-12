@@ -1,0 +1,106 @@
+{
+  "slug": "payment-receipt",
+  "form_no": 6,
+  "kind": "form",
+  "audience": "public",
+  "title": "Payment record / receipt template",
+  "purpose": "Record payments received. Issue only after funds have been verified in the receiving account.",
+  "summary": "The receipt the owner issues once money has landed and been checked in the account, with the payment status left explicit.",
+  "doc_title": "ANAXX COMMERCE — PAYMENT RECEIPT",
+  "sections": [
+    {
+      "legend": "Payment details",
+      "fields": [
+        {
+          "label": "Receipt number",
+          "type": "text"
+        },
+        {
+          "label": "Date issued",
+          "type": "text"
+        },
+        {
+          "label": "Received from",
+          "type": "text"
+        },
+        {
+          "label": "Business/project",
+          "type": "text"
+        },
+        {
+          "label": "Quotation/reference",
+          "type": "text"
+        },
+        {
+          "label": "Amount received",
+          "type": "text"
+        },
+        {
+          "label": "Amount in words",
+          "type": "text"
+        },
+        {
+          "label": "Payment method",
+          "type": "fixed",
+          "value": "Bank transfer"
+        },
+        {
+          "label": "Payment type",
+          "type": "multi",
+          "options": [
+            "50% project deposit",
+            "Final balance",
+            "Approved add-on"
+          ],
+          "other": "Other"
+        }
+      ]
+    },
+    {
+      "legend": "Summary",
+      "fields": [
+        {
+          "label": "Total project fee",
+          "type": "text"
+        },
+        {
+          "label": "Total paid to date",
+          "type": "text"
+        },
+        {
+          "label": "Outstanding balance",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "legend": "Payment status",
+      "type": "checklist",
+      "items": [
+        "Part payment received",
+        "Paid in full",
+        "Payment pending verification — NOT a receipt/confirmation"
+      ]
+    },
+    {
+      "legend": "Issued by",
+      "fields": [
+        {
+          "label": "Issued by",
+          "type": "text"
+        },
+        {
+          "label": "Anaxx Commerce contact",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Note",
+    "body": [
+      "This receipt confirms only the amount stated as received and verified. It does not alter the agreed scope or payment terms."
+    ],
+    "lines": []
+  }
+}

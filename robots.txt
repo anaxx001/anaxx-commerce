@@ -4,6 +4,8 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
+Disallow: /pack/internal/
+Disallow: /content/pack/internal/
 
 # Sitemap — replace YOURDOMAIN.COM with the real domain once it is set
 # (see sitemap.xml, which carries the same placeholder).

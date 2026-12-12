@@ -1,0 +1,25 @@
+{
+  "slug": "m08-store-launched",
+  "letter": "H",
+  "kind": "message",
+  "audience": "public",
+  "title": "Store launched",
+  "summary": "When the store is public and the handover details are ready to send.",
+  "purpose": "When the store is public and the handover details are ready to send.",
+  "subject": null,
+  "body": [
+    "Hello [CLIENT NAME],",
+    "",
+    "Your storefront is now live:",
+    "",
+    "[PUBLIC STORE URL]",
+    "",
+    "The handover details and support contact are included below: [INSERT HANDOVER DETAILS]",
+    "",
+    "Your standard 30-day post-launch support period runs from [START DATE] to [END DATE], subject to the scope and terms of your agreement.",
+    "",
+    "Thank you for choosing Anaxx Commerce.",
+    "",
+    "Regards, Anaxx Commerce"
+  ]
+}

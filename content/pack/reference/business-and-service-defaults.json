@@ -1,0 +1,21 @@
+{
+  "slug": "business-and-service-defaults",
+  "kind": "reference",
+  "audience": "public",
+  "title": "Business and service defaults",
+  "purpose": "The standard terms of service described in every client conversation, unless a signed quotation says otherwise.",
+  "summary": "What Anaxx Commerce does and does not do, the payment split, the delivery estimate, the preview window and the support period.",
+  "items": [
+    "Anaxx Commerce provides digital storefront setup and related catalogue services.",
+    "Storefronts are designed to support product discovery and WhatsApp ordering.",
+    "Unless a quotation says otherwise, customers place orders through the storefront’s WhatsApp ordering flow; Anaxx does not process customer card payments or operate an order-management system.",
+    "The client supplies accurate business information, product details, prices, images and required permissions.",
+    "Anaxx may host and maintain the storefront under the agreed service arrangement. Domain registration and renewal costs are separate unless the quotation expressly includes them.",
+    "Standard payment schedule: 50% deposit to commence; 50% balance cleared before publishing.",
+    "Work begins after the deposit is verified and the required materials are received. The estimated 10–15 working-day delivery period starts from the later of those two events.",
+    "The standard preview period is five working days. If no feedback is received, Anaxx sends a reminder and allows a further five working days. Silence is not approval.",
+    "Two preview revision rounds are included. Each round should be submitted as one consolidated list.",
+    "Publishing requires the client’s written approval and confirmation that the balance has been paid.",
+    "Standard post-launch support period: 30 days, through the agreed WhatsApp support channel, Monday to Friday, 9:00 a.m.–5:00 p.m. WAT. Acknowledgement is targeted within one working day; this is not a promise that every issue will be resolved within that period."
+  ]
+}

@@ -1,0 +1,275 @@
+{
+  "slug": "onboarding-and-project-details",
+  "form_no": 2,
+  "kind": "form",
+  "audience": "public",
+  "title": "Client onboarding and project details",
+  "purpose": "Completed after the client has accepted the quotation and is proceeding with the service.",
+  "summary": "Everything needed to build the store: contact details, store identity, WhatsApp number and policies, catalogue plan, domain arrangement, and the project confirmation.",
+  "sections": [
+    {
+      "letter": "A",
+      "legend": "Client and business details",
+      "fields": [
+        {
+          "no": 1,
+          "label": "Registered or trading business name",
+          "type": "text"
+        },
+        {
+          "no": 2,
+          "label": "Name of primary contact",
+          "type": "text"
+        },
+        {
+          "no": 3,
+          "label": "Contact person’s role",
+          "type": "text"
+        },
+        {
+          "no": 4,
+          "label": "WhatsApp/phone number",
+          "type": "text"
+        },
+        {
+          "no": 5,
+          "label": "Email address",
+          "type": "text"
+        },
+        {
+          "no": 6,
+          "label": "Business address or operating location",
+          "type": "text"
+        },
+        {
+          "no": 7,
+          "label": "Preferred communication channel",
+          "type": "text"
+        },
+        {
+          "no": 8,
+          "label": "Best contact hours",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "letter": "B",
+      "legend": "Store identity",
+      "fields": [
+        {
+          "no": 9,
+          "label": "Preferred storefront name",
+          "type": "text"
+        },
+        {
+          "no": 10,
+          "label": "Preferred store URL/slug (subject to availability)",
+          "type": "text"
+        },
+        {
+          "no": 11,
+          "label": "Short business description/tagline",
+          "type": "text"
+        },
+        {
+          "no": 12,
+          "label": "Main product/service categories",
+          "type": "text"
+        },
+        {
+          "no": 13,
+          "label": "Brand colours (include colour codes if known)",
+          "type": "text"
+        },
+        {
+          "no": 14,
+          "label": "Logo supplied?",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No",
+            "To follow"
+          ]
+        },
+        {
+          "no": 15,
+          "label": "Brand guidelines supplied?",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No"
+          ]
+        },
+        {
+          "no": 16,
+          "label": "Reference websites or visual examples (optional)",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "letter": "C",
+      "legend": "Store configuration",
+      "fields": [
+        {
+          "no": 17,
+          "label": "Main WhatsApp ordering number, including country code",
+          "type": "text"
+        },
+        {
+          "no": 18,
+          "label": "Currency to display",
+          "type": "text"
+        },
+        {
+          "no": 19,
+          "label": "Delivery/pickup information customers should see",
+          "type": "textarea"
+        },
+        {
+          "no": 20,
+          "label": "Business operating hours (if to be displayed)",
+          "type": "textarea"
+        },
+        {
+          "no": 21,
+          "label": "Customer-facing policies or notices to display",
+          "type": "textarea"
+        },
+        {
+          "no": 22,
+          "label": "Social media links to display",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "letter": "D",
+      "legend": "Products and catalogue",
+      "fields": [
+        {
+          "no": 23,
+          "label": "Expected number of products at launch",
+          "type": "text"
+        },
+        {
+          "no": 24,
+          "label": "How will product information be supplied?",
+          "type": "choice",
+          "options": [
+            "Anaxx catalogue template",
+            "Spreadsheet/file supplied by client"
+          ],
+          "other": "Other agreed method"
+        },
+        {
+          "no": 25,
+          "label": "Who is responsible for supplying final product prices?",
+          "type": "text"
+        },
+        {
+          "no": 26,
+          "label": "Who will provide product photographs?",
+          "type": "text"
+        },
+        {
+          "no": 27,
+          "label": "Are any products available in sizes, colours or other variants?",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "after": [
+            {
+              "label": "Details"
+            }
+          ]
+        },
+        {
+          "no": 28,
+          "label": "Any products that must not appear publicly?",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "letter": "E",
+      "legend": "Domain and hosting",
+      "fields": [
+        {
+          "no": 29,
+          "label": "Preferred domain (if applicable)",
+          "type": "text"
+        },
+        {
+          "no": 30,
+          "label": "Domain ownership/registrar (if already purchased)",
+          "type": "text"
+        },
+        {
+          "no": 31,
+          "label": "Who will pay domain registration and renewal charges?",
+          "type": "text"
+        },
+        {
+          "no": 32,
+          "label": "Any existing website that this storefront must replace or link to?",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "letter": "F",
+      "legend": "Project confirmation",
+      "fields": [
+        {
+          "no": 33,
+          "label": "Quotation/reference number",
+          "type": "text"
+        },
+        {
+          "no": 34,
+          "label": "Agreed package/scope",
+          "type": "text"
+        },
+        {
+          "no": 35,
+          "label": "Agreed add-ons",
+          "type": "text"
+        },
+        {
+          "no": 36,
+          "label": "Deposit amount and date paid",
+          "type": "text"
+        },
+        {
+          "no": 37,
+          "label": "Outstanding balance",
+          "type": "text"
+        },
+        {
+          "no": 38,
+          "label": "Target delivery window confirmed",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No"
+          ]
+        }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Client confirmation",
+    "body": [
+      "I confirm that the details supplied are accurate and that I have the authority to provide the business materials and instructions required for this project. I understand that delays in supplying complete materials or approvals may affect the delivery schedule."
+    ],
+    "lines": [
+      "Name",
+      "Signature/confirmation",
+      "Date"
+    ]
+  }
+}

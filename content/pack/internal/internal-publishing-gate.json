@@ -1,0 +1,41 @@
+{
+  "slug": "internal-publishing-gate",
+  "kind": "block",
+  "audience": "internal",
+  "title": "Internal publishing gate (all must be true)",
+  "purpose": "The gate that must pass in full before a storefront is made public.",
+  "summary": "Seven conditions, each one a hard stop, plus who published and the live URL.",
+  "sections": [
+    {
+      "legend": "Pre-publish checks",
+      "type": "checklist",
+      "items": [
+        "Written client launch approval received and saved.",
+        "Final balance verified as cleared.",
+        "Final approved content/build checked.",
+        "Correct store and public URL confirmed.",
+        "WhatsApp ordering flow tested.",
+        "Mobile layout checked.",
+        "Backup/release checkpoint completed according to current procedure."
+      ]
+    },
+    {
+      "legend": "Published by",
+      "fields": [
+        {
+          "label": "Published by",
+          "type": "text"
+        },
+        {
+          "label": "Date/time",
+          "type": "text"
+        },
+        {
+          "label": "Live URL",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "closing": null
+}

@@ -1,0 +1,64 @@
+{
+  "slug": "store-closure-and-offboarding",
+  "form_no": 12,
+  "kind": "form",
+  "audience": "public",
+  "title": "Store closure / offboarding request",
+  "purpose": "Record a client’s request to end or transfer the service.",
+  "summary": "The end-of-service request: what the client wants done, when, who coordinates it, and the acknowledgement they sign.",
+  "sections": [
+    {
+      "legend": "Request",
+      "fields": [
+        {
+          "label": "Client/business",
+          "type": "text"
+        },
+        {
+          "label": "Store URL",
+          "type": "text"
+        },
+        {
+          "label": "Primary contact",
+          "type": "text"
+        },
+        {
+          "label": "Date of request",
+          "type": "text"
+        },
+        {
+          "label": "Requested action",
+          "type": "multi",
+          "options": [
+            "End the service",
+            "Request an export/copy of available client data",
+            "Discuss transfer to another hosting/provider arrangement"
+          ],
+          "other": "Other"
+        },
+        {
+          "label": "Reason (optional)",
+          "type": "textarea"
+        },
+        {
+          "label": "Requested effective date",
+          "type": "text"
+        },
+        {
+          "label": "Preferred contact for closure coordination",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Client acknowledgement",
+    "body": [
+      "I understand that closure, suspension, export, retrieval and any applicable fees or timelines are governed by the signed Service Agreement and quotation. I understand that third-party domain and hosting arrangements may be separate from Anaxx Commerce."
+    ],
+    "lines": [
+      "Client name",
+      "Date"
+    ]
+  }
+}

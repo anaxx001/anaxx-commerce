@@ -1,0 +1,69 @@
+{
+  "slug": "brand-assets-and-content-checklist",
+  "form_no": 3,
+  "kind": "form",
+  "audience": "public",
+  "title": "Brand assets and content checklist",
+  "purpose": "Track materials required before design and build work can be completed.",
+  "summary": "The checklist of what the client has to send before build can finish: identity, store content, and the technical details that are safe to share.",
+  "sections": [
+    {
+      "legend": "Business identity",
+      "type": "checklist",
+      "items": [
+        "Final business/store name",
+        "Logo file (preferably PNG, SVG or high-resolution image)",
+        "Brand colours or approved reference",
+        "Tagline/business description",
+        "Contact details",
+        "Social media links"
+      ]
+    },
+    {
+      "legend": "Store content",
+      "type": "checklist",
+      "items": [
+        "Product categories",
+        "Product names",
+        "Product descriptions",
+        "Current prices",
+        "Product photographs",
+        "Product variants (size, colour, etc.), where relevant",
+        "Availability information",
+        "Delivery/pickup information",
+        "Customer-facing policies/notices",
+        "Any required disclaimers"
+      ]
+    },
+    {
+      "legend": "Technical and access information",
+      "type": "checklist",
+      "items": [
+        "WhatsApp ordering number confirmed by the client",
+        "Domain details, if applicable",
+        "Existing website/domain connection details, if applicable",
+        "Required social links"
+      ],
+      "note": "Do not send passwords or one-time passcodes through this checklist. If a technical task requires account access, agree on a secure, least-privilege method."
+    },
+    {
+      "legend": "Outstanding materials",
+      "type": "rows",
+      "rows": 3,
+      "columns": [
+        "Item",
+        "Responsible person",
+        "Due date",
+        "Received date"
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Sign-off",
+    "body": [],
+    "lines": [
+      "Materials completeness confirmed by",
+      "Date"
+    ]
+  }
+}

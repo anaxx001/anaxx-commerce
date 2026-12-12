@@ -1,0 +1,19 @@
+{
+  "slug": "how-to-use-this-pack",
+  "kind": "reference",
+  "audience": "public",
+  "title": "How to use this pack",
+  "purpose": "What this pack is for and the rules that apply to every form in it.",
+  "summary": "Copy a form into a Google Form, document, email or WhatsApp message, and replace every placeholder before sending it.",
+  "intro": [
+    "This pack contains the practical information-gathering forms and operational templates used when a business enquires about, applies for, purchases, or operates an Anaxx Commerce storefront."
+  ],
+  "items": [
+    "Copy the relevant form into a Google Form, document, email, or WhatsApp message.",
+    "Replace every [PLACEHOLDER] before sending it to a client.",
+    "Mark optional fields clearly when turning these templates into online forms.",
+    "Do not request passwords, bank PINs, card details, or one-time passcodes.",
+    "Collect only information needed to assess the application, build the storefront, communicate with the client, and provide the agreed service.",
+    "The signed service agreement and accepted quotation govern the engagement if a template in this pack conflicts with them."
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "slug": "preview-review-and-feedback",
+  "form_no": 7,
+  "kind": "form",
+  "audience": "public",
+  "title": "Preview review and consolidated feedback",
+  "purpose": "Collect one organised list of changes during a preview round.",
+  "summary": "The one-list-per-round feedback form, with the checks the client is asked to do first and room for three change requests plus attachments.",
+  "sections": [
+    {
+      "legend": "Preview round",
+      "fields": [
+        {
+          "label": "Client/business",
+          "type": "text"
+        },
+        {
+          "label": "Store preview URL",
+          "type": "text"
+        },
+        {
+          "label": "Preview round",
+          "type": "choice",
+          "options": [
+            "Round 1",
+            "Round 2"
+          ]
+        },
+        {
+          "label": "Date preview shared",
+          "type": "text"
+        },
+        {
+          "label": "Feedback due date",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "legend": "Before submitting",
+      "type": "checklist",
+      "items": [
+        "I have checked the storefront on a mobile phone.",
+        "I have checked product names and prices.",
+        "I have checked product images and categories.",
+        "I have checked the WhatsApp ordering number/message.",
+        "I have reviewed the business information and links.",
+        "I have combined all requested changes into this one list."
+      ]
+    },
+    {
+      "legend": "Feedback item 1",
+      "fields": [
+        {
+          "label": "Page/section/product",
+          "type": "text"
+        },
+        {
+          "label": "What currently appears",
+          "type": "text"
+        },
+        {
+          "label": "Requested change",
+          "type": "text"
+        },
+        {
+          "label": "Reason/clarification",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "legend": "Feedback item 2",
+      "fields": [
+        {
+          "label": "Page/section/product",
+          "type": "text"
+        },
+        {
+          "label": "What currently appears",
+          "type": "text"
+        },
+        {
+          "label": "Requested change",
+          "type": "text"
+        },
+        {
+          "label": "Reason/clarification",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "legend": "Feedback item 3",
+      "fields": [
+        {
+          "label": "Page/section/product",
+          "type": "text"
+        },
+        {
+          "label": "What currently appears",
+          "type": "text"
+        },
+        {
+          "label": "Requested change",
+          "type": "text"
+        },
+        {
+          "label": "Reason/clarification",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "legend": "Additional items",
+      "fields": [
+        {
+          "label": "Additional items (attach a clearly labelled list or screenshots)",
+          "type": "textarea"
+        }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Client confirmation",
+    "body": [
+      "This is my consolidated feedback for the preview round stated above. I understand that the quotation includes two preview revision rounds and that new requirements outside the agreed scope may require a separate quotation and may affect delivery."
+    ],
+    "lines": [
+      "Name",
+      "Date"
+    ]
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "slug": "quotation-review-and-acceptance",
+  "form_no": 5,
+  "kind": "form",
+  "audience": "public",
+  "title": "Quotation review and acceptance",
+  "purpose": "Record the client’s acceptance of the agreed scope and price. Attach the actual quotation.",
+  "summary": "The written acceptance record: quotation reference, package, what is in and out of scope, the fee split, and four acknowledgements the client ticks.",
+  "sections": [
+    {
+      "legend": "Quotation",
+      "fields": [
+        {
+          "label": "Quotation number",
+          "type": "text"
+        },
+        {
+          "label": "Date issued",
+          "type": "text"
+        },
+        {
+          "label": "Client/business",
+          "type": "text"
+        },
+        {
+          "label": "Selected package",
+          "type": "text"
+        },
+        {
+          "label": "Included deliverables",
+          "type": "multiline",
+          "lines": 2
+        },
+        {
+          "label": "Excluded items/assumptions",
+          "type": "multiline",
+          "lines": 2
+        },
+        {
+          "label": "Add-ons",
+          "type": "text"
+        },
+        {
+          "label": "Total project fee",
+          "type": "text"
+        },
+        {
+          "label": "Deposit due (50%)",
+          "type": "text"
+        },
+        {
+          "label": "Balance due before publishing",
+          "type": "text"
+        },
+        {
+          "label": "Domain/third-party costs (if any)",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "legend": "Estimated delivery",
+      "type": "note",
+      "text": "10–15 working days from the later of verified deposit and receipt of complete required materials, subject to the quotation."
+    },
+    {
+      "legend": "Client acceptance",
+      "type": "checklist",
+      "items": [
+        "I accept the scope, price, payment schedule and assumptions in the attached quotation.",
+        "I have read and agree to the applicable Anaxx Commerce Service Agreement.",
+        "I understand that work commences after the deposit is verified and required materials are received.",
+        "I understand that publishing requires written approval and cleared balance."
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Acceptance record",
+    "body": [],
+    "lines": [
+      "Client name",
+      "Business",
+      "Signature or written acceptance reference",
+      "Date"
+    ]
+  }
+}

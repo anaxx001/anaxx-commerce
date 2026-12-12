@@ -1,0 +1,85 @@
+{
+  "slug": "catalogue-update-request",
+  "form_no": 11,
+  "kind": "form",
+  "audience": "public",
+  "title": "Catalogue update request",
+  "purpose": "Capture changes after launch in a traceable format.",
+  "summary": "A per-product change request after launch: add, edit, hide, restore or remove, with the old and new information side by side.",
+  "sections": [
+    {
+      "legend": "Request",
+      "fields": [
+        {
+          "label": "Client/business",
+          "type": "text"
+        },
+        {
+          "label": "Store URL",
+          "type": "text"
+        },
+        {
+          "label": "Requested by",
+          "type": "text"
+        },
+        {
+          "label": "Date",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "legend": "Change details",
+      "hint": "For each change, provide:",
+      "type": "fields",
+      "fields": [
+        {
+          "label": "Product name/reference",
+          "type": "text"
+        },
+        {
+          "label": "Change type",
+          "type": "choice",
+          "options": [
+            "Add",
+            "Edit",
+            "Hide",
+            "Restore",
+            "Remove"
+          ]
+        },
+        {
+          "label": "Current information",
+          "type": "text"
+        },
+        {
+          "label": "New/correct information",
+          "type": "text"
+        },
+        {
+          "label": "New image supplied?",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No",
+            "Not applicable"
+          ]
+        },
+        {
+          "label": "Effective date (if relevant)",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Client confirmation",
+    "body": [
+      "I confirm that the requested catalogue changes are accurate and authorised by the business. I understand that work outside the agreed support or catalogue-management scope may be separately chargeable."
+    ],
+    "lines": [
+      "Name",
+      "Date"
+    ]
+  }
+}

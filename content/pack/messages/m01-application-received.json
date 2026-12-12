@@ -1,0 +1,19 @@
+{
+  "slug": "m01-application-received",
+  "letter": "A",
+  "kind": "message",
+  "audience": "public",
+  "title": "Application received",
+  "summary": "Send the moment an application comes in. It promises a review, not a yes.",
+  "purpose": "Send the moment an application comes in. It promises a review, not a yes.",
+  "subject": "We received your Anaxx Commerce enquiry",
+  "body": [
+    "Hello [CLIENT NAME],",
+    "",
+    "Thank you for your interest in Anaxx Commerce. We have received your business details and will review the information provided. If the service appears suitable, we will contact you to clarify your requirements and discuss the appropriate storefront package.",
+    "",
+    "Submitting an application does not automatically create a client account or begin a project.",
+    "",
+    "Regards, Anaxx Commerce"
+  ]
+}

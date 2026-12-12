@@ -135,12 +135,18 @@
   function renderNav() {
     var nav = $("#main-nav"); if (!nav) return;
     var items = state.nav.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
-    nav.innerHTML = items.map(function (n) {
+    var html = items.map(function (n) {
       /* Every nav item is a plain link. Contact used to be given .nav-cta
          (a filled pill) and read differently from the rest; the agreed
          header rule is one row of identical text links at every width. */
       return '<a href="' + esc(n.url) + '">' + esc(n.label) + "</a>";
     }).join("");
+    /* The client pack is a static page, not a database row, so it is added
+       here rather than through the admin nav editor. Skip it if a nav row
+       already points at it, so the header never shows it twice. */
+    var hasPack = items.some(function (n) { return String(n.url || "").indexOf("pack") > -1; });
+    if (!hasPack) html += '<a href="pack/" data-static="1">Client pack</a>';
+    nav.innerHTML = html;
   }
   function renderServices() {
     var el = $("#services-grid"); if (!el) return;

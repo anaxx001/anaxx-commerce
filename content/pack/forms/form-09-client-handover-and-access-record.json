@@ -1,0 +1,106 @@
+{
+  "slug": "client-handover-and-access-record",
+  "form_no": 9,
+  "kind": "form",
+  "audience": "public",
+  "title": "Client handover and access record",
+  "purpose": "Document what has been delivered and explain the operating arrangement.",
+  "summary": "What was handed over and demonstrated, how the store is configured now, and the five operating notes the client acknowledges.",
+  "sections": [
+    {
+      "legend": "Handover",
+      "fields": [
+        {
+          "label": "Client/business",
+          "type": "text"
+        },
+        {
+          "label": "Store name",
+          "type": "text"
+        },
+        {
+          "label": "Public URL",
+          "type": "text"
+        },
+        {
+          "label": "Handover date",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "legend": "Items handed over / demonstrated",
+      "type": "checklist",
+      "items": [
+        "Public storefront URL",
+        "Storefront preview/review process explained",
+        "WhatsApp ordering flow demonstrated",
+        "Product catalogue responsibility explained",
+        "Vendor portal access provided (only if enabled and included)",
+        "Vendor login/invitation instructions provided (if applicable)",
+        "Domain arrangement explained (if applicable)",
+        "Support contact and hours provided",
+        "Service agreement and quotation copy provided",
+        "Relevant client-owned assets/content identified"
+      ]
+    },
+    {
+      "legend": "Current service configuration",
+      "fields": [
+        {
+          "label": "Hosting arrangement",
+          "type": "text"
+        },
+        {
+          "label": "Domain owner/registrar",
+          "type": "text"
+        },
+        {
+          "label": "Catalogue managed by",
+          "type": "choice",
+          "options": [
+            "Client",
+            "Anaxx",
+            "Shared"
+          ]
+        },
+        {
+          "label": "Vendor portal available",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No"
+          ]
+        },
+        {
+          "label": "Features not included in this engagement",
+          "type": "multiline",
+          "lines": 2
+        }
+      ]
+    },
+    {
+      "legend": "Important operating notes",
+      "type": "notes-list",
+      "items": [
+        "Customers order through the WhatsApp flow unless the quotation expressly states otherwise.",
+        "Anaxx does not receive or process customer payments through the storefront by default.",
+        "The client remains responsible for accurate product information, pricing, stock/availability, business claims and fulfilment.",
+        "The client should promptly report incorrect content, suspected unauthorised access or technical issues.",
+        "Do not share login credentials or one-time passcodes."
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Client acknowledgement",
+    "body": [
+      "I acknowledge receipt of the items marked above and understand the operating arrangement explained during handover."
+    ],
+    "lines": [
+      "Client name",
+      "Date",
+      "Anaxx representative",
+      "Date"
+    ]
+  }
+}

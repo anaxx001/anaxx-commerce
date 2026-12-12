@@ -1,0 +1,21 @@
+{
+  "slug": "m02-more-information-required",
+  "letter": "B",
+  "kind": "message",
+  "audience": "public",
+  "title": "More information required",
+  "summary": "When the application is missing something you need before you can quote.",
+  "purpose": "When the application is missing something you need before you can quote.",
+  "subject": null,
+  "body": [
+    "Hello [CLIENT NAME],",
+    "",
+    "Thank you for your enquiry. Before we can recommend a suitable setup, please clarify the following:",
+    "",
+    "[INSERT SPECIFIC QUESTIONS]",
+    "",
+    "Once we have this information, we can assess the scope and prepare the next steps.",
+    "",
+    "Regards, Anaxx Commerce"
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "slug": "vendor-application",
+  "form_no": 1,
+  "kind": "form",
+  "audience": "public",
+  "title": "Prospective vendor application",
+  "purpose": "Collect enough information to assess a business before offering a quotation. Submission does not automatically create a client relationship, account, or storefront.",
+  "summary": "The first form a business fills in. Business details, current channels, what they want a storefront to do, and a short confirmation.",
+  "sections": [
+    {
+      "letter": "A",
+      "legend": "Applicant details",
+      "fields": [
+        {
+          "no": 1,
+          "label": "Full name",
+          "type": "text",
+          "required_note": true
+        },
+        {
+          "no": 2,
+          "label": "Role in the business",
+          "type": "text"
+        },
+        {
+          "no": 3,
+          "label": "Business name",
+          "type": "text"
+        },
+        {
+          "no": 4,
+          "label": "Business phone/WhatsApp number",
+          "type": "text"
+        },
+        {
+          "no": 5,
+          "label": "Contact email (if available)",
+          "type": "text"
+        },
+        {
+          "no": 6,
+          "label": "Business location (city/state)",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "letter": "B",
+      "legend": "Business profile",
+      "fields": [
+        {
+          "no": 7,
+          "label": "What does the business sell or provide?",
+          "type": "textarea"
+        },
+        {
+          "no": 8,
+          "label": "Which channels does the business currently use?",
+          "hint": "tick all that apply",
+          "type": "multi",
+          "options": [
+            "WhatsApp",
+            "Instagram",
+            "TikTok",
+            "Facebook",
+            "Physical shop",
+            "Existing website"
+          ],
+          "other": "Other"
+        },
+        {
+          "no": 9,
+          "label": "Social media links/handles",
+          "type": "lines",
+          "lines": [
+            "Instagram",
+            "TikTok",
+            "Facebook",
+            "Existing website"
+          ]
+        },
+        {
+          "no": 10,
+          "label": "Does the business currently have a product catalogue?",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No",
+            "Partly"
+          ]
+        },
+        {
+          "no": 11,
+          "label": "Approximate number of products to display",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "letter": "C",
+      "legend": "Storefront needs",
+      "fields": [
+        {
+          "no": 12,
+          "label": "What would you like the storefront to help you achieve?",
+          "type": "textarea"
+        },
+        {
+          "no": 13,
+          "label": "Do you want customers to place orders through WhatsApp?",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No",
+            "I need more information"
+          ]
+        },
+        {
+          "no": 14,
+          "label": "Do you have a preferred business logo and brand colours?",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No",
+            "Partly"
+          ]
+        },
+        {
+          "no": 15,
+          "label": "Do you already own a domain name?",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "after": [
+            {
+              "label": "If yes, domain"
+            }
+          ]
+        },
+        {
+          "no": 16,
+          "label": "Anything else we should know?",
+          "type": "textarea"
+        }
+      ]
+    }
+  ],
+  "closing": {
+    "letter": "D",
+    "title": "Confirmation",
+    "body": [
+      "I confirm that the information supplied is accurate to the best of my knowledge and that I am authorised to make this enquiry on behalf of the business. I understand that submitting this application does not guarantee acceptance or begin paid work."
+    ],
+    "lines": [
+      "Applicant name",
+      "Date"
+    ]
+  }
+}

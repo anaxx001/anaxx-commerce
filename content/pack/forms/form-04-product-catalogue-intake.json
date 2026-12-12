@@ -1,0 +1,86 @@
+{
+  "slug": "product-catalogue-intake",
+  "form_no": 4,
+  "kind": "form",
+  "audience": "public",
+  "title": "Product catalogue intake template",
+  "purpose": "Use one entry per product. The client should provide accurate, current information.",
+  "summary": "The per-product data sheet: name, category, price, descriptions, variants, image file, and an accuracy declaration.",
+  "repeat": "Repeat this section for each product.",
+  "sections": [
+    {
+      "legend": "Store/business name",
+      "fields": [
+        {
+          "label": "Store/business name",
+          "type": "text",
+          "standalone": true
+        }
+      ]
+    },
+    {
+      "legend": "Product information",
+      "fields": [
+        {
+          "label": "Product name",
+          "type": "text"
+        },
+        {
+          "label": "Category",
+          "type": "text"
+        },
+        {
+          "label": "Price",
+          "type": "text"
+        },
+        {
+          "label": "Previous price (optional, only if genuine)",
+          "type": "text"
+        },
+        {
+          "label": "Short description",
+          "type": "text"
+        },
+        {
+          "label": "Full description/details",
+          "type": "textarea"
+        },
+        {
+          "label": "Available?",
+          "type": "choice",
+          "options": [
+            "Yes",
+            "No",
+            "Limited"
+          ]
+        },
+        {
+          "label": "Variants (size/colour/material/etc.)",
+          "type": "text"
+        },
+        {
+          "label": "SKU or internal reference (optional)",
+          "type": "text"
+        },
+        {
+          "label": "Product image filename/link",
+          "type": "text"
+        },
+        {
+          "label": "Additional notes",
+          "type": "textarea"
+        }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Catalogue accuracy declaration",
+    "body": [
+      "I confirm that the product names, descriptions, prices, images, availability and claims supplied are accurate and that I have the right to use the supplied images and content. I will notify Anaxx Commerce when information changes."
+    ],
+    "lines": [
+      "Client name",
+      "Date"
+    ]
+  }
+}
