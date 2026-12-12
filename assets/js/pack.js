@@ -384,6 +384,20 @@
     else if (MODE === "form") renderFormPage();
     else if (MODE === "messages") renderMessagesPage();
     else if (MODE === "reference") renderReferencePage();
+    initBrandLogo();
+  }
+
+  /* Header logo: the <img> is sized in HTML (width/height attrs) so the box is
+     reserved before the file loads, no layout shift. If the image ever fails we
+     hide it rather than show a broken icon or a fallback letter. */
+  function initBrandLogo() {
+    var logos = document.querySelectorAll("img.pack-brand-logo");
+    for (var i = 0; i < logos.length; i++) {
+      (function (img) {
+        if (img.complete && img.naturalWidth === 0) img.classList.add("is-missing");
+        img.addEventListener("error", function () { img.classList.add("is-missing"); });
+      })(logos[i]);
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

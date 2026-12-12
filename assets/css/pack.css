@@ -7,20 +7,48 @@
 
 .pack-body{background:var(--ivory);color:var(--ink)}
 
+/* Amber label tokens: baseline values (the pack's original #7A5A2E / #5F451F)
+   so dark mode keeps exactly what it had. Bright mode overrides them below. */
+.pack-body{--pack-accent:#7A5A2E;--pack-accent-hover:#5F451F}
+
+/* ---- Bright-mode comfort pass (pack pages only) -------------------------
+   Measured on the cream surface before this pass: body 13.2:1, headings
+   16.1:1, pill label 16.1:1, amber labels 5.9:1. That stack reads harsh on a
+   bright screen. These values lift the ink slightly off pure black, take the
+   solid pill off near-black, and deepen the amber so it is legible rather
+   than faint. Every pair still clears WCAG AA (4.5:1 body, 3:1 large text);
+   measured ratios are in workspace/pack-logo-contrast-report.md.
+   Dark mode is deliberately untouched: html[data-theme="dark"] keeps the
+   main.css values and its own explicit colours below. */
+html:not([data-theme="dark"]) .pack-body{
+  --ink:#3B362E;             /* body copy      13.19:1 -> 11.20:1 */
+  --charcoal:#2B2823;        /* headings       16.11:1 -> 13.73:1 */
+  --muted:#57513F;           /* secondary text 6.72:1  -> 7.40:1  */
+  --pack-accent:#6B4A20;     /* amber labels   5.90:1  -> 7.48:1  */
+  --pack-accent-hover:#5A3D19;
+  --pack-btn:#33302A;        /* solid pill     #1C1B18 -> #33302A */
+  --pack-btn-hover:#3D3931;
+}
+
 /* ---- Header: same brand, no dependence on public.js ---- */
 .pack-header{position:sticky;top:0;z-index:20;background:rgba(250,247,241,.96);border-bottom:1px solid var(--line);backdrop-filter:saturate(140%) blur(8px)}
 html[data-theme="dark"] .pack-header{background:rgba(20,18,14,.96)}
 .pack-header-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;flex-wrap:wrap}
 .pack-brand{display:inline-flex;align-items:center;gap:10px;color:var(--charcoal);font-weight:700;text-decoration:none;min-height:44px}
 .pack-brand:hover{text-decoration:none;color:var(--charcoal)}
-.pack-brand-mark{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--charcoal);color:#F6F1E4;font-family:var(--serif);font-size:1.05rem;flex:0 0 34px}
+/* Real logo, same asset and markup as privacy.html / intake (anaxx-logo-sm.jpg).
+   Width/height are reserved in CSS and on the <img> attributes, so the header
+   does not shift when the image decodes. If the file ever fails, pack.js adds
+   .is-missing and the box collapses; no broken-image glyph, no stray letter. */
+.pack-brand-logo{width:36px;height:36px;flex:0 0 36px;border-radius:10px;object-fit:cover;background:var(--sand);display:block}
+.pack-brand-logo.is-missing{display:none}
 .pack-brand-text{display:flex;flex-direction:column;line-height:1.15}
 .pack-brand-text b{font-family:var(--serif);font-weight:600;font-size:1rem;color:var(--charcoal)}
-.pack-brand-text small{font-size:.7rem;letter-spacing:.13em;text-transform:uppercase;color:#7A5A2E;font-weight:700}
+.pack-brand-text small{font-size:.7rem;letter-spacing:.13em;text-transform:uppercase;color:var(--pack-accent);font-weight:700}
 html[data-theme="dark"] .pack-brand,html[data-theme="dark"] .pack-brand-text b{color:#F5EFE0}
 html[data-theme="dark"] .pack-brand-text small{color:var(--bronze-2)}
 .pack-header-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.pack-header-links a{font-size:.86rem;padding:9px 12px;border-radius:999px;border:1px solid transparent;color:#5C574C;font-weight:600;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+.pack-header-links a{font-size:.86rem;padding:9px 12px;border-radius:999px;border:1px solid transparent;color:var(--muted);font-weight:600;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
 .pack-header-links a:hover{background:var(--sand);color:var(--charcoal);text-decoration:none}
 .pack-header-links a[aria-current="page"]{border-color:var(--line);color:var(--charcoal)}
 html[data-theme="dark"] .pack-header-links a{color:#D8CFB8}
@@ -29,19 +57,22 @@ html[data-theme="dark"] .pack-header-links a:hover{background:#1E1B15;color:#F5E
 /* ---- Layout ---- */
 .pack-wrap{width:min(860px,92%);margin:0 auto;padding:26px 0 64px}
 .pack-wrap--wide{width:min(980px,92%)}
-.pack-eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:.7rem;font-weight:800;color:#7A5A2E;margin:0 0 10px}
+.pack-eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:.7rem;font-weight:800;color:var(--pack-accent);margin:0 0 10px}
 html[data-theme="dark"] .pack-eyebrow{color:var(--bronze-2)}
 .pack-h1{font-family:var(--serif);font-size:clamp(1.6rem,6vw,2.4rem);line-height:1.16;margin:0 0 10px;color:var(--charcoal)}
 html[data-theme="dark"] .pack-h1{color:#F5EFE0}
 .pack-lede{font-size:1rem;color:var(--ink);margin:0 0 6px;max-width:62ch}
 .pack-purpose{font-size:.95rem;color:var(--muted);margin:0 0 4px;max-width:62ch}
-.pack-meta{font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;font-weight:700;color:#7A5A2E;margin:14px 0 0}
+.pack-meta{font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;font-weight:700;color:var(--pack-accent);margin:14px 0 0}
 html[data-theme="dark"] .pack-meta{color:var(--bronze-2)}
 
 /* ---- Actions ---- */
 .pack-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 26px}
-.pack-btn{appearance:none;border:1px solid var(--charcoal);background:var(--charcoal);color:#FAF7F1;font:inherit;font-weight:700;font-size:.88rem;padding:11px 18px;border-radius:999px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:8px;text-decoration:none;line-height:1.2}
-.pack-btn:hover{background:#2B2925;border-color:#2B2925;text-decoration:none;color:#FAF7F1}
+/* Solid pill: softened from near-black #1C1B18 to #33302A in bright mode
+   (label #FAF7F1 still 12.30:1). --pack-btn is unset in dark mode, so the
+   dark pill keeps its original charcoal exactly. */
+.pack-btn{appearance:none;border:1px solid var(--pack-btn,var(--charcoal));background:var(--pack-btn,var(--charcoal));color:#FAF7F1;font:inherit;font-weight:700;font-size:.88rem;padding:11px 18px;border-radius:999px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:8px;text-decoration:none;line-height:1.2}
+.pack-btn:hover{background:var(--pack-btn-hover,#2B2925);border-color:var(--pack-btn-hover,#2B2925);text-decoration:none;color:#FAF7F1}
 .pack-btn--ghost{background:transparent;color:var(--charcoal);border-color:var(--line)}
 .pack-btn--ghost:hover{background:var(--sand);color:var(--charcoal);border-color:var(--bronze)}
 html[data-theme="dark"] .pack-btn--ghost{color:#F5EFE0;border-color:#3E382C}
@@ -55,13 +86,13 @@ html[data-theme="dark"] .pack-btn--ghost:hover{background:#1E1B15}
 .pack-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .pack-item{background:var(--white);border:1px solid var(--line);border-radius:var(--radius-lg);padding:16px 18px;display:flex;flex-direction:column;gap:6px}
 .pack-item-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.pack-tag{font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7A5A2E;border:1px solid var(--bronze-soft);background:#FBF3E2;border-radius:999px;padding:3px 9px}
+.pack-tag{font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--pack-accent);border:1px solid var(--bronze-soft);background:#FBF3E2;border-radius:999px;padding:3px 9px}
 html[data-theme="dark"] .pack-tag{color:var(--bronze-2);background:#241F17;border-color:#3E382C}
 .pack-item h3{font-family:var(--serif);font-size:1.12rem;margin:0;color:var(--charcoal)}
 html[data-theme="dark"] .pack-item h3{color:#F5EFE0}
 .pack-item p{margin:0;font-size:.92rem;color:var(--muted)}
-.pack-item-link{align-self:flex-start;margin-top:4px;font-weight:700;font-size:.9rem;color:#7A5A2E}
-.pack-item-link:hover{color:#5F451F}
+.pack-item-link{align-self:flex-start;margin-top:4px;font-weight:700;font-size:.9rem;color:var(--pack-accent)}
+.pack-item-link:hover{color:var(--pack-accent-hover)}
 html[data-theme="dark"] .pack-item-link{color:var(--bronze-2)}
 .pack-section-title{font-family:var(--serif);font-size:1.25rem;margin:34px 0 4px;color:var(--charcoal)}
 html[data-theme="dark"] .pack-section-title{color:#F5EFE0}
@@ -72,7 +103,7 @@ html[data-theme="dark"] .pack-section-title{color:#F5EFE0}
 .pack-form[data-loaded="false"]{opacity:.5}
 .pack-form-title{font-family:var(--serif);font-size:1.3rem;margin:0 0 6px;color:var(--charcoal)}
 html[data-theme="dark"] .pack-form-title{color:#F5EFE0}
-.pack-doc-title{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:#7A5A2E;margin:0 0 14px}
+.pack-doc-title{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--pack-accent);margin:0 0 14px}
 html[data-theme="dark"] .pack-doc-title{color:var(--bronze-2)}
 .pack-form fieldset{border:0;border-top:1px solid var(--line);margin:20px 0 0;padding:16px 0 0;min-width:0}
 .pack-form fieldset:first-of-type{border-top:0;padding-top:0;margin-top:0}
@@ -82,7 +113,7 @@ html[data-theme="dark"] .pack-form legend{color:#F5EFE0}
 .pack-field:first-child{margin-top:6px}
 .pack-label{display:block;font-size:.88rem;font-weight:700;color:var(--charcoal);margin:0 0 5px;line-height:1.4}
 html[data-theme="dark"] .pack-label{color:#EDE6D3}
-.pack-no{font-weight:800;color:#7A5A2E;margin-right:4px}
+.pack-no{font-weight:800;color:var(--pack-accent);margin-right:4px}
 html[data-theme="dark"] .pack-no{color:var(--bronze-2)}
 .pack-hint{display:block;font-size:.78rem;font-weight:600;color:var(--muted);margin:-1px 0 6px}
 .pack-input,.pack-textarea{width:100%;font:inherit;font-size:16px;line-height:1.45;color:var(--ink);background:var(--ivory);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
@@ -109,7 +140,7 @@ html[data-theme="dark"] .pack-other-input{color:#EDE6D3}
 .pack-rows th,.pack-rows td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
 .pack-rows th{font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:800;background:var(--sand)}
 .pack-rows input{width:100%;font:inherit;font-size:16px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:4px 2px;min-height:34px}
-.pack-repeat{font-size:.85rem;font-weight:700;color:#7A5A2E;border:1px dashed var(--bronze-soft);border-radius:10px;padding:9px 12px;margin:16px 0 0}
+.pack-repeat{font-size:.85rem;font-weight:700;color:var(--pack-accent);border:1px dashed var(--bronze-soft);border-radius:10px;padding:9px 12px;margin:16px 0 0}
 html[data-theme="dark"] .pack-repeat{color:var(--bronze-2)}
 .pack-declaration{border:1px solid var(--line);border-top:3px solid var(--charcoal);border-radius:0 0 var(--radius-lg) var(--radius-lg);background:var(--ivory-2);padding:16px 18px;margin:22px 0 0}
 .pack-declaration h3{font-family:var(--serif);font-size:1.05rem;margin:0 0 8px;color:var(--charcoal)}
@@ -131,11 +162,11 @@ html[data-theme="dark"] .pack-declaration h3{color:#F5EFE0}
 html[data-theme="dark"] .pack-msg-head h3{color:#F5EFE0}
 .pack-msg p{margin:0 0 10px;font-size:.94rem;white-space:pre-wrap;overflow-wrap:anywhere}
 .pack-msg p:last-child{margin-bottom:0}
-.pack-msg-subject{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;font-weight:800;color:#7A5A2E;margin:0 0 8px}
+.pack-msg-subject{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;font-weight:800;color:var(--pack-accent);margin:0 0 8px}
 html[data-theme="dark"] .pack-msg-subject{color:var(--bronze-2)}
 .pack-copy{appearance:none;font:inherit;font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:transparent;color:var(--charcoal);border:1px solid var(--line);border-radius:999px;padding:7px 12px;cursor:pointer;min-height:36px}
-.pack-copy:hover{border-color:var(--bronze);color:#7A5A2E}
-.pack-copy.is-copied{border-color:var(--bronze);color:#7A5A2E}
+.pack-copy:hover{border-color:var(--bronze);color:var(--pack-accent)}
+.pack-copy.is-copied{border-color:var(--bronze);color:var(--pack-accent)}
 html[data-theme="dark"] .pack-copy{color:#F5EFE0;border-color:#3E382C}
 
 /* ---- Internal gate ---- */
@@ -147,7 +178,7 @@ html[data-theme="dark"] .pack-gate h2{color:#F5EFE0}
 html[data-theme="dark"] .pack-banner-internal{background:#241F17;border-color:#3E382C;color:var(--bronze-2)}
 .pack-status{font-size:.85rem;color:var(--muted);margin:12px 0 0}
 .pack-foot{margin:26px 0 0;font-size:.82rem;color:var(--muted)}
-.pack-foot a{color:#7A5A2E}
+.pack-foot a{color:var(--pack-accent)}
 html[data-theme="dark"] .pack-foot a{color:var(--bronze-2)}
 .pack-error{border:1px solid #E4C9C0;background:#FDF3F0;color:#7A2E1E;border-radius:12px;padding:12px 14px;font-size:.9rem;margin:14px 0}
 html[data-theme="dark"] .pack-error{background:#2A1B17;border-color:#5A2E22;color:#F0C9BC}
