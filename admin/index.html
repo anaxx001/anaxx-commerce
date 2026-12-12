@@ -10,7 +10,7 @@
 <link rel="icon" href="../assets/images/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/images/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../assets/images/apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/css/admin.css?v=vend4">
+<link rel="stylesheet" href="../assets/css/admin.css?v=vend5">
 <script src="../assets/js/theme-init.js"></script>
 <script src="../assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -265,6 +265,22 @@
         <div class="table-fade" aria-hidden="true"></div>
       </div>
 
+      <div class="panel" id="store-categories-panel">
+        <div class="panel-head">
+          <h3>Categories</h3>
+          <span class="grow"></span>
+          <span class="hint" id="store-categories-caption"></span>
+        </div>
+        <div id="store-categories-body">
+          <div class="empty">Loading...</div>
+        </div>
+        <form class="cat-add" id="cat-add-form" autocomplete="off">
+          <input id="cat-new-name" type="text" maxlength="60" placeholder="New category, e.g. Face care" aria-label="New category name" required>
+          <button type="submit" class="btn btn-outline btn-sm">Add category</button>
+        </form>
+        <span class="hint">This order is the order shoppers see. Deleting a category never deletes a product: the product keeps the category text it had and simply loses that chip.</span>
+      </div>
+
       <div class="panel danger-zone" id="store-danger-panel">
         <div class="panel-head">
           <h3>Delete store</h3>
@@ -431,6 +447,6 @@
 
 <script src="../assets/js/config.js"></script>
 <script src="../assets/js/supabase-client.js"></script>
-<script src="../assets/js/admin.js?v=vend4"></script>
+<script src="../assets/js/admin.js?v=vend5"></script>
 </body>
 </html>

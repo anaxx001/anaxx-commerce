@@ -1073,3 +1073,30 @@ html[data-theme="dark"] .tpl-btn.is-on{background:var(--bronze);border-color:var
   .danger-zone .panel-actions .btn{flex:1 1 100%}
   .modal-actions .btn{flex:1 1 100%}
 }
+
+/* ---------- Per-store categories (migration_011) ----------
+   A plain list, not a table: at 390px a four column table of names is
+   unreadable. Each row keeps its name, its product count and its actions on
+   one line when there is room, and wraps the actions under the name when
+   there is not. */
+.cat-list{display:flex;flex-direction:column;gap:2px;margin:0 0 14px}
+.cat-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line)}
+.cat-row:last-child{border-bottom:0}
+.cat-name{flex:1 1 140px;min-width:0;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.cat-count{flex:0 0 auto;font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.cat-actions{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.cat-actions .btn{padding:5px 10px;min-width:36px}
+.cat-actions .cat-move{font-size:1rem;line-height:1}
+.cat-suggest{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 0}
+.chip-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);
+  background:var(--surface-2);border-radius:999px;font:inherit;font-size:.88rem;color:var(--ink);cursor:pointer}
+.chip-btn:hover{border-color:var(--accent)}
+.chip-btn .cat-count{font-size:.78rem}
+.cat-add{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.cat-add input{flex:1 1 180px;min-width:0}
+.cat-add .btn{flex:0 0 auto}
+@media (max-width:520px){
+  .cat-actions{margin-left:0;flex:1 1 100%}
+  .cat-actions .btn{flex:1 1 auto}
+  .cat-add .btn{flex:1 1 100%}
+}

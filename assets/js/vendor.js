@@ -71,7 +71,7 @@
   }
 
   var db = null;
-  var state = { user: null, member: null, store: null, products: [], busy: false };
+  var state = { user: null, member: null, store: null, products: [], categories: [], categoriesMissing: false, busy: false };
 
   /* ---------- screens ---------- */
   function show(id) {
@@ -323,6 +323,7 @@
       return;
     }
     await loadProducts();
+    await loadCategories();;
   }
 
   function paintPortal() {
@@ -439,6 +440,256 @@
     });
   }
 
+  /* ---------- categories (migration_011) ----------
+     The vendor owns the chip list for her own store: she can add, rename,
+     reorder and delete. RLS lets her write only rows whose store_id is her
+     store. Deleting a category never deletes a product: the product keeps
+     the category text it had and simply stops having that chip. */
+  function catKey(name) { return String(name == null ? "" : name).trim().toLowerCase(); }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function catCount(name) {
+    var k = catKey(name);
+    if (!k) return 0;
+    return state.products.filter(function (p) { return catKey(p.category) === k; }).length;
+  }
+  function findCategory(raw) {
+    var k = catKey(raw);
+    if (!k) return null;
+    for (var i = 0; i < state.categories.length; i++) {
+      if (catKey(state.categories[i].name) === k) return state.categories[i];
+    }
+    return null;
+  }
+  function nextCatOrder() {
+    var max = 0;
+    state.categories.forEach(function (c) { var n = Number(c.display_order) || 0; if (n > max) max = n; });
+    return max + 10;
+  }
+  function catNameRules(raw) {
+    var clean = String(raw == null ? "" : raw).replace(/\s+/g, " ").trim();
+    if (!clean) throw new Error("Give the category a name.");
+    if (clean.length > 60) throw new Error("Keep category names under 60 characters.");
+    return clean;
+  }
+  async function loadCategories() {
+    var s = state.store;
+    if (!s) return;
+    state.categories = [];
+    state.categoriesMissing = false;
+    var res = await db.from("store_categories").select("id,name,display_order")
+      .eq("store_id", s.id)
+      .order("display_order", { ascending: true })
+      .order("name", { ascending: true });
+    if (res.error) {
+      state.categoriesMissing = /does not exist|schema cache|relation|no such table/i.test(res.error.message || "");
+    } else {
+      state.categories = res.data || [];
+    }
+    renderCategories();
+  }
+  async function ensureCategory(raw) {
+    var clean = catNameRules(raw);
+    var hit = findCategory(clean);
+    if (hit) return hit.name;
+    var r = await db.from("store_categories")
+      .insert([{ store_id: state.store.id, name: clean, display_order: nextCatOrder() }]).select();
+    if (r.error) {
+      if (/does not exist|schema cache|relation/i.test(r.error.message || "")) return clean;
+      if (/duplicate|unique/i.test(r.error.message || "")) {
+        await loadCategories();
+        var again = findCategory(clean);
+        if (again) return again.name;
+      }
+      throw r.error;
+    }
+    if (!r.data || !r.data.length) throw new Error("Could not save that category.");
+    await loadCategories();
+    return r.data[0].name || clean;
+  }
+
+  function renderCategories() {
+    var el = $("#vendor-categories");
+    var count = $("#vendor-category-count");
+    var form = $("#vc-add-form");
+    if (!el) return;
+    wireCategoryAdd();
+    if (state.categoriesMissing) {
+      if (count) count.textContent = "";
+      if (form) form.hidden = true;
+      el.innerHTML = '<div class="empty">Categories are not switched on for your shop yet. Anaxx turns them on; until then each product keeps the category you typed on it.</div>';
+      return;
+    }
+    if (form) form.hidden = false;
+    var rows = state.categories;
+    if (count) count.textContent = rows.length ? "(" + rows.length + ")" : "";
+
+    if (!rows.length) {
+      var seen = {}, sug = [];
+      state.products.forEach(function (p) {
+        var name = String(p.category || "").trim();
+        if (!name || seen[catKey(name)]) return;
+        seen[catKey(name)] = 1;
+        sug.push({ name: name, count: catCount(name) });
+      });
+      el.innerHTML = sug.length
+        ? '<div class="empty empty-action"><strong>No category list yet.</strong>Your products are grouped by the category typed on each one. Tap the ones you already use to make them editable chips.' +
+          '<div class="cat-suggest">' + sug.map(function (x, i) {
+            return '<button type="button" class="chip-btn" data-cat-use="' + i + '">' + esc(x.name) + '<span class="cat-count">' + x.count + "</span></button>";
+          }).join("") + "</div></div>"
+        : '<div class="empty">No categories yet. Add the first one below, then pick it when you add a product.</div>';
+      $$("button[data-cat-use]", el).forEach(function (b) {
+        b.addEventListener("click", async function () {
+          b.disabled = true;
+          try { await ensureCategory(sug[+b.getAttribute("data-cat-use")].name); toast("Category saved."); }
+          catch (err) { b.disabled = false; toast("Could not add that: " + ((err && err.message) || "unknown error")); }
+        });
+      });
+      return;
+    }
+
+    el.innerHTML = '<div class="cat-list">' + rows.map(function (c, i) {
+      var n = catCount(c.name);
+      return '<div class="cat-row">' +
+        '<span class="cat-name">' + esc(c.name) + "</span>" +
+        '<span class="cat-count">' + (n ? plural(n, "product", "products") : "no products") + "</span>" +
+        '<span class="cat-actions">' +
+          '<button type="button" class="btn btn-ghost cat-move" data-cact="up" data-i="' + i + '"' + (i === 0 ? " disabled" : "") + ' aria-label="Move ' + esc(c.name) + ' up">&uarr;</button>' +
+          '<button type="button" class="btn btn-ghost cat-move" data-cact="down" data-i="' + i + '"' + (i === rows.length - 1 ? " disabled" : "") + ' aria-label="Move ' + esc(c.name) + ' down">&darr;</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" data-cact="rename" data-i="' + i + '">Rename</button>' +
+          '<button type="button" class="btn btn-danger btn-sm" data-cact="del" data-i="' + i + '">Delete</button>' +
+        "</span></div>";
+    }).join("") + "</div>";
+
+    $$("button[data-cact]", el).forEach(function (b) {
+      b.addEventListener("click", async function () {
+        var i = +b.getAttribute("data-i"), act = b.getAttribute("data-cact"), c = state.categories[i];
+        if (!c) return;
+        if (act === "up" || act === "down") {
+          var to = i + (act === "up" ? -1 : 1);
+          if (to < 0 || to >= state.categories.length) return;
+          var a = c, z = state.categories[to];
+          var ao = Number(a.display_order) || 0, zo = Number(z.display_order) || 0;
+          if (ao === zo) { ao = (i + 1) * 10; zo = (to + 1) * 10; }
+          var r1 = await db.from("store_categories").update({ display_order: zo }).eq("id", a.id);
+          if (r1.error) return toast("Could not move it: " + r1.error.message);
+          var r2 = await db.from("store_categories").update({ display_order: ao }).eq("id", z.id);
+          if (r2.error) return toast("Could not move it: " + r2.error.message);
+          await loadCategories();
+          return toast("Order saved.");
+        }
+        if (act === "rename") return renameCategory(c);
+        if (act === "del") {
+          var used = catCount(c.name);
+          if (!window.confirm(
+            "Delete the category \u201c" + c.name + "\u201d?\n\n" +
+            (used ? plural(used, "product uses", "products use") + " this spelling. " : "") +
+            "No product is deleted. They keep their category text and stay on your shop; they just stop having this chip."
+          )) return;
+          var d = await db.from("store_categories").delete().eq("id", c.id);
+          if (d.error) return toast("Could not delete: " + d.error.message);
+          await loadCategories();
+          return toast(used ? "Category deleted. " + plural(used, "product", "products") + " kept their text." : "Category deleted.");
+        }
+      });
+    });
+  }
+
+  function wireCategoryAdd() {
+    var form = $("#vc-add-form");
+    if (!form || form.getAttribute("data-wired")) return;
+    form.setAttribute("data-wired", "1");
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var input = $("#vc-new-name"), btn = form.querySelector("button");
+      btn.disabled = true;
+      try {
+        var clean = catNameRules(input.value);
+        if (findCategory(clean)) throw new Error("\u201c" + clean + "\u201d is already a category in your shop.");
+        var r = await db.from("store_categories").insert([{ store_id: state.store.id, name: clean, display_order: nextCatOrder() }]).select();
+        if (r.error) throw r.error;
+        if (!r.data || !r.data.length) throw new Error("Could not save that category.");
+        input.value = "";
+        await loadCategories();
+        toast("Category added.");
+      } catch (err) { toast("Could not add: " + ((err && err.message) || "unknown error")); }
+      finally { btn.disabled = false; }
+    });
+  }
+
+  function renameCategory(c) {
+    var used = catCount(c.name);
+    openModal("Rename category",
+      '<form id="vc-rename-form"><div id="vc-rename-alert" class="alert" style="display:none"></div>' +
+      '<div class="field"><label for="vc-rename-name">Category name</label>' +
+      '<input id="vc-rename-name" value="' + esc(c.name) + '" maxlength="60" required>' +
+      '<span class="hint">' + (used
+        ? plural(used, "product uses", "products use") + ' \u201c' + esc(c.name) + '\u201d. They move to the new spelling with the rename.'
+        : "No product uses this spelling yet, so this only changes the chip label.") + "</span></div>" +
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="vc-rename-cancel">Cancel</button><button type="button" class="btn btn-primary" id="vc-rename-save">Save name</button></div></form>');
+    on("#vc-rename-cancel", "click", closeModal);
+    on("#vc-rename-save", "click", async function () {
+      var btn = $("#vc-rename-save");
+      btn.disabled = true; btn.textContent = "Saving\u2026";
+      try {
+        var clean = catNameRules($("#vc-rename-name").value);
+        var clash = findCategory(clean);
+        if (clash && clash.id !== c.id) throw new Error("You already have a category called \u201c" + clash.name + "\u201d.");
+        if (clean === c.name) { closeModal(); return; }
+        var r = await db.from("store_categories").update({ name: clean }).eq("id", c.id).select();
+        if (r.error) throw r.error;
+        if (!r.data || !r.data.length) throw new Error("The change was refused, so nothing was saved.");
+        var k = catKey(c.name);
+        var ids = state.products.filter(function (p) { return catKey(p.category) === k; }).map(function (p) { return p.id; });
+        if (ids.length) {
+          var up = await db.from("store_products").update({ category: clean }).in("id", ids);
+          if (up.error) throw new Error("The category was renamed, but its products could not be updated: " + up.error.message);
+        }
+        closeModal();
+        await loadProducts();
+        await loadCategories();
+        toast(used ? "Renamed. " + plural(used, "product", "products") + " moved with it." : "Category renamed.");
+      } catch (err) {
+        stuckAlert("vc-rename-alert", (err && err.message) || "unknown error", false);
+        btn.disabled = false; btn.textContent = "Save name";
+      }
+    });
+  }
+
+  /* The product form gets the same dropdown: her list, plus a type-new
+     option that creates the row when the product is saved. */
+  function categoryFieldHtml(id, current) {
+    var cur = String(current || "").trim();
+    if (state.categoriesMissing) {
+      return '<input id="' + id + '" value="' + esc(cur) + '" placeholder="Skincare" maxlength="60"><span class="hint">Categories are not switched on for your shop yet, so this is typed per product.</span>';
+    }
+    var rows = state.categories;
+    var hit = findCategory(cur);
+    var html = '<select id="' + id + '"><option value=""' + (cur ? "" : " selected") + ">No category</option>";
+    if (cur && !hit) html += '<option value="' + esc(cur) + '" selected>' + esc(cur) + " (typed, not in the list)</option>";
+    html += rows.map(function (c) {
+      return '<option value="' + esc(c.name) + '"' + (hit && hit.id === c.id ? " selected" : "") + ">" + esc(c.name) + "</option>";
+    }).join("");
+    html += '<option value="__new">+ New category\u2026</option></select>';
+    html += '<input id="' + id + '-new" type="text" maxlength="60" placeholder="New category name" aria-label="New category name" hidden>';
+    return html;
+  }
+  function wireCategorySelect(id) {
+    var sel = $("#" + id), extra = $("#" + id + "-new");
+    if (!sel || !extra || sel.tagName !== "SELECT") return;
+    function sync() { var on = sel.value === "__new"; extra.hidden = !on; if (on) extra.focus(); }
+    sel.addEventListener("change", sync);
+    sync();
+  }
+  async function readCategoryChoice(id) {
+    var sel = $("#" + id);
+    if (!sel) return null;
+    if (sel.tagName !== "SELECT") return sel.value.trim() || null;
+    if (sel.value !== "__new") return sel.value.trim() || null;
+    var typed = ($("#" + id + "-new").value || "").trim();
+    if (!typed) throw new Error("Type the new category name, or pick one from the list.");
+    return await ensureCategory(typed);
+  }
+
   /* ---------- product form ---------- */
   function openModal(title, html) {
     $("#modal-title").textContent = title;
@@ -463,7 +714,7 @@
         '<div class="field"><label for="vp-price">Price (' + esc(s.currency || "NGN") + ')</label><input id="vp-price" type="number" step="0.01" min="0" inputmode="decimal" value="' + esc(p.price == null ? "" : p.price) + '" placeholder="4500"></div>' +
         '<div class="field"><label for="vp-was">Was price (optional)</label><input id="vp-was" type="number" step="0.01" min="0" inputmode="decimal" value="' + esc(p.price_was == null ? "" : p.price_was) + '" placeholder="6000"></div>' +
       "</div>" +
-      '<div class="field"><label for="vp-cat">Category</label><input id="vp-cat" value="' + esc(p.category || "") + '" placeholder="Skincare"></div>' +
+      '<div class="field"><label for="vp-cat">Category</label>' + categoryFieldHtml("vp-cat", p.category) + "</div>" +
       '<div class="field"><label for="vp-img">Product image</label><input id="vp-img" value="' + esc(p.image_url || "") + '" placeholder="Paste an image link, or upload below">' +
         '<input type="file" id="vp-img-file" accept="image/*" style="margin-top:8px"><span class="hint">JPG, PNG, WebP, GIF or SVG, under 5 MB.</span></div>' +
       '<div class="two-col">' +
@@ -477,6 +728,7 @@
       "</form>");
 
     $("#vp-cancel").addEventListener("click", closeModal);
+    wireCategorySelect("vp-cat");
     $("#vp-form").addEventListener("submit", async function (e) {
       e.preventDefault();
       clearAlert("vp-alert");
@@ -498,7 +750,7 @@
           price: priceRaw === "" ? null : Number(priceRaw),
           price_was: wasRaw === "" ? null : Number(wasRaw),
           currency: s.currency || "NGN",
-          category: $("#vp-cat").value.trim() || null,
+          category: (await readCategoryChoice("vp-cat")) || null,
           image_url: img || null,
           stock_status: $("#vp-stock").value,
           is_visible: $("#vp-visible").checked,

@@ -10,8 +10,8 @@
 <link rel="icon" href="assets/images/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/admin.css?v=vend3">
-<link rel="stylesheet" href="assets/css/vendor.css?v=vend3">
+<link rel="stylesheet" href="assets/css/admin.css?v=vend5">
+<link rel="stylesheet" href="assets/css/vendor.css?v=vend5">
 <script src="assets/js/theme-init.js"></script>
 <script src="assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -117,6 +117,17 @@
     </section>
     <div id="vendor-products" class="vendor-products"></div>
 
+    <section class="card vendor-card" id="vendor-categories-card">
+      <h2 class="vendor-h2">Categories <span class="vendor-count" id="vendor-category-count"></span></h2>
+      <p class="hint">The chips customers filter your shop by. The order here is the order they see.</p>
+      <div id="vendor-categories"><div class="empty">Loading...</div></div>
+      <form id="vc-add-form" class="cat-add" autocomplete="off">
+        <input id="vc-new-name" type="text" maxlength="60" placeholder="New category, e.g. Face care" aria-label="New category name" required>
+        <button class="btn btn-outline btn-sm" type="submit">Add category</button>
+      </form>
+      <p class="hint">Deleting a category never deletes a product. The product keeps its category text and stays on your shop; it just stops having that chip.</p>
+    </section>
+
     <section class="card vendor-card vendor-account">
       <h2 class="vendor-h2">Password</h2>
       <p class="hint">Signed in as <strong id="pw-email"></strong>. Changed it? Use the new one next time.</p>
@@ -161,6 +172,6 @@
 
 <script src="assets/js/config.js" defer></script>
 <script src="assets/js/supabase-client.js" defer></script>
-<script src="assets/js/vendor.js?v=vend3" defer></script>
+<script src="assets/js/vendor.js?v=vend5" defer></script>
 </body>
 </html>

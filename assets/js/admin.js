@@ -36,7 +36,7 @@
   function clearAlert(id) { var el = $("#" + id); if (el) { el.style.display = "none"; el.textContent = ""; } }
 
   var db = null, user = null, currentView = "dashboard";
-  var cache = { services: [], portfolio: [], pricing: [], faqs: [], testimonials: [], nav: [], socials: [], sections: [], enquiries: [], settings: {}, revisions: [] };
+  var cache = { services: [], portfolio: [], pricing: [], faqs: [], testimonials: [], nav: [], socials: [], sections: [], enquiries: [], settings: {}, revisions: [], storeCategories: [], storeCategoriesMissing: false };
 
   /* ---------- Auth ---------- */
   function showLogin() { $("#login-screen").style.display = ""; $("#app-shell").style.display = "none"; }
@@ -1218,15 +1218,21 @@
     renderVendorPanel(s);
     renderDangerZone(s);
 
+    /* The store's own category list (migration_011). Loaded before the
+       products so the product form always opens with the real list. */
+    await loadStoreCategories(s.id);
+
     var res = await db.from("store_products").select("*").eq("store_id", s.id)
       .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
     if (res.error) {
       cache.storeProducts = [];
       $("#store-products-list").innerHTML = '<tr><td colspan="3"><div class="empty">Could not load products: ' + esc(res.error.message) + "</div></td></tr>";
+      renderCategories();
       return;
     }
     cache.storeProducts = res.data || [];
     renderStoreProducts();
+    renderCategories();
   }
 
   /* ---------- Vendor logins (Phase 3 — per-vendor access) ----------
@@ -1411,6 +1417,303 @@
         });
       });
     });
+  }
+
+  /* ---------- Per-store categories (migration_011) ----------
+     store_categories is a store's own editable list. Two rules drive the
+     whole block:
+
+     1. The list is the owner's, so its spelling wins when the storefront
+        groups products (see the runtime view model). Matching is
+        case-insensitive and trimmed, so "wigs" and "Wigs" are one category.
+     2. Nothing here ever writes to store_products except a rename, which
+        moves the products that used the old spelling onto the new one. A
+        delete only removes the chip: the product row keeps its text.
+
+     If the table has not been created yet the panel says so and the product
+     form falls back to the old free-text box, so the console keeps working. */
+  function catKey(name) { return String(name == null ? "" : name).trim().toLowerCase(); }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function catCount(name) {
+    var k = catKey(name);
+    if (!k) return 0;
+    return cache.storeProducts.filter(function (p) { return catKey(p.category) === k; }).length;
+  }
+  function findCategory(raw) {
+    var k = catKey(raw);
+    if (!k) return null;
+    for (var i = 0; i < cache.storeCategories.length; i++) {
+      if (catKey(cache.storeCategories[i].name) === k) return cache.storeCategories[i];
+    }
+    return null;
+  }
+  function nextCatOrder() {
+    var max = 0;
+    cache.storeCategories.forEach(function (c) { var n = Number(c.display_order) || 0; if (n > max) max = n; });
+    return max + 10;
+  }
+  function catNameRules(raw) {
+    var clean = String(raw == null ? "" : raw).replace(/\s+/g, " ").trim();
+    if (!clean) throw new Error("Give the category a name.");
+    if (clean.length > 60) throw new Error("Keep category names under 60 characters.");
+    return clean;
+  }
+  async function loadStoreCategories(storeId) {
+    cache.storeCategories = [];
+    cache.storeCategoriesMissing = false;
+    var res = await db.from("store_categories").select("id,name,display_order")
+      .eq("store_id", storeId)
+      .order("display_order", { ascending: true })
+      .order("name", { ascending: true });
+    if (res.error) {
+      cache.storeCategoriesMissing = /does not exist|schema cache|relation|no such table/i.test(res.error.message || "");
+      return false;
+    }
+    cache.storeCategories = res.data || [];
+    return true;
+  }
+  /* Add a category unless the store already has that spelling. Returns the
+     canonical name, so typing "wigs" on a product lands on "Wigs". */
+  async function ensureCategory(storeId, raw) {
+    var clean = catNameRules(raw);
+    var hit = findCategory(clean);
+    if (hit) return hit.name;
+    var r = await db.from("store_categories")
+      .insert([{ store_id: storeId, name: clean, display_order: nextCatOrder() }]).select();
+    if (r.error) {
+      if (/does not exist|schema cache|relation/i.test(r.error.message || "")) return clean;
+      if (/duplicate|unique/i.test(r.error.message || "")) {
+        await loadStoreCategories(storeId);
+        var again = findCategory(clean);
+        if (again) return again.name;
+      }
+      throw r.error;
+    }
+    if (!r.data || !r.data.length) throw new Error("The database refused to save that category.");
+    await loadStoreCategories(storeId);
+    return r.data[0].name || clean;
+  }
+
+  function renderCategories() {
+    var body = $("#store-categories-body");
+    if (!body) return;
+    var form = $("#cat-add-form");
+    var cap = $("#store-categories-caption");
+    var store = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
+    if (!store) return;
+
+    if (cache.storeCategoriesMissing) {
+      if (cap) cap.textContent = "";
+      if (form) form.hidden = true;
+      body.innerHTML = '<div class="empty">Categories are not set up in this database yet. Run <code>database/migration_011_store_categories.sql</code> in Supabase, then reload. Until then each product keeps the category typed on it.</div>';
+      return;
+    }
+    if (form) form.hidden = false;
+
+    var rows = cache.storeCategories;
+    if (cap) cap.textContent = rows.length ? plural(rows.length, "category", "categories") + " in this store" : "nothing saved yet";
+
+    if (!rows.length) {
+      /* Empty list: offer the spellings the products already use, so the
+         owner adopts them in one tap instead of retyping every one. */
+      var seen = {}, sug = [];
+      cache.storeProducts.forEach(function (p) {
+        var name = String(p.category || "").trim();
+        if (!name || seen[catKey(name)]) return;
+        seen[catKey(name)] = 1;
+        sug.push({ name: name, count: catCount(name) });
+      });
+      body.innerHTML = sug.length
+        ? '<div class="empty empty-action"><strong>No category list yet.</strong>Products are grouped by the category typed on each one. Adopt the spellings you already use and they become editable, reorderable chips.' +
+          '<div class="cat-suggest">' + sug.map(function (x, i) {
+            return '<button type="button" class="chip-btn" data-cat-use="' + i + '">' + esc(x.name) + '<span class="cat-count">' + x.count + "</span></button>";
+          }).join("") + "</div></div>"
+        : '<div class="empty">No categories yet. Add the first one below, then pick it on a product.</div>';
+      $$("button[data-cat-use]", body).forEach(function (b) {
+        b.addEventListener("click", async function () {
+          b.disabled = true;
+          try {
+            await ensureCategory(store.id, sug[+b.getAttribute("data-cat-use")].name);
+            renderCategories();
+            toast("Category saved. It can be renamed and reordered now.");
+          } catch (err) { b.disabled = false; toast("Could not add that: " + (err.message || "unknown error")); }
+        });
+      });
+      wireCategoryForm();
+      return;
+    }
+
+    body.innerHTML = '<div class="cat-list">' + rows.map(function (c, i) {
+      var n = catCount(c.name);
+      return '<div class="cat-row">' +
+        '<span class="cat-name">' + esc(c.name) + "</span>" +
+        '<span class="cat-count">' + (n ? plural(n, "product", "products") : "no products") + "</span>" +
+        '<span class="cat-actions">' +
+          '<button type="button" class="btn btn-ghost cat-move" data-cact="up" data-i="' + i + '"' + (i === 0 ? " disabled" : "") + ' aria-label="Move ' + esc(c.name) + ' up">&uarr;</button>' +
+          '<button type="button" class="btn btn-ghost cat-move" data-cact="down" data-i="' + i + '"' + (i === rows.length - 1 ? " disabled" : "") + ' aria-label="Move ' + esc(c.name) + ' down">&darr;</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" data-cact="rename" data-i="' + i + '">Rename</button>' +
+          '<button type="button" class="btn btn-danger btn-sm" data-cact="del" data-i="' + i + '">Delete</button>' +
+        "</span></div>";
+    }).join("") + "</div>";
+
+    $$("button[data-cact]", body).forEach(function (b) {
+      b.addEventListener("click", async function () {
+        var i = +b.getAttribute("data-i"), act = b.getAttribute("data-cact"), c = cache.storeCategories[i];
+        if (!c) return;
+        if (act === "up" || act === "down") return moveCategory(store.id, i, act === "up" ? -1 : 1);
+        if (act === "rename") return renameCategory(store.id, c);
+        if (act === "del") return deleteCategory(store.id, c);
+      });
+    });
+    wireCategoryForm();
+  }
+
+  /* Swap display_order with the neighbour. Same two-write swap the other
+     sortable lists use, so nothing here invents a new ordering scheme. */
+  async function moveCategory(storeId, index, dir) {
+    var list = cache.storeCategories;
+    var to = index + dir;
+    if (to < 0 || to >= list.length) return;
+    var a = list[index], b = list[to];
+    var ao = Number(a.display_order) || 0, bo = Number(b.display_order) || 0;
+    if (ao === bo) { ao = (index + 1) * 10; bo = (to + 1) * 10; }
+    var r1 = await db.from("store_categories").update({ display_order: bo }).eq("id", a.id);
+    if (r1.error) return toast("Could not move it: " + r1.error.message);
+    var r2 = await db.from("store_categories").update({ display_order: ao }).eq("id", b.id);
+    if (r2.error) return toast("Could not move it: " + r2.error.message);
+    await loadStoreCategories(storeId);
+    renderCategories();
+    toast("Order saved.");
+  }
+
+  function renameCategory(storeId, c) {
+    var used = catCount(c.name);
+    openModal("Rename category",
+      '<form id="cat-rename-form"><div id="cat-rename-alert" class="alert" style="display:none"></div>' +
+      '<div class="field"><label for="cat-rename-name">Category name</label>' +
+      '<input id="cat-rename-name" value="' + esc(c.name) + '" maxlength="60" required>' +
+      '<span class="hint">' + (used
+        ? plural(used, "product uses", "products use") + ' \u201c' + esc(c.name) + '\u201d. They move to the new spelling with the rename, so they stay in this category.'
+        : "No product uses this spelling yet, so this only changes the chip label.") + "</span></div>" +
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="cat-rename-cancel">Cancel</button><button type="button" class="btn btn-primary" id="cat-rename-save">Save name</button></div></form>');
+    $("#cat-rename-cancel").addEventListener("click", closeModal);
+    $("#cat-rename-save").addEventListener("click", async function () {
+      var btn = this;
+      btn.disabled = true; btn.textContent = "Saving\u2026";
+      try {
+        var clean = catNameRules($("#cat-rename-name").value);
+        var clash = findCategory(clean);
+        if (clash && clash.id !== c.id) throw new Error("This store already has a category called \u201c" + clash.name + "\u201d.");
+        if (clean === c.name) { closeModal(); return; }
+        var r = await db.from("store_categories").update({ name: clean }).eq("id", c.id).select();
+        if (r.error) throw r.error;
+        if (!r.data || !r.data.length) throw new Error("The database refused the change, so nothing was saved.");
+        var k = catKey(c.name);
+        var ids = cache.storeProducts.filter(function (p) { return catKey(p.category) === k; }).map(function (p) { return p.id; });
+        if (ids.length) {
+          var up = await db.from("store_products").update({ category: clean }).in("id", ids);
+          if (up.error) throw new Error("The category was renamed, but its products could not be updated: " + up.error.message);
+        }
+        closeModal();
+        await loadStoreCategories(storeId);
+        await renderStoreDetail();
+        toast(used ? "Renamed. " + plural(used, "product", "products") + " moved with it." : "Category renamed.");
+      } catch (err) {
+        stuckAlert("cat-rename-alert", err.message || "unknown error", false);
+        btn.disabled = false; btn.textContent = "Save name";
+      }
+    });
+  }
+
+  /* Delete is chip-only. The confirmation says that in plain words, because
+     the owner needs to know his products survive it. */
+  function deleteCategory(storeId, c) {
+    var used = catCount(c.name);
+    confirmDelete(
+      "Delete the category \u201c" + c.name + "\u201d?\n\n" +
+      (used ? plural(used, "product uses", "products use") + " this spelling. " : "") +
+      "No product is deleted. They keep their category text and still show on the storefront; they just stop having this chip.",
+      async function () {
+        try {
+          await deleteRow("store_categories", c.id);
+          await loadStoreCategories(storeId);
+          await renderStoreDetail();
+          toast(used ? "Category deleted. " + plural(used, "product", "products") + " kept their text." : "Category deleted.");
+        } catch (err) { toast("Error: " + (err.message || "unknown error")); }
+      }
+    );
+  }
+
+  function wireCategoryForm() {
+    var form = $("#cat-add-form");
+    if (!form || form.getAttribute("data-wired")) return;
+    form.setAttribute("data-wired", "1");
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var input = $("#cat-new-name");
+      var btn = form.querySelector("button");
+      var store = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
+      if (!store) return;
+      btn.disabled = true;
+      try {
+        var clean = catNameRules(input.value);
+        if (findCategory(clean)) throw new Error("\u201c" + clean + "\u201d is already a category in this store.");
+        var r = await db.from("store_categories")
+          .insert([{ store_id: store.id, name: clean, display_order: nextCatOrder() }]).select();
+        if (r.error) throw r.error;
+        if (!r.data || !r.data.length) throw new Error("The database refused to save it.");
+        input.value = "";
+        await loadStoreCategories(store.id);
+        renderCategories();
+        toast("Category added.");
+      } catch (err) { toast("Could not add: " + (err.message || "unknown error")); }
+      finally { btn.disabled = false; }
+    });
+  }
+
+  /* ---------- category control inside the product form ----------
+     A dropdown of the store's list plus a type-new option, so a product is
+     always filed under an existing spelling. Before migration_011 runs this
+     falls back to the old free-text box. */
+  function categoryFieldHtml(id, current) {
+    var cur = String(current || "").trim();
+    if (cache.storeCategoriesMissing) {
+      return '<input id="' + id + '" value="' + esc(cur) + '" placeholder="Skincare" maxlength="60">' +
+        '<span class="hint">The category list is not set up in this database yet, so this is typed per product.</span>';
+    }
+    var rows = cache.storeCategories;
+    var hit = findCategory(cur);
+    var html = '<select id="' + id + '"><option value=""' + (cur ? "" : " selected") + ">No category</option>";
+    if (cur && !hit) html += '<option value="' + esc(cur) + '" selected>' + esc(cur) + " (typed, not in the list)</option>";
+    html += rows.map(function (c) {
+      return '<option value="' + esc(c.name) + '"' + (hit && hit.id === c.id ? " selected" : "") + ">" + esc(c.name) + "</option>";
+    }).join("");
+    html += '<option value="__new">+ New category\u2026</option></select>';
+    html += '<input id="' + id + '-new" type="text" maxlength="60" placeholder="New category name" aria-label="New category name" hidden>';
+    return html;
+  }
+  function wireCategorySelect(id) {
+    var sel = $("#" + id);
+    var extra = $("#" + id + "-new");
+    if (!sel || !extra || sel.tagName !== "SELECT") return;
+    function sync() {
+      var on = sel.value === "__new";
+      extra.hidden = !on;
+      if (on) extra.focus();
+    }
+    sel.addEventListener("change", sync);
+    sync();
+  }
+  /* What the product should be filed under after Save. A brand-new name is
+     created as a real category row first, so the dropdown stays the source. */
+  async function readCategoryChoice(storeId, id) {
+    var sel = $("#" + id);
+    if (!sel) return null;
+    if (sel.tagName !== "SELECT") return sel.value.trim() || null;
+    if (sel.value !== "__new") return sel.value.trim() || null;
+    var typed = ($("#" + id + "-new").value || "").trim();
+    if (!typed) throw new Error("Type the new category name, or pick one from the list.");
+    return await ensureCategory(storeId, typed);
   }
 
   /* ---------- Delete a store (draft / archived only) ----------
@@ -2144,14 +2447,15 @@
       '<div class="field"><label>Description</label><textarea id="pr-desc" rows="4" placeholder="What it is, size, why they should buy">' + esc(p.description || "") + "</textarea></div>" +
       '<div class="two-col"><div class="field"><label>Price (' + esc(store.currency || "NGN") + ")</label><input id=\"pr-price\" type=\"number\" step=\"0.01\" min=\"0\" value=\"" + esc(p.price == null ? "" : p.price) + '" placeholder="4500"></div>' +
       '<div class="field"><label>Was price (optional, shows struck through)</label><input id="pr-was" type="number" step="0.01" min="0" value="' + esc(p.price_was == null ? "" : p.price_was) + '" placeholder="6000"></div></div>' +
-      '<div class="two-col"><div class="field"><label>Category</label><input id="pr-cat" value="' + esc(p.category || "") + '" placeholder="Skincare"></div>' +
-      '<div class="field"><label>Sort order</label><input id="pr-sort" type="number" step="1" value="' + esc(nextSort) + '"></div></div>' +
+      '<div class="two-col"><div class="field"><label for="pr-cat">Category</label>' + categoryFieldHtml("pr-cat", p.category) + "</div>" +
+      '<div class="field"><label for="pr-sort">Sort order</label><input id="pr-sort" type="number" step="1" value="' + esc(nextSort) + '"></div></div>' +
       '<div class="field"><label>Product image (upload or paste a URL)</label><input id="pr-img" value="' + esc(p.image_url || "") + '" placeholder="https://…"><input type="file" id="pr-img-file" accept="image/*" style="margin-top:8px"></div>' +
       '<div class="two-col"><div class="field"><label>Stock</label><select id="pr-stock">' + STOCK_STATES.map(function (t) { return '<option value="' + t + '"' + (t === p.stock_status ? " selected" : "") + ">" + t.replace(/_/g, " ") + "</option>"; }).join("") + "</select></div>" +
       '<div class="field"><label><input type="checkbox" id="pr-visible"' + (p.is_visible ? " checked" : "") + "> Visible on the storefront</label></div></div>" +
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="pr-cancel">Cancel</button><button class="btn btn-primary">Save product</button></div></form>');
 
     $("#pr-cancel").addEventListener("click", closeModal);
+    wireCategorySelect("pr-cat");
     $("#product-form").addEventListener("submit", async function (e) {
       e.preventDefault();
       var btn = $("#product-form").querySelector(".btn-primary");
@@ -2169,7 +2473,7 @@
           price: priceRaw === "" ? null : Number(priceRaw),
           price_was: wasRaw === "" ? null : Number(wasRaw),
           currency: store.currency || "NGN",
-          category: $("#pr-cat").value.trim() || null,
+          category: (await readCategoryChoice(store.id, "pr-cat")) || null,
           image_url: img || null,
           stock_status: $("#pr-stock").value,
           is_visible: $("#pr-visible").checked,
