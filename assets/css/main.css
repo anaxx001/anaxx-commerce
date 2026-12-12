@@ -273,8 +273,11 @@ html[data-theme="dark"] .content-error .content-error-box{background:#1E1B15;bor
 
 /* --- Theme toggle --- */
 .header-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-.theme-toggle{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--charcoal);display:grid;place-items:center;cursor:pointer;font-size:1.15rem;line-height:1;transition:transform .25s ease,background .25s ease,border-color .25s ease;flex:0 0 44px}
-.theme-toggle:hover{transform:rotate(12deg) scale(1.06);border-color:var(--bronze)}
+/* Base treatment is the copper ring, not a hairline: on a cream header a 1px
+   var(--line) border and a white face disappear into the page. Every header
+   that does not opt into the dark-hero or light-header variant inherits this. */
+.theme-toggle{width:44px;height:44px;border-radius:50%;border:2px solid #7A5A2E;background:#FFFFFF;color:#2B2823;box-shadow:0 1px 2px rgba(43,40,35,.10);display:grid;place-items:center;cursor:pointer;font-size:1.15rem;line-height:1;transition:transform .25s ease,background .25s ease,border-color .25s ease;flex:0 0 44px}
+.theme-toggle:hover{transform:rotate(12deg) scale(1.06);border-color:#5C431F;background:#F7EFDF;color:#2B2823}
 .theme-toggle:active{transform:scale(.94)}
 .theme-toggle:focus-visible{outline:2px solid var(--bronze);outline-offset:2px}
 .theme-icon{transition:transform .4s ease}
@@ -336,7 +339,10 @@ html[data-theme="dark"] .main-nav a{color:#EDE6D3}
 html[data-theme="dark"] .main-nav a:hover{color:var(--bronze-2)}
 html[data-theme="dark"] .nav-cta{background:var(--bronze-2);color:#1C1B18!important}
 html[data-theme="dark"] .nav-cta:hover{background:var(--bronze);color:#fff!important}
-html[data-theme="dark"] .nav-toggle,html[data-theme="dark"] .theme-toggle{background:#1E1B15;color:#F5EFE0;border-color:#3E382C}
+html[data-theme="dark"] .nav-toggle{background:#1E1B15;color:#F5EFE0;border-color:#3E382C}
+/* same copper ring in dark mode, lightened so it still reads on #1E1B15 */
+html[data-theme="dark"] .theme-toggle{background:#1E1B15;border:2px solid #8A7757;color:#F5EFE0;box-shadow:none}
+html[data-theme="dark"] .theme-toggle:hover{background:#26221A;border-color:#A08A63;color:#F5EFE0}
 html[data-theme="dark"] .main-nav{background:#14120E}
 html[data-theme="dark"] .card,html[data-theme="dark"] .form-card,html[data-theme="dark"] .step,html[data-theme="dark"] .faq-item,html[data-theme="dark"] .mission-box,html[data-theme="dark"] .storefront-mock,html[data-theme="dark"] .mock-card{background:#1E1B15;border-color:#3E382C;color:var(--ink)}
 html[data-theme="dark"] .card h3,html[data-theme="dark"] .step h3,html[data-theme="dark"] .faq-q{color:#F5EFE0}
@@ -800,8 +806,12 @@ h2{letter-spacing:-.015em}
 .site-header .main-nav a{color:var(--c-ivory)}
 .site-header .main-nav a:hover,.site-header .main-nav a.active{color:var(--c-copper-lt)}
 .site-header .main-nav a::after{background:var(--c-copper-lt)}
-.site-header .theme-toggle,.site-header .nav-toggle{background:rgba(255,255,255,.06);border-color:var(--c-hair-dark);color:var(--c-ivory)}
-.site-header .theme-toggle:hover{border-color:var(--c-copper);background:rgba(224,169,109,.14)}
+/* Dark-hero header (homepage). The old 20%-alpha copper hairline measured 1.72:1
+   against the #35322D plate, so the disc had no edge. Full-strength copper ring
+   is 5.8:1 there and the ivory glyph still carries the icon. */
+.site-header .theme-toggle{background:rgba(255,255,255,.10);border:2px solid #E0A96D;color:var(--c-ivory)}
+.site-header .nav-toggle{background:rgba(255,255,255,.06);border-color:var(--c-hair-dark);color:var(--c-ivory)}
+.site-header .theme-toggle:hover{border-color:#F0C48C;background:rgba(224,169,109,.22)}
 /* Cream-surface headers (intake, privacy): the dark-plate treatment above left the
    button nearly invisible on ivory. Solid white disc, 2px dark-copper ring, charcoal
    glyph: ring 5.9:1 and glyph 14.7:1 against #FAF7F1. Dark mode keeps a bronze ring
