@@ -10,6 +10,30 @@
 
 .intake-page{background:var(--ivory)}
 
+/* ---- Bright-mode comfort pass (mirrors pack.css, commits e59e3df/93c9746)
+   The pack pages were softened because the bright-mode stack read harsh on a
+   bright screen; this page inherited exactly the same stack from main.css
+   (ink #2E2B25 at 13.2:1, headings #1C1B18 at 16.1:1, amber labels #7A5A2E at
+   5.9:1, a near-black button), so it gets the same values:
+     body ink   #2E2B25 13.19:1 -> #3B362E 11.20:1
+     headings   #1C1B18 16.11:1 -> #2B2823 13.73:1
+     muted      #5C574C  6.72:1 -> #57513F  7.40:1
+     amber      #7A5A2E  5.90:1 -> #6B4A20  7.48:1
+     solid btn  #1C1B18 16.11:1 -> #33302A 12.30:1 (label #FAF7F1)
+   Every pair still clears WCAG AA (4.5:1 body, 3:1 large text). These tokens
+   are only set when the page is NOT in dark mode, so every dark rule at the
+   bottom of this file keeps exactly what it had. */
+.intake-page{--intake-accent:#7A5A2E;--intake-accent-hover:#5F451F}
+html:not([data-theme="dark"]) .intake-page{
+  --ink:#3B362E;
+  --charcoal:#2B2823;
+  --muted:#57513F;
+  --intake-accent:#6B4A20;
+  --intake-accent-hover:#5A3D19;
+  --intake-btn:#33302A;
+  --intake-btn-hover:#3D3931;
+}
+
 .intake-header{background:rgba(250,247,241,.97)}
 
 .intake-main{padding:22px 0 44px}
@@ -20,7 +44,7 @@
 .intake-intro{margin:0 0 18px}
 .intake-intro .eyebrow{
   position:relative;padding-left:26px;
-  color:#7A5A2E;letter-spacing:.16em;
+  color:var(--intake-accent);letter-spacing:.16em;
 }
 .intake-intro .eyebrow::before{
   content:"";position:absolute;left:0;top:50%;
@@ -30,7 +54,7 @@
   font-size:clamp(1.6rem,6.4vw,2.4rem);
   margin:0 0 10px;letter-spacing:-.01em;
 }
-.intake-intro .lead{margin:0;color:var(--muted);font-size:1rem;max-width:56ch}
+.intake-intro .lead{margin:0;color:var(--ink);font-size:1rem;max-width:56ch}
 
 /* ---------- what happens to the info ---------- */
 .intake-note{
@@ -77,33 +101,51 @@
 .field-row{display:block}
 .field-row .field:last-child{margin-bottom:16px}
 
-/* ---------- channel checklist ---------- */
+/* ---------- channel checklist: compact rows, phone first ----------
+   main.css styles every input inside a .field as a full-width form box
+   (.field input{width:100%;padding:12px 14px;min-height:48px}). That rule
+   also caught these checkboxes, so each one grew into a 30x48 empty
+   rectangle and pushed every tile to ~93px tall: six tiles, two per row,
+   most of a phone screen. The .checks .check input[type="checkbox"]
+   selector below outranks .field input and resets padding, min-height and
+   width, so the control is a real 22px checkbox again. Rows stay 44px
+   tall, which is the tap target, and the group is a tight 2-up grid from
+   360px so all six options fit in three short rows. */
 .checks{
-  display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  display:grid;grid-template-columns:1fr;gap:6px 8px;
   margin-top:8px;
 }
-.check{
-  display:flex;align-items:center;gap:9px;
+@media (min-width:360px){
+  .checks{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* main.css also carries .field label{display:block;margin-bottom:6px;
+   font-size:.9rem} at (0,1,1), which outranks a bare .check (0,1,0) and made
+   the box stack on top of its own label. .intake-card .field .check (0,3,0)
+   wins over both that and .intake-card .field label, so the row really is a
+   flex row. */
+.intake-card .field .check{
+  display:flex;align-items:center;gap:8px;
   border:1px solid #B9AE94;border-radius:10px;
-  background:#fff;padding:10px 11px;min-height:46px;
-  font-size:.86rem;font-weight:600;color:var(--ink);
+  background:#fff;padding:8px;min-height:44px;margin:0;
+  font-size:.86rem;font-weight:600;color:var(--ink);line-height:1.25;
   cursor:pointer;transition:border-color .2s ease,background .2s ease;
 }
-.check:hover{border-color:var(--bronze)}
-.check input{
-  appearance:none;-webkit-appearance:none;
-  width:18px;height:18px;flex:0 0 18px;margin:0;
-  border:1.5px solid #9C8F73;border-radius:4px;background:#fff;
+.intake-card .field .check:hover{border-color:var(--bronze)}
+.intake-card .field .check input[type="checkbox"]{
+  -webkit-appearance:none;appearance:none;
+  width:22px;height:22px;min-height:0;flex:0 0 22px;
+  margin:0;padding:0;
+  border:1.5px solid #9C8F73;border-radius:5px;background:#fff;
   display:grid;place-items:center;cursor:pointer;
 }
-.check input:checked{background:var(--charcoal);border-color:var(--charcoal)}
-.check input:checked::after{
-  content:"";width:9px;height:5px;
+.intake-card .field .check input[type="checkbox"]:checked{background:var(--charcoal);border-color:var(--charcoal)}
+.intake-card .field .check input[type="checkbox"]:checked::after{
+  content:"";width:11px;height:6px;
   border-left:2px solid #F3EDE2;border-bottom:2px solid #F3EDE2;
   transform:rotate(-45deg) translateY(-1px);
 }
-.check:has(input:checked){border-color:var(--charcoal);background:var(--ivory-2,#F3EDE2)}
-.check input:focus-visible{outline:2px solid var(--bronze);outline-offset:2px}
+.intake-card .field .check:has(input:checked){border-color:var(--charcoal);background:var(--ivory-2,#F3EDE2)}
+.intake-card .field .check input[type="checkbox"]:focus-visible{outline:2px solid var(--bronze);outline-offset:2px}
 
 /* ---------- inline errors ---------- */
 .err{
@@ -120,6 +162,17 @@
 /* ---------- actions ---------- */
 .intake-actions{margin-top:6px}
 .intake-fineprint{text-align:center;margin:10px 0 0}
+
+/* Solid pill, softened exactly like .pack-btn in bright mode: #1C1B18 ->
+   #33302A (label #FAF7F1, 12.30:1). Only when the page is not dark, so the
+   dark bronze pill from main.css is untouched. */
+html:not([data-theme="dark"]) .intake-page .btn-primary{
+  background:var(--intake-btn);border-color:var(--intake-btn);color:#FAF7F1;
+}
+html:not([data-theme="dark"]) .intake-page .btn-primary:hover{
+  background:var(--intake-btn-hover);border-color:var(--intake-btn-hover);color:#FAF7F1;
+}
+html:not([data-theme="dark"]) .intake-page a{color:var(--intake-accent)}
 
 .alert{
   border-radius:10px;padding:12px 14px;font-size:.86rem;
@@ -143,7 +196,7 @@
 .intake-done p strong{color:var(--ink)}
 .done-next-label{
   font-size:.72rem!important;letter-spacing:.14em;text-transform:uppercase;
-  font-weight:800;color:#7A5A2E!important;margin:18px 0 8px!important;
+  font-weight:800;color:var(--intake-accent)!important;margin:18px 0 8px!important;
 }
 .done-steps{
   margin:0 0 14px;padding:0 0 0 18px;
@@ -153,7 +206,7 @@
 .done-steps li:last-child{margin-bottom:0}
 
 .intake-back{text-align:center;margin:22px 0 0;font-size:.85rem}
-.intake-back a{color:#7A5A2E}
+.intake-back a{color:var(--intake-accent)}
 
 /* ---------- wide screens ---------- */
 @media (min-width:720px){
@@ -175,8 +228,14 @@ html[data-theme="dark"] .intake-set legend,
 html[data-theme="dark"] .intake-card .field label,
 html[data-theme="dark"] .intake-card .group-label{color:#F5EFE0}
 html[data-theme="dark"] .set-num{background:var(--bronze);color:#1C1915}
-html[data-theme="dark"] .check{background:#14120E;border-color:#4A463C;color:#F5EFE0}
-html[data-theme="dark"] .check:has(input:checked){background:#241E12;border-color:var(--bronze-2)}
+html[data-theme="dark"] .intake-card .field .check{background:#14120E;border-color:#4A463C;color:#F5EFE0}
+html[data-theme="dark"] .intake-card .field .check:has(input:checked){background:#241E12;border-color:var(--bronze-2)}
+/* The empty box needs its own dark colours: main.css paints .field input
+   #14120E, which would vanish against the row. Border is a warm grey so the
+   unchecked control is visible without going bright. */
+html[data-theme="dark"] .intake-card .field .check input[type="checkbox"]{background:#14120E;border-color:#8A8069}
+html[data-theme="dark"] .intake-card .field .check input[type="checkbox"]:checked{background:var(--bronze-2);border-color:var(--bronze-2)}
+html[data-theme="dark"] .intake-card .field .check input[type="checkbox"]:checked::after{border-left-color:#1C1915;border-bottom-color:#1C1915}
 html[data-theme="dark"] .alert-error{background:#2A1512;border-color:#6B2B25;color:#F6C9C3}
 html[data-theme="dark"] .intake-done .done-mark{background:var(--bronze);color:#1C1915}
 html[data-theme="dark"] .intake-done p{color:#C4B99E}
