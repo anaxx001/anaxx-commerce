@@ -1057,3 +1057,19 @@ html[data-theme="dark"] .tpl-btn.is-on{background:var(--bronze);border-color:var
 .empty-action strong{display:block;margin:0 0 6px;color:var(--ink);font-size:.98rem}
 .empty-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 10px}
 @media (max-width:520px){ .empty-actions .btn{flex:1 1 100%} }
+
+/* ---------- Store delete (danger zone + typed confirmation) ---------- */
+.danger-zone{border-color:var(--danger-soft);margin-top:18px}
+.danger-zone .panel-head{border-bottom-color:var(--danger-soft)}
+.danger-zone h3{color:var(--danger);margin:0}
+.danger-zone .panel-actions{align-items:center;margin-top:12px}
+.danger-zone .panel-actions .hint{flex:1 1 220px;margin:0;min-width:0}
+.del-list{margin:0 0 12px;padding-left:20px;font-size:.94rem;line-height:1.6}
+.del-list li{margin:0 0 4px}
+.del-list code{overflow-wrap:anywhere;word-break:break-word}
+#del-store-slug{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em}
+#del-store-alert{overflow-wrap:anywhere;word-break:break-word}
+@media (max-width:520px){
+  .danger-zone .panel-actions .btn{flex:1 1 100%}
+  .modal-actions .btn{flex:1 1 100%}
+}

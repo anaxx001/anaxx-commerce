@@ -1157,6 +1157,7 @@
     }
 
     renderVendorPanel(s);
+    renderDangerZone(s);
 
     var res = await db.from("store_products").select("*").eq("store_id", s.id)
       .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
@@ -1350,6 +1351,191 @@
           } catch (err) { toast("Error: " + err.message); }
         });
       });
+    });
+  }
+
+  /* ---------- Delete a store (draft / archived only) ----------
+     A store row is the parent of store_products and store_members. The delete
+     is only offered once the store is not live, and it always takes the
+     children out first so nothing is orphaned.
+
+     Every write here is checked against the number of rows it was supposed to
+     touch. PostgREST answers a DELETE that RLS filtered out, or one whose
+     USING clause matched nothing, with 200 and an empty body — the same shape
+     as success. That is why each step asks for { count: "exact" } and compares
+     it with what the pre-flight count said: a short write stops the flow with
+     an error instead of looking like a clean delete.
+
+     Order matters for honesty, not for the database: the FKs are ON DELETE
+     CASCADE, so deleting the store row alone would also remove the children.
+     Doing it explicitly means each table's own admin DELETE policy is the
+     thing being exercised, and a partial failure can be named exactly. */
+  async function countStoreChildren(table, storeId) {
+    var r = await db.from(table).select("id", { count: "exact", head: true }).eq("store_id", storeId);
+    if (r.error) return { error: r.error };
+    return { count: r.count == null ? 0 : r.count };
+  }
+
+  function isMissingTable(err) {
+    return /does not exist|schema cache|Could not find the table/i.test((err && err.message) || "");
+  }
+  function isPermissionError(err) {
+    return /permission denied|row-level security|42501|not authorized/i.test((err && err.message) || "");
+  }
+
+  /* Deletes one store and its children. Never throws: returns
+     { ok: true } or { ok: false, message, stage } where stage is the step that
+     actually failed, so the caller can say what is left behind. */
+  async function deleteStoreCascade(s) {
+    var storeId = s.id;
+
+    /* 0. Re-read the row: the cached copy may be minutes old, and a store that
+       went live since the list was drawn must not be deleted. */
+    var cur = await db.from("stores").select("id,slug,status").eq("id", storeId).maybeSingle();
+    if (cur.error) return { ok: false, stage: "check", message: "Could not re-check the store: " + cur.error.message };
+    if (!cur.data) return { ok: false, stage: "check", message: "That store row no longer exists. Nothing was deleted. Reload the list." };
+    if ((cur.data.status || "draft") === "live") {
+      return { ok: false, stage: "check", message: "This store is live now. Unpublish it first. Nothing was deleted." };
+    }
+
+    /* 1. Pre-flight write on the parent row. A write that RLS refuses (no
+       policy for this account) fails here, before any child row is touched.
+       It is a timestamp touch, so it changes nothing the owner cares about. */
+    var probe = await db.from("stores")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("id", storeId)
+      .select("id");
+    if (probe.error) {
+      return {
+        ok: false, stage: "permission",
+        message: isPermissionError(probe.error)
+          ? "Your login is not allowed to write to this store row (" + probe.error.message + "). Nothing was deleted. The admin delete policy is missing. See database/migration_009_store_delete_policy.sql."
+          : "Could not write to the store row: " + probe.error.message + ". Nothing was deleted."
+      };
+    }
+    if (!probe.data || !probe.data.length) {
+      return { ok: false, stage: "permission", message: "The database refused the write to this store row (no row changed). Nothing was deleted." };
+    }
+
+    /* 2. What should be there, so the deletes can be checked. */
+    var prod = await countStoreChildren("store_products", storeId);
+    if (prod.error) return { ok: false, stage: "count", message: "Could not count this store's products: " + prod.error.message + ". Nothing was deleted." };
+
+    var mem = await countStoreChildren("store_members", storeId);
+    var membersPresent = !mem.error;
+    if (mem.error && !isMissingTable(mem.error)) {
+      return { ok: false, stage: "count", message: "Could not count this store's vendor logins: " + mem.error.message + ". Nothing was deleted." };
+    }
+
+    /* 3. Children first. */
+    if (prod.count > 0) {
+      var dP = await db.from("store_products").delete({ count: "exact" }).eq("store_id", storeId);
+      if (dP.error) return { ok: false, stage: "products", message: "Could not delete the products (" + dP.error.message + "). The store is still there; reload and try again." };
+      if ((dP.count || 0) < prod.count) {
+        return {
+          ok: false, stage: "products",
+          message: "Only " + (dP.count || 0) + " of " + prod.count + " products could be deleted, so the store was left in place. Reload and try again."
+        };
+      }
+    }
+
+    if (membersPresent && mem.count > 0) {
+      var dM = await db.from("store_members").delete({ count: "exact" }).eq("store_id", storeId);
+      if (dM.error) return { ok: false, stage: "members", message: "Products are gone but the vendor logins could not be deleted (" + dM.error.message + "). The store row is still there." };
+      if ((dM.count || 0) < mem.count) {
+        return { ok: false, stage: "members", message: "Products are gone but only " + (dM.count || 0) + " of " + mem.count + " vendor logins were deleted. The store row is still there." };
+      }
+    }
+
+    /* 4. The store itself. Exactly one row, or this is a failure. */
+    var dS = await db.from("stores").delete({ count: "exact" }).eq("id", storeId);
+    if (dS.error) {
+      return {
+        ok: false, stage: "store",
+        message: "Products and vendor logins are deleted, but the store row itself could not be removed: " + dS.error.message + ". The row is still in the list — run the delete again after fixing permissions."
+      };
+    }
+    if ((dS.count || 0) !== 1) {
+      return {
+        ok: false, stage: "store",
+        message: "Products and vendor logins are deleted, but the store row was not removed (0 rows changed). The row is still listed. This is an RLS/permission failure, not a success — see database/migration_009_store_delete_policy.sql."
+      };
+    }
+    return { ok: true, message: "Store deleted." };
+  }
+
+  function renderDangerZone(s) {
+    var body = $("#store-danger-body");
+    if (!body) return;
+    var live = (s.status || "draft") === "live";
+    var row = (cache.stores || []).filter(function (x) { return x.id === s.id; })[0] || {};
+    var n = (row.product_count != null) ? row.product_count : (s.product_count || 0);
+    body.innerHTML =
+      '<p class="hint" style="margin-top:0">' +
+        (live
+          ? "This store is live, so delete is locked. Unpublish it first (tap the <strong>Live</strong> pill in the toolbar), then delete becomes available."
+          : "Deleting destroys the store row, its " + n + " product" + (n === 1 ? "" : "s") + " and its vendor logins. There is no undo and no recycle bin.") +
+      "</p>" +
+      '<div class="panel-actions">' +
+        '<button type="button" class="btn btn-danger btn-sm" id="store-delete-btn"' + (live ? " disabled" : "") + ">" +
+          (live ? "Unpublish first" : "Delete this store") +
+        "</button>" +
+        '<span class="hint"><strong>Archive is the safer option:</strong> it hides the store from the site and keeps every row. Delete is for a store you will never use again.</span>' +
+      "</div>";
+    var btn = $("#store-delete-btn");
+    if (btn && !live) btn.addEventListener("click", function () { deleteStoreDialog(s); });
+  }
+
+  function deleteStoreDialog(s) {
+    if ((s.status || "draft") === "live") return toast("Unpublish this store before deleting it.");
+    var row = (cache.stores || []).filter(function (x) { return x.id === s.id; })[0] || {};
+    var n = (row.product_count != null) ? row.product_count : (s.product_count || 0);
+    openModal("Delete “" + s.name + "”",
+      '<form id="del-store-form">' +
+      '<div id="del-store-alert" class="alert" style="display:none"></div>' +
+      "<p>This permanently deletes:</p>" +
+      "<ul class=\"del-list\">" +
+        "<li>the store row itself (<code>" + esc(s.slug) + "</code>)</li>" +
+        "<li>its " + n + " product row" + (n === 1 ? "" : "s") + "</li>" +
+        "<li>its vendor login" + "s" + " (<code>store_members</code>)</li>" +
+      "</ul>" +
+      '<p class="hint">A deployed storefront hosted elsewhere is not touched by this. Take that down yourself if it is still online.</p>' +
+      '<div class="field"><label for="del-store-slug">Type the store slug <code>' + esc(s.slug) + '</code> to confirm</label>' +
+        '<input id="del-store-slug" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" placeholder="' + esc(s.slug) + '">' +
+        '<span class="hint">Exactly as written. Wrong or partial text keeps the button locked.</span></div>' +
+      '<div class="modal-actions">' +
+        '<button type="button" class="btn btn-ghost" id="del-store-cancel">Cancel</button>' +
+        '<button type="button" class="btn btn-danger" id="del-store-go" disabled>Delete permanently</button>' +
+      "</div></form>");
+
+    var input = $("#del-store-slug"), go = $("#del-store-go");
+    $("#del-store-cancel").addEventListener("click", closeModal);
+    input.addEventListener("input", function () {
+      go.disabled = input.value.trim() !== s.slug;
+    });
+    input.focus();
+
+    go.addEventListener("click", async function () {
+      if (input.value.trim() !== s.slug) { stuckAlert("del-store-alert", "Type the slug exactly to confirm.", false); return; }
+      go.disabled = true; go.textContent = "Deleting…";
+      clearAlert("del-store-alert");
+      var res;
+      try {
+        res = await deleteStoreCascade(s);
+      } catch (err) {
+        res = { ok: false, stage: "unknown", message: (err && err.message) || String(err) };
+      }
+      if (!res.ok) {
+        go.textContent = "Delete permanently";
+        go.disabled = input.value.trim() !== s.slug;
+        stuckAlert("del-store-alert", res.message, false);
+        return;
+      }
+      closeModal();
+      storesState.activeId = null;
+      await loadStores();
+      switchView("stores");
+      toast("“" + s.name + "” deleted.");
     });
   }
 
