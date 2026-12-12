@@ -807,7 +807,34 @@
      data foundation and admin CRUD only: no per-vendor login, no public
      storefront template yet. If the tables are missing the admin says so
      plainly instead of failing silently. */
-  var STORE_THEMES = ["navy-amber", "charcoal-gold", "ivory-bronze"];
+  /* Storefront design presets.
+     Checked against src/lib/theme.ts in anaxx001/anaxx-storefront-runtime:
+       parsePalette() turns any non-hex string into { preset: <lowercased> }
+       familyFor()    only recognises preset "navy-amber" (or any palette that
+                      carries a `navy` key); every other name falls through to
+                      'neutral' and buildBase() then paints the store flat grey.
+     So "navy-amber" is the one real preset the runtime implements. The two
+     names this list used to offer (charcoal-gold, ivory-bronze) have no family
+     in the runtime and silently rendered grey, so they are gone instead of
+     being offered as choices that do nothing. A custom design is written as the
+     three tokens the anaxx family actually reads: navy (ink), bg (page),
+     amber (accent). */
+  var STORE_PRESETS = [
+    { id: "navy-amber", label: "Anaxx navy + amber", note: "Navy header, amber prices, white page. The house look.", swatch: ["#0E1B2B", "#C0873C", "#FFFFFF"] }
+  ];
+  var STORE_THEMES = STORE_PRESETS.map(function (p) { return p.id; });
+  var STORE_THEME_LABELS = {};
+  STORE_PRESETS.forEach(function (p) { STORE_THEME_LABELS[p.id] = p.label; });
+  /* Custom design defaults: the same three values the navy-amber preset resolves
+     to inside the runtime, so switching to custom starts where the preset is. */
+  var CUSTOM_PALETTE_DEFAULT = { navy: "#0E1B2B", bg: "#FFFFFF", amber: "#C0873C" };
+  /* Templates are cosmetic only. They prefill a design preset, a tagline idea
+     and a starter list of categories. Nothing is generated, built or deployed:
+     the shared runtime renders every store from the database. */
+  var STORE_TEMPLATES = [
+    { id: "wig", label: "Wig", tagline: "Wigs that look like your own hair grew that way", preset: "navy-amber", categories: ["Wigs", "Bundles", "Closures & frontals", "Wig care"] },
+    { id: "skincare", label: "Skincare", tagline: "Skincare that actually works", preset: "navy-amber", categories: ["Cleansers", "Serums & treatments", "Moisturisers", "Sunscreen", "Body care"] }
+  ];
   var STORE_STATUSES = ["draft", "live", "archived"];
   var STORE_CURRENCIES = ["NGN", "USD", "GBP", "GHS"];
   var STORE_TIERS = ["starter", "growth"];
@@ -835,6 +862,28 @@
     var live = (s.live_url || "").trim();
     if (live) return live;
     return storePreviewUrl(s.slug, null);
+  }
+  /* The canonical public address of a store the shared runtime serves. This is
+     what gets written to stores.live_url on create, and rewritten when the slug
+     changes: no build and no deploy, because the runtime resolves /s/<slug>
+     straight from the database. */
+  function runtimeLiveUrl(slug) {
+    return storeRuntimeOrigin() + "/s/" + encodeURIComponent(slug || "");
+  }
+  /* Is this live_url one we maintain (the shared runtime), or a site someone
+     registered by hand? Only runtime URLs are safe to rewrite or to add the
+     draft preview flag to. */
+  function isRuntimeUrl(url) {
+    var u = String(url || "").trim();
+    return !!u && u.indexOf(storeRuntimeOrigin() + "/s/") === 0;
+  }
+  /* The link that actually opens right now. A draft on the runtime needs
+     ?preview=1; a published store (or an external site) opens as-is. */
+  function storeViewUrl(s) {
+    if (!s) return "";
+    var base = (s.live_url || "").trim() || runtimeLiveUrl(s.slug);
+    if ((s.status || "draft") === "live" || !isRuntimeUrl(base)) return base;
+    return base + (base.indexOf("?") === -1 ? "?preview=1" : "&preview=1");
   }
   /* Preview opens the shared runtime at /s/<slug>. A store that is not live
      needs ?preview=1 or the runtime will not show it; a live store opens
@@ -1247,7 +1296,25 @@
   function renderStoreProducts() {
     var el = $("#store-products-list"); if (!el) return;
     if (!cache.storeProducts.length) {
-      el.innerHTML = '<tr><td colspan="3"><div class="empty">No products in this store yet. Tap “Add product”.</div></td></tr>';
+      /* A brand-new store lands here. The empty state has to carry the next
+         step itself: a real Add product button, and a product brief he can
+         copy straight into WhatsApp to collect details from the vendor. */
+      var st = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0] || {};
+      el.innerHTML = '<tr><td colspan="3"><div class="empty empty-action">' +
+        "<strong>No products yet.</strong> The store already exists and its link works — it just opens as an empty shop until something is in it." +
+        '<div class="empty-actions">' +
+        '<button type="button" class="btn btn-primary btn-sm" id="empty-add-product">Add product</button>' +
+        '<button type="button" class="btn btn-outline btn-sm" id="empty-copy-brief">Copy product brief</button>' +
+        "</div>" +
+        '<span class="hint">Copy the brief, paste it into WhatsApp, and fill in what the vendor sends back. One product is enough to make the shop look real.</span>' +
+        "</div></td></tr>";
+      $("#empty-add-product").addEventListener("click", function () { productForm(null); });
+      $("#empty-copy-brief").addEventListener("click", function () {
+        copyText(
+          "Product details for " + (st.name || "the store") + "\n\n" +
+          "Name:\nPrice:\nOld price (optional):\nCategory:\nIn stock or sold out:\nPhoto (send as an image):\n\n" +
+          "Send these back and I'll add them to the store.\nPreview: " + storeViewUrl(st), this);
+      });
       return;
     }
     el.innerHTML = cache.storeProducts.map(function (p, i) {
@@ -1299,63 +1366,214 @@
     });
     return html + "</select>";
   }
-  // Theme: the three presets, plus whatever the store already has. Four live
-  // stores hold a full palette object (a JSON string) rather than a preset
-  // name. That value is shown as "Current palette" and kept unless the admin
-  // deliberately picks a different option, so a settings save never repaints
-  // a store by accident.
-  function themeSelect(id, current) {
-    var cur = current == null ? "" : String(current);
-    var isPreset = !!cur && STORE_THEMES.indexOf(cur) !== -1;
-    var html = '<select id="' + id + '">';
-    if (isPreset) {
-      STORE_THEMES.forEach(function (v) {
-        html += '<option value="' + esc(v) + '"' + (v === cur ? " selected" : "") + ">" + esc(v) + "</option>";
-      });
-    } else if (cur) {
-      html += '<option value="' + esc(cur) + '" selected>Current palette (keep)</option>';
-      STORE_THEMES.forEach(function (v) {
-        html += '<option value="' + esc(v) + '">' + esc(v) + " (preset, replaces the palette)</option>";
-      });
-    } else {
-      html += '<option value="" selected>none</option>';
-      STORE_THEMES.forEach(function (v) {
-        html += '<option value="' + esc(v) + '">' + esc(v) + "</option>";
-      });
+  // Theme: a preset name or a palette object, whichever the store already has.
+  // The runtime's parsePalette() accepts a jsonb object, a JSON string, a bare
+  // hex colour or a preset name, so both shapes are legal — the settings form
+  // must therefore round-trip a stored palette instead of flattening it to the
+  // string "[object Object]" (which is what a naive String(theme) produced).
+  function themeParts(current) {
+    var v = current;
+    if (v && typeof v === "object") return { kind: "palette", palette: paletteOf(v) };
+    var str = v == null ? "" : String(v).trim();
+    if (!str) return { kind: "preset", id: STORE_PRESETS[0].id };
+    if (str.charAt(0) === "{") {
+      try { return { kind: "palette", palette: paletteOf(JSON.parse(str)) }; } catch (e) { /* fall through */ }
     }
+    if (STORE_THEMES.indexOf(str) !== -1) return { kind: "preset", id: str };
+    if (str.charAt(0) === "#") return { kind: "palette", palette: paletteOf({}) };
+    return { kind: "preset", id: STORE_PRESETS[0].id };
+  }
+  function paletteOf(o) {
+    o = o || {};
+    return {
+      navy: o.navy || CUSTOM_PALETTE_DEFAULT.navy,
+      bg: o.bg || CUSTOM_PALETTE_DEFAULT.bg,
+      amber: o.amber || CUSTOM_PALETTE_DEFAULT.amber
+    };
+  }
+  function themeSelect(id, current) {
+    var parts = themeParts(current);
+    var html = '<select id="' + id + '">';
+    STORE_PRESETS.forEach(function (p) {
+      html += '<option value="' + esc(p.id) + '"' + (parts.kind === "preset" && p.id === parts.id ? " selected" : "") + ">" + esc(p.label) + "</option>";
+    });
+    html += '<option value="custom"' + (parts.kind === "palette" ? " selected" : "") + ">Custom colours…</option>";
     return html + "</select>";
+  }
+  /* The custom colour block, shared by create and settings. prefix is the field
+     prefix ("sc" on create, "st" in settings); the colour inputs become
+     <prefix>-c-navy / -c-bg / -c-amber. */
+  function paletteBlock(prefix, palette) {
+    var p = paletteOf(palette);
+    return '<div class="field" id="' + prefix + '-custom" style="display:none">' +
+      '<label>Custom colours</label>' +
+      '<div class="three-col">' +
+      '<div class="field"><label for="' + prefix + '-c-navy">Ink</label><input type="color" id="' + prefix + '-c-navy" value="' + esc(p.navy) + '"></div>' +
+      '<div class="field"><label for="' + prefix + '-c-bg">Page</label><input type="color" id="' + prefix + '-c-bg" value="' + esc(p.bg) + '"></div>' +
+      '<div class="field"><label for="' + prefix + '-c-amber">Accent</label><input type="color" id="' + prefix + '-c-amber" value="' + esc(p.amber) + '"></div>' +
+      "</div>" +
+      '<span class="hint">The three tokens the storefront reads: <code>navy</code> (ink), <code>bg</code> (page), <code>amber</code> (prices and buttons).</span></div>';
+  }
+  function readPalette(prefix) {
+    return {
+      navy: $("#" + prefix + "-c-navy").value,
+      bg: $("#" + prefix + "-c-bg").value,
+      amber: $("#" + prefix + "-c-amber").value
+    };
+  }
+  function themeValue(prefix) {
+    var v = $("#" + prefix + "-theme").value;
+    return v === "custom" ? readPalette(prefix) : v;
+  }
+  function syncDesignBlock(prefix, noteId) {
+    var v = $("#" + prefix + "-theme").value;
+    var box = $("#" + prefix + "-custom");
+    if (box) box.style.display = v === "custom" ? "" : "none";
+    if (noteId && $("#" + noteId)) {
+      $("#" + noteId).textContent = v === "custom"
+        ? "Your own three colours, saved as a palette object."
+        : designNote(v);
+    }
   }
 
 
 
   /* ---------- New store (creation screen, admin only) ----------
-     Inserts exactly one draft row into stores. It never publishes, never
-     creates a Cloudflare project and never calls any external API — a new
-     store is only a row. */
+     One submit produces a runnable storefront: a single draft row in stores
+     carrying a slug, a design, an optional logo, a WhatsApp number and a
+     live_url that points at the shared runtime. Nothing is built, deployed or
+     published here — the runtime reads the row and renders /s/<slug> from it,
+     which is why a store can be created from a phone. */
+  function designSelect(id, current) {
+    var cur = current == null ? "" : String(current);
+    var html = '<select id="' + id + '">';
+    STORE_PRESETS.forEach(function (p) {
+      html += '<option value="' + esc(p.id) + '"' + (p.id === cur ? " selected" : "") + ">" + esc(p.label) + "</option>";
+    });
+    html += '<option value="custom"' + (cur === "custom" ? " selected" : "") + ">Custom colours…</option>";
+    return html + "</select>";
+  }
+  function designNote(id) {
+    var p = STORE_PRESETS.filter(function (x) { return x.id === id; })[0];
+    return p ? p.note : "Your own three colours: ink, page and accent.";
+  }
+  function swatchRow(colors) {
+    return '<span class="swatch-row" aria-hidden="true">' + colors.map(function (c) {
+      return '<span class="swatch" style="background:' + esc(c) + '"></span>';
+    }).join("") + "</span>";
+  }
+
   function createStoreForm() {
+    var tplBtns = STORE_TEMPLATES.map(function (t) {
+      return '<button type="button" class="tpl-btn" data-tpl="' + esc(t.id) + '" aria-pressed="false">' + esc(t.label) + "</button>";
+    }).join("");
     openModal("New store",
       '<form id="store-create-form"><div id="create-alert" class="alert" style="display:none"></div>' +
+
+      '<div class="field"><label>Template</label>' +
+        '<div class="tpl-row" id="sc-tpl-row" role="group" aria-label="Template">' + tplBtns + "</div>" +
+        '<span class="hint">Optional, and cosmetic only. A template prefills the design, suggests a tagline and lists starter categories. It does not build or deploy anything — the shared storefront runtime renders every store from the database.</span>' +
+        '<div id="sc-tpl-cats" class="tpl-cats" style="display:none"></div></div>' +
+
       '<div class="field"><label for="sc-name">Store name *</label><input id="sc-name" required placeholder="Glow Beauty" autocomplete="off"></div>' +
       '<div class="field"><label for="sc-slug">Slug *</label><input id="sc-slug" required placeholder="glow-beauty" autocomplete="off" spellcheck="false">' +
       '<div id="sc-slug-check" class="alert" style="display:none"></div>' +
-      '<span class="hint">Public address of the store (<code>/s/…</code>). Lowercase letters, digits and hyphens only — suggested from the name until you type your own.</span></div>' +
+      '<span class="hint">The store’s address on the runtime (<code>/s/…</code>). Lowercase letters, digits and hyphens only — suggested from the name until you type your own.</span></div>' +
       '<div class="field"><label for="sc-tagline">Tagline</label><input id="sc-tagline" placeholder="Skincare that actually works"></div>' +
+
       '<div class="two-col">' +
-      '<div class="field"><label for="sc-wa">WhatsApp number</label><input id="sc-wa" inputmode="tel" placeholder="0803 000 0000"></div>' +
+      '<div class="field"><label for="sc-wa">WhatsApp number for orders</label><input id="sc-wa" inputmode="tel" placeholder="0803 000 0000">' +
+      '<span class="hint">This store’s own ordering number. It is what the storefront’s WhatsApp buttons open.</span></div>' +
       '<div class="field"><label for="sc-currency">Currency</label>' + presetSelect("sc-currency", STORE_CURRENCIES, "NGN", "—") + "</div></div>" +
+
       '<div class="two-col">' +
       '<div class="field"><label for="sc-tier">Tier</label>' + presetSelect("sc-tier", STORE_TIERS, "starter", "—") + "</div>" +
-      '<div class="field"><label for="sc-theme">Theme preset</label>' + presetSelect("sc-theme", STORE_THEMES, "navy-amber", "—") + "</div></div>" +
+      '<div class="field"><label for="sc-theme">Storefront design</label>' + designSelect("sc-theme", "navy-amber") +
+      '<span class="hint" id="sc-design-note">' + esc(designNote("navy-amber")) + "</span></div></div>" +
+
+      '<div class="field" id="sc-custom" style="display:none">' +
+        '<label>Custom colours</label>' +
+        '<div class="three-col">' +
+          '<div class="field"><label for="sc-c-navy">Ink</label><input type="color" id="sc-c-navy" value="' + esc(CUSTOM_PALETTE_DEFAULT.navy) + '"></div>' +
+          '<div class="field"><label for="sc-c-bg">Page</label><input type="color" id="sc-c-bg" value="' + esc(CUSTOM_PALETTE_DEFAULT.bg) + '"></div>' +
+          '<div class="field"><label for="sc-c-amber">Accent</label><input type="color" id="sc-c-amber" value="' + esc(CUSTOM_PALETTE_DEFAULT.amber) + '"></div>' +
+        "</div>" +
+        '<span class="hint">Saved as a palette object with the three tokens the storefront actually reads: <code>navy</code> (ink), <code>bg</code> (page), <code>amber</code> (prices and buttons).</span></div>' +
+
+      '<div class="field"><label for="sc-logo-file">Logo (optional)</label>' +
+        '<input type="file" id="sc-logo-file" accept="image/*">' +
+        '<div id="sc-logo-preview" class="logo-preview" style="display:none"><img alt="Logo preview"><button type="button" class="btn btn-ghost btn-sm" id="sc-logo-clear">Remove</button></div>' +
+        '<span class="hint">Uploads to the same media bucket the rest of admin uses. Skip it and the store still works — you can add a logo later in Store settings.</span></div>' +
+
+      '<div class="field"><label>Store address</label>' +
+        '<div class="link-preview" id="sc-live-url">—</div>' +
+        '<span class="hint">Filled in automatically from the slug. The runtime serves it with no build and no deploy.</span></div>' +
+
       '<p class="hint">A new store is always created as a <strong>draft</strong>. Nothing goes public until you publish it from the Stores list — this form does not deploy anything.</p>' +
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="sc-cancel">Cancel</button><button class="btn btn-primary">Create store</button></div></form>');
 
     $("#sc-cancel").addEventListener("click", closeModal);
     var slugTouched = false;
+    var tpl = null;
+
+    function syncLive() {
+      var slug = $("#sc-slug").value.trim() || storeSlug($("#sc-name").value);
+      $("#sc-live-url").textContent = slug ? runtimeLiveUrl(slug) : "—";
+    }
+    function syncDesign() {
+      var v = $("#sc-theme").value;
+      $("#sc-custom").style.display = v === "custom" ? "" : "none";
+      $("#sc-design-note").textContent = v === "custom"
+        ? "Your own three colours, saved as a palette object."
+        : designNote(v);
+    }
+    function applyTemplate(id) {
+      tpl = STORE_TEMPLATES.filter(function (x) { return x.id === id; })[0] || null;
+      $$("#sc-tpl-row .tpl-btn").forEach(function (b) {
+        var on = !!tpl && b.getAttribute("data-tpl") === tpl.id;
+        if (on) b.classList.add("is-on"); else b.classList.remove("is-on");
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      var cats = $("#sc-tpl-cats");
+      if (!tpl) { cats.style.display = "none"; cats.innerHTML = ""; return; }
+      cats.style.display = "";
+      cats.innerHTML = '<span class="hint">Starter categories for a ' + esc(tpl.label.toLowerCase()) +
+        " store. Guidance only — nothing is created from this list:</span>" +
+        '<span class="chip-row">' + tpl.categories.map(function (c) {
+          return '<span class="chip">' + esc(c) + "</span>";
+        }).join("") + "</span>";
+      if (!$("#sc-tagline").value.trim()) $("#sc-tagline").placeholder = tpl.tagline;
+      $("#sc-theme").value = tpl.preset;
+      syncDesign();
+    }
+
     $("#sc-name").addEventListener("input", function () {
       if (!slugTouched) $("#sc-slug").value = storeSlug(this.value);
+      syncLive();
     });
-    $("#sc-slug").addEventListener("input", function () { slugTouched = true; });
+    $("#sc-slug").addEventListener("input", function () { slugTouched = true; syncLive(); });
     wireSlugCheck("#sc-slug", "sc-slug-check", null);
+
+    $$("#sc-tpl-row .tpl-btn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-tpl");
+        applyTemplate(tpl && tpl.id === id ? null : id);
+      });
+    });
+    $("#sc-theme").addEventListener("change", syncDesign);
+    $("#sc-logo-file").addEventListener("change", function () {
+      var f = this.files && this.files[0];
+      var box = $("#sc-logo-preview");
+      if (!f) { box.style.display = "none"; return; }
+      box.querySelector("img").src = URL.createObjectURL(f);
+      box.style.display = "";
+    });
+    $("#sc-logo-clear").addEventListener("click", function () {
+      $("#sc-logo-file").value = "";
+      $("#sc-logo-preview").style.display = "none";
+    });
+    syncLive();
+    syncDesign();
 
     $("#store-create-form").addEventListener("submit", async function (e) {
       e.preventDefault();
@@ -1375,20 +1593,40 @@
           throw new Error("That slug is already taken. Pick a different one.");
         }
         setSlugCheck("sc-slug-check", "ok", "That slug is available.");
+
+        /* The logo is optional and must never block creation: a failed upload
+           becomes a note on the result panel, not a dead end. */
+        var logoUrl = "", logoWarn = "";
+        var file = $("#sc-logo-file").files[0];
+        if (file) {
+          btn.textContent = "Uploading logo…";
+          try { logoUrl = await uploadImage(file, "stores"); }
+          catch (upErr) {
+            logoWarn = "The logo did not upload (" + (upErr.message || "unknown error") + "), so the store was created without one. You can add it in Store settings.";
+          }
+          btn.textContent = "Creating…";
+        }
+
+        var design = $("#sc-theme").value;
+        var theme = design === "custom"
+          ? { navy: $("#sc-c-navy").value, bg: $("#sc-c-bg").value, amber: $("#sc-c-amber").value }
+          : design;
+
         var row = {
           name: name,
           slug: slug,
           tagline: $("#sc-tagline").value.trim() || null,
+          logo_url: logoUrl || null,
           whatsapp_number: $("#sc-wa").value.trim() || null,
           currency: $("#sc-currency").value || "NGN",
           tier: $("#sc-tier").value || "starter",
-          theme: $("#sc-theme").value,
+          theme: theme,
+          live_url: runtimeLiveUrl(slug),
           status: "draft"
         };
-        await saveRow("stores", row);
-        closeModal();
+        var created = await saveRow("stores", row);
         await loadStores(); renderStores();
-        toast("Store created as a draft. Publish it from the Stores list when you are ready.");
+        showStoreCreated(created, logoWarn);
       } catch (err) {
         var msg = err.message || "unknown error";
         if (isDuplicateSlug(err)) {
@@ -1398,6 +1636,39 @@
         stuckAlert("create-alert", /^that slug/i.test(msg) ? msg : "Could not create the store: " + msg, false);
         btn.disabled = false; btn.textContent = "Create store";
       }
+    });
+  }
+
+  /* Result panel after a successful create: the name, a link that actually
+     opens (preview flag while the store is still a draft) and Copy. */
+  function showStoreCreated(s, warn) {
+    s = s || {};
+    var view = storeViewUrl(s);
+    openModal("Store created",
+      '<div class="created-panel">' +
+        '<div class="created-head">' +
+          (s.logo_url ? '<img class="store-logo" src="' + esc(s.logo_url) + '" alt="">' : "") +
+          "<div><strong>" + esc(s.name || "") + "</strong>" +
+          (s.slug ? '<br><code class="hint">' + esc(s.slug) + "</code>" : "") + "</div>" +
+        "</div>" +
+        (warn ? '<div class="alert alert-warn">' + esc(warn) + "</div>" : "") +
+        '<div class="link-preview" id="created-url">' + esc(view) + "</div>" +
+        '<div class="created-actions">' +
+          '<a class="btn btn-primary" href="' + esc(view) + '" target="_blank" rel="noopener">Open live store</a>' +
+          '<button type="button" class="btn btn-outline" id="created-copy">Copy link</button>' +
+        "</div>" +
+        '<p class="hint">This store is a <strong>draft</strong>, so the link above carries <code>?preview=1</code> and opens the real storefront without publishing it. The public sees nothing until you publish from the Stores list. It also has no products yet — add some, or the shop opens empty.</p>' +
+        '<div class="modal-actions">' +
+          '<button type="button" class="btn btn-ghost" id="created-add-products">Add products</button>' +
+          '<button type="button" class="btn btn-primary" id="created-done">Done</button>' +
+        "</div>" +
+      "</div>");
+    $("#created-copy").addEventListener("click", function () { copyText(view, this); });
+    $("#created-done").addEventListener("click", closeModal);
+    $("#created-add-products").addEventListener("click", function () {
+      storesState.activeId = s.id;
+      closeModal();
+      switchView("store-detail");
     });
   }
 
@@ -1415,14 +1686,17 @@
       '<div class="field"><label for="st-logo">Logo (upload or paste a URL)</label><input id="st-logo" value="' + esc(s.logo_url || "") + '" placeholder="https://…"><input type="file" id="st-logo-file" accept="image/*" style="margin-top:8px"></div>' +
       '<div class="two-col">' +
       '<div class="field"><label for="st-currency">Currency</label>' + presetSelect("st-currency", STORE_CURRENCIES, s.currency, "—") + "</div>" +
-      '<div class="field"><label for="st-wa">WhatsApp number</label><input id="st-wa" value="' + esc(s.whatsapp_number || "") + '" inputmode="tel" placeholder="0803 000 0000"></div></div>' +
+      '<div class="field"><label for="st-wa">WhatsApp number for orders</label><input id="st-wa" value="' + esc(s.whatsapp_number || "") + '" inputmode="tel" placeholder="0803 000 0000">' +
+      '<span class="hint">This store’s own ordering number — the number the storefront’s WhatsApp buttons open. It is not the number on the marketing website (that one lives in Site settings).</span></div></div>' +
       '<div class="two-col">' +
       '<div class="field"><label for="st-tier">Tier</label>' + presetSelect("st-tier", STORE_TIERS, s.tier, "—") + "</div>" +
-      '<div class="field"><label for="st-theme">Theme preset</label>' + themeSelect("st-theme", s.theme) + "</div></div>" +
+      '<div class="field"><label for="st-theme">Storefront design</label>' + themeSelect("st-theme", s.theme) + "</div></div>" +
+      paletteBlock("st", themeParts(s.theme).palette) +
       '<div class="field"><label for="st-slug">URL slug (public address)</label>' +
       '<div class="store-link-controls"><input id="st-slug" value="' + esc(s.slug) + '" readonly spellcheck="false" aria-label="URL slug"><button type="button" class="btn btn-outline btn-sm" id="st-slug-change">Change slug</button></div>' +
       '<div id="st-slug-check" class="alert" style="display:none"></div>' +
-      '<span class="hint" id="st-slug-hint">Public address: <code>/s/' + esc(s.slug) + '</code>. Changing the slug changes this address, so every link already shared breaks — that is why it is a separate, confirmed action.</span></div>' +
+      '<span class="hint" id="st-slug-hint">Public address: <code>/s/' + esc(s.slug) + '</code>. Changing the slug changes this address, so every link already shared breaks — that is why it is a separate, confirmed action.</span>' +
+      '<span class="hint" id="st-live-url">' + esc((s.live_url || "").trim() || runtimeLiveUrl(s.slug)) + "</span></div>" +
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="st-cancel">Cancel</button><button class="btn btn-primary">Save settings</button></div></form>');
 
     $("#st-cancel").addEventListener("click", closeModal);
@@ -1445,6 +1719,13 @@
       try { slugInput.select(); } catch (err) {}
     });
     wireSlugCheck("#st-slug", "st-slug-check", s.id);
+    $("#st-theme").addEventListener("change", function () { syncDesignBlock("st"); });
+    syncDesignBlock("st");
+    /* Keep the address line honest while the slug is being retyped. */
+    slugInput.addEventListener("input", function () {
+      var v = slugInput.value.trim();
+      if ($("#st-live-url")) $("#st-live-url").textContent = v ? runtimeLiveUrl(v) : "";
+    });
 
     $("#store-form").addEventListener("submit", async function (e) {
       e.preventDefault();
@@ -1464,7 +1745,7 @@
           currency: $("#st-currency").value || null,
           whatsapp_number: $("#st-wa").value.trim() || null,
           tier: $("#st-tier").value || null,
-          theme: $("#st-theme").value || null
+          theme: themeValue("st")
         };
         /* The slug only moves through its own confirmed, validated path. */
         if (!slugInput.readOnly) {
@@ -1479,6 +1760,12 @@
               throw new Error("That slug is already taken. Pick a different one.");
             }
             row.slug = raw;
+            /* The address follows the slug. A runtime-owned (or missing)
+               live_url is recomposed from the new slug; a hand-registered
+               external URL is left exactly as the owner typed it. */
+            if (!(s.live_url || "").trim() || isRuntimeUrl(s.live_url)) {
+              row.live_url = runtimeLiveUrl(raw);
+            }
           }
         }
         /* No-op guard: a save that changes nothing must report failure,

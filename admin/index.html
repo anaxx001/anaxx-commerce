@@ -10,7 +10,7 @@
 <link rel="icon" href="../assets/images/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/images/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../assets/images/apple-touch-icon.png">
-<link rel="stylesheet" href="../assets/css/admin.css?v=vend3">
+<link rel="stylesheet" href="../assets/css/admin.css?v=vend4">
 <script src="../assets/js/theme-init.js"></script>
 <script src="../assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -332,9 +332,11 @@
       </div>
       <div class="panel">
         <h3>Contact</h3>
+        <p class="hint">These are the marketing website’s details (the anaxx-commerce page itself). They do not change any store. A store’s own ordering number is set per store in Stores → [store] → Store settings.</p>
         <div class="two-col">
-          <div class="field"><label>WhatsApp number (international, e.g. 2348012345678)</label><input id="set-whatsapp" placeholder="234…"></div>
-          <div class="field"><label>Email</label><input id="set-email" type="email"></div>
+          <div class="field"><label>Marketing website WhatsApp number (international, e.g. 2348012345678)</label><input id="set-whatsapp" placeholder="234…">
+            <span class="hint">Shown on the public Anaxx Commerce website only. Editing this will never change a storefront’s WhatsApp button.</span></div>
+          <div class="field"><label>Marketing website email</label><input id="set-email" type="email"></div>
         </div>
         <div class="field"><label>Address</label><input id="set-address"></div>
       </div>
@@ -422,6 +424,6 @@
 
 <script src="../assets/js/config.js"></script>
 <script src="../assets/js/supabase-client.js"></script>
-<script src="../assets/js/admin.js?v=vend3"></script>
+<script src="../assets/js/admin.js?v=vend4"></script>
 </body>
 </html>
