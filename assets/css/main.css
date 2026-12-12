@@ -1803,8 +1803,8 @@ html[data-theme="dark"] .footer-ornament{color:rgba(228,177,131,.36)}
 .hero .hero-scrim{
   position:absolute;inset:0;display:block;
   background:
-    linear-gradient(100deg,rgba(7,7,6,.94) 0%,rgba(8,8,7,.90) 30%,rgba(9,8,7,.74) 58%,rgba(10,9,8,.60) 82%,rgba(11,10,8,.56) 100%),
-    linear-gradient(180deg,rgba(5,5,4,.90) 0%,rgba(8,8,7,.46) 30%,rgba(9,8,7,.58) 68%,#0E0D0B 100%);
+    linear-gradient(100deg,rgba(7,7,6,.88) 0%,rgba(8,8,7,.80) 30%,rgba(9,8,7,.62) 58%,rgba(10,9,8,.48) 82%,rgba(11,10,8,.44) 100%),
+    linear-gradient(180deg,rgba(5,5,4,.82) 0%,rgba(8,8,7,.34) 30%,rgba(9,8,7,.44) 68%,#0E0D0B 100%);
 }
 /* the old copper glows sat above the backdrop; the video already carries the
    copper light, and leaving them on top would lift the pixels behind the
@@ -1813,17 +1813,17 @@ html[data-theme="dark"] .footer-ornament{color:rgba(228,177,131,.36)}
 .hero .hero-grid{position:relative;z-index:1}
 /* mobile: copy spans the full width, so the scrim needs to be even all round */
 @media(max-width:860px){
-  .hero .hero-video{object-position:50% 38%;opacity:.82}
+  .hero .hero-video{object-position:50% 38%;opacity:1}
   .hero .hero-scrim{
     background:
-      linear-gradient(180deg,rgba(5,5,4,.92) 0%,rgba(7,7,6,.80) 34%,rgba(8,8,7,.86) 72%,#0E0D0B 100%),
-      linear-gradient(100deg,rgba(6,6,5,.55) 0%,rgba(8,8,7,.30) 60%,rgba(10,9,8,.42) 100%);
+      linear-gradient(180deg,rgba(5,5,4,.84) 0%,rgba(7,7,6,.66) 34%,rgba(8,8,7,.74) 72%,#0E0D0B 100%),
+      linear-gradient(100deg,rgba(6,6,5,.46) 0%,rgba(8,8,7,.22) 60%,rgba(10,9,8,.30) 100%);
   }
 }
 /* Reduced motion: never autoplay (JS enforces it) and keep the poster crisp.
    No animation is applied to the scene in the first place. */
 @media(prefers-reduced-motion:reduce){
-  .hero .hero-video{opacity:.82}
+  .hero .hero-video{opacity:1}
 }
 /* Data saver: skip the video entirely, keep the old hero floor. */
 @media(prefers-reduced-data:reduce){
