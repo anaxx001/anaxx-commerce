@@ -2926,6 +2926,49 @@
     };
     return norm(a) === norm(b);
   }
+  /* ---------- Hero image, kept inside the store's theme object ----------
+     The storefront used to pick the hero itself (first product photo). A client
+     should be able to choose it, but stores has no hero column and this run
+     allows no migration, so the choice rides in the theme JSON the row already
+     carries, as `hero_image_url`. The runtime's resolveHeroImage() reads it
+     first and only then falls back to the first product image.
+     The merge rule is the palette rule: never rebuild the object, set or remove
+     this one key and let every other theme key survive a save untouched. A
+     preset-only store (theme is just "ivory-bronze") becomes
+     {preset: "ivory-bronze", hero_image_url: …}, which the runtime's
+     presetFor() reads for the preset's own tokens — the design does not move. */
+  function themeObject(raw) {
+    if (raw && typeof raw === "object") return raw;
+    if (typeof raw !== "string") return null;
+    var str = raw.trim();
+    if (!str) return null;
+    if (str.charAt(0) === "{") {
+      try { var o = JSON.parse(str); return o && typeof o === "object" ? o : null; } catch (e) { return null; }
+    }
+    if (PALETTE_HEX.test(str)) return { base: str };
+    return { preset: str };
+  }
+  function heroFromTheme(raw) {
+    var o = themeObject(raw);
+    return o && typeof o.hero_image_url === "string" ? o.hero_image_url : "";
+  }
+  function withHeroImage(theme, url) {
+    var v = String(url == null ? "" : url).trim();
+    var current = heroFromTheme(theme);
+    /* Nothing typed, nothing stored, or the same value typed again: hand back
+       the row's own value so an untouched save stays byte for byte. */
+    if (v === current) return theme;
+    if (v && !/^(https?:\/\/|\/)/i.test(v)) {
+      throw new Error("The hero image must be an https:// URL or a path starting with /.");
+    }
+    var o = themeObject(theme);
+    var out = {};
+    if (o) Object.keys(o).forEach(function (k) { out[k] = o[k]; });
+    if (v) out.hero_image_url = v; else delete out.hero_image_url;
+    if (!Object.keys(out).length) return null;
+    return out;
+  }
+
   function storeForm(s) {
     if (!s) return createStoreForm();
     openModal("Store settings",
@@ -2949,6 +2992,10 @@
       '<div id="st-social-check" class="alert" style="display:none"></div>' +
       '<span class="hint">Rendered as icons only in the storefront footer, and only for the ones you fill in. https is required and the link has to be on that network.</span></div>' +
       '<div class="field"><label for="st-logo">Logo (upload or paste a URL)</label><input id="st-logo" value="' + esc(s.logo_url || "") + '" placeholder="https://…"><input type="file" id="st-logo-file" accept="image/*" style="margin-top:8px"></div>' +
+      '<div class="field"><label for="st-hero">Hero image (upload or paste a URL)</label>' +
+      '<input id="st-hero" value="' + esc(heroFromTheme(s.theme)) + '" placeholder="https://… (blank = automatic)">' +
+      '<input type="file" id="st-hero-file" accept="image/*" style="margin-top:8px">' +
+      '<span class="hint">The picture behind the headline on the storefront. Blank keeps the automatic pick (the store&rsquo;s first product photo). Saved inside the store&rsquo;s theme, so it never touches the design colours.</span></div>' +
       '<div class="two-col">' +
       '<div class="field"><label for="st-currency">Currency</label>' + presetSelect("st-currency", STORE_CURRENCIES, s.currency, "—") + "</div>" +
       '<div class="field"><label for="st-wa">WhatsApp number for orders</label><input id="st-wa" value="' + esc(s.whatsapp_number || "") + '" inputmode="tel" placeholder="0803 000 0000">' +
@@ -3007,6 +3054,11 @@
         var logo = $("#st-logo").value.trim();
         var f = $("#st-logo-file").files[0];
         if (f) logo = await uploadImage(f, "stores");
+        /* The hero image follows the same upload-then-store path as the logo,
+           but it lands in theme.hero_image_url rather than a column. */
+        var hero = $("#st-hero") ? $("#st-hero").value.trim() : "";
+        var heroFile = $("#st-hero-file") ? $("#st-hero-file").files[0] : null;
+        if (heroFile) hero = await uploadImage(heroFile, "stores");
         var row = {
           name: name,
           tagline: $("#st-tagline").value.trim() || null,
@@ -3014,7 +3066,7 @@
           currency: $("#st-currency").value || null,
           whatsapp_number: $("#st-wa").value.trim() || null,
           tier: $("#st-tier").value || null,
-          theme: themeValue("st"),
+          theme: withHeroImage(themeValue("st"), hero),
           pickup_line: textOrNull("st-pickup-line"),
           pickup_note: textOrNull("st-pickup-note")
         };
