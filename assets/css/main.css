@@ -1923,4 +1923,7 @@ html[data-theme="dark"] .footer-ornament{color:rgba(228,177,131,.36)}
   .footer-grid a{min-width:44px}
   .hero .btn,.btn-row .btn,button.btn{min-height:48px}
   input,select,textarea{min-height:44px}
+  /* icon-only "open form" chips on /pack/ were 24px: full target size now */
+  .pack-item-link{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+
 }
