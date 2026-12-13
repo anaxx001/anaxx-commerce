@@ -1189,3 +1189,93 @@ html[data-theme="dark"] .doc-card[open]>summary{background:#181510}
 html[data-theme="dark"] .doc-card>summary{color:#F5EFE0}
 html[data-theme="dark"] .doc-label{color:#F5EFE0}
 html[data-theme="dark"] .doc-type{background:#181510;border-color:#4A463C}
+
+/* ============================================================
+   16. Phone pass: full-width shell + stacked product rows
+   ------------------------------------------------------------
+   Root cause of the "narrow left column, big empty gap on the
+   right": every admin table kept a desktop floor of
+   table{min-width:660px} (set in the 1023 block above) and the
+   row-actions cell kept 5-6 44px buttons on one line. On a 390px
+   phone that made the table ~660px wide inside the panel, so the
+   page scrolled sideways and the tap targets at the right edge sat
+   off-screen. There was no card layout at all, so the only usable
+   thing was a clipped desktop table.
+   Fix: below 768px every admin table becomes a stack of cards
+   (no min-width, no thead, one row = one card, actions in a 2-up
+   grid), the shell is pinned to 100% width, and panels/forms can
+   no longer push the page wider than the viewport.
+   Desktop (>768px) is untouched: none of this is scoped there.
+   ============================================================ */
+@media(max-width:768px){
+  /* shell + containers can never sit narrower or wider than the screen */
+  .admin-shell{grid-template-columns:minmax(0,1fr);width:100%;max-width:100%}
+  .main{width:100%;max-width:100%;min-width:0}
+  .main>*{max-width:100%}
+  .panel,.panel-flush,.card{min-width:0;max-width:100%}
+  .two-col{grid-template-columns:1fr}
+  .field input:not([type=color]):not([type=checkbox]),
+  .field select,.field textarea,.field input[type=file]{max-width:100%}
+  .color-input{flex-wrap:wrap}
+
+  /* tables -> stacked cards */
+  .main table{min-width:0;width:100%;display:block}
+  .main thead{display:none}
+  .main tbody{display:block}
+  .main tbody tr{
+    display:block;
+    padding:14px;
+    margin:0 0 12px;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    background:var(--surface);
+    box-shadow:var(--shadow-sm);
+  }
+  .main tbody tr:last-child{margin-bottom:0}
+  .main tbody td{
+    display:block;
+    padding:0;
+    border:0;
+    font-size:.9rem;
+    overflow-wrap:anywhere;
+  }
+  .main tbody td+td{margin-top:10px}
+  /* a data cell gets a quiet label so the stack still reads as a record */
+  .main tbody td:not(:first-child)::before{
+    content:attr(data-label);
+    display:block;
+    font-size:.66rem;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--muted);
+    font-weight:800;
+    margin-bottom:3px;
+  }
+  .main tbody td[colspan]{text-align:left;padding:6px 2px}
+  .main tbody td[colspan]::before{display:none}
+
+  /* product actions: 2-up grid, every control reachable by thumb */
+  .row-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
+  .row-actions .btn,.row-actions .btn-sm{
+    width:100%;min-height:44px;min-width:0;padding:0 10px;
+    justify-content:center;font-size:.82rem;
+  }
+  .row-actions .btn[data-act="status"]{grid-column:1 / -1}
+  .row-actions .btn[data-act="del"]{grid-column:1 / -1}
+
+  /* product thumbnails in the stack */
+  .thumb,.main tbody td img{width:56px;height:56px;object-fit:cover;border-radius:10px;float:right;margin:0 0 8px 12px}
+
+  /* toolbars wrap instead of running off the edge */
+  .toolbar{flex-wrap:wrap;gap:8px}
+  .toolbar .search{flex:1 1 100%;min-width:0}
+  .toolbar .btn{flex:1 1 auto}
+  .search{min-width:0;width:100%}
+
+  /* media/library previews stay inside the card */
+  .media-item,.media-grid{min-width:0}
+  .media-item img,.media-grid img{max-width:100%;height:auto}
+
+  /* store detail header rows wrap rather than clipping */
+  .store-meta,.store-head,.tier-row{flex-wrap:wrap;gap:8px}
+}

@@ -321,6 +321,13 @@ html[data-theme="dark"] .main-nav a.active{color:var(--bronze-2)}
 img{transition:opacity .5s ease}
 img:not(.loaded){opacity:.4}
 img.loaded{opacity:1}
+/* The fade-in above is for lazy content images; it is cleared by public.js when
+   it adds .loaded. Header marks are brand identity, not lazy content, and the
+   pack / apply / intake pages never run that fade-in, so the Anaxx logo sat
+   stranded at opacity .4 there (the "rectangular, dim, washed out" report). Keep
+   the logo at full strength on every page, whatever JS is on it. */
+.brand img,.site-header .brand img,.pack-header .brand img,img.pack-brand-logo,
+img.pack-brand .brand-logo,img#brand-logo{opacity:1;transition:none}
 
 /* --- Mobile nav transition (no display jump) --- */
 @media(max-width:860px){

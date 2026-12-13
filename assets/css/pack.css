@@ -36,15 +36,19 @@ html[data-theme="dark"] .pack-header{background:rgba(20,18,14,.96)}
 .pack-header-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;flex-wrap:wrap}
 .pack-brand{display:inline-flex;align-items:center;gap:10px;color:var(--charcoal);font-weight:700;text-decoration:none;min-height:44px}
 .pack-brand:hover{text-decoration:none;color:var(--charcoal)}
-/* Real logo: assets/images/anaxx-mark-121x72.png (121x72 source) shown at
-   60x36 CSS px, i.e. a 2x asset on DPR 2, with 181/242/363 in the srcset for
-   3x/4x/6x. The monogram is a wide glyph (1.679:1), so the plate is 60x36
-   rather than a square: a square box letterboxed the artwork to half its
-   height and made it look soft. Width/height are reserved in CSS and on the
-   img attributes, so the header does not shift when the image decodes. If the
-   file ever fails, pack.js adds .is-missing and the box collapses; no
-   broken-image glyph, no stray letter. */
-.pack-brand-logo{width:60px;height:36px;flex:0 0 60px;border-radius:8px;object-fit:contain;background:transparent;display:block}
+/* Real logo: assets/images/anaxx-mark-121x72.png (the 121x72 source) in the
+   SAME circular badge the public site header uses. The master artwork is an
+   opaque near-black (6,6,7) field carrying a wide copper glyph (1.679:1), so
+   the approved look is a 40px disc: object-fit:contain keeps every edge of the
+   artwork, the asset's own black canvas meets the black disc, and a copper
+   hairline plus a 3px glow read as a deliberate ring rather than a dim grey
+   rectangle. A 60x36 rounded-rectangle plate (what these pages used to ship)
+   read as a washed-out box on the cream header and did not match the site.
+   Width/height are reserved here and on the img attributes so the header does
+   not shift when the image decodes. If the file ever fails, pack.js adds
+   .is-missing and the plate collapses; no broken-image glyph, no stray letter. */
+.pack-brand-logo{width:40px;height:40px;flex:0 0 40px;aspect-ratio:1/1;border-radius:50%;object-fit:contain;object-position:50% 50%;background:#0B0A09;border:1px solid rgba(201,169,106,.55);box-shadow:0 0 0 3px rgba(201,169,106,.10);box-sizing:border-box;display:block;opacity:1;filter:none;mix-blend-mode:normal}
+@media(max-width:859px){.pack-brand-logo{width:36px;height:36px;flex:0 0 36px}}
 /* Theme toggle on the cream pack header: solid white disc with a 2px dark-copper
    ring (5.9:1 on #FAF7F1) and charcoal glyph (14.7:1). Dark mode: bronze ring on
    the #1E1B15 face, 4.0:1. Specificities here beat the base rules in main.css. */
