@@ -1916,7 +1916,9 @@ html[data-theme="dark"] .footer-ornament{color:rgba(228,177,131,.36)}
    Body copy never drops under 15px and every chrome control is at least
    44px in its smallest dimension, at tablet widths and below. */
 @media(max-width:1024px){
-  p,li,dd,dt,label,small,.muted,.fine,.note,.hint,.card p,.step p{font-size:max(15px,.94rem)}
+  /* an unconditional legibility floor: page-level type rules must not sit
+     under 15px on a tablet, whatever the section's own stylesheet says */
+  p,li,dd,dt,label,small,.muted,.fine,.note,.hint,.card p,.step p,.form-note,.legal,.faq p{font-size:max(15px,.94rem)!important}
   .main-nav a,.footer a,.footer-grid a,.card>a,.steps a{min-height:44px;display:inline-flex;align-items:center}
   .footer-grid a{min-width:44px}
   .hero .btn,.btn-row .btn,button.btn{min-height:48px}
