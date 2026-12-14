@@ -2565,7 +2565,14 @@
     if (!sel) return "";
     var v = sel.value;
     if (v === "") return null;
-    if (v !== "custom") return v;
+    if (v !== "custom") {
+      var raw = (paletteMemo[prefix] || {}).raw;
+      if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch (_) { raw = null; } }
+      /* Changing the colour preset must not silently remove the selected
+         Wig Growth renderer from an existing store. */
+      if (raw && typeof raw === "object" && raw.template) return { preset: v, template: raw.template };
+      return v;
+    }
     var now = readPalette(prefix);
     var memo = paletteMemo[prefix] || {};
     /* Nothing touched: hand back exactly what was in the row. Hex comparison is
