@@ -3137,6 +3137,140 @@
     });
   }
 
+  /* ---------- product gallery (up to 5 images) ----------
+     The gallery is the source of truth for a product's pictures. images[0] is
+     the primary image and is mirrored into image_url so every consumer that
+     still reads only image_url (older storefront builds, exports) keeps working. */
+  var MAX_PRODUCT_IMAGES = 5;
+
+  function productImages(p) {
+    var out = [];
+    function add(u) {
+      if (typeof u === "string") u = u.trim();
+      else if (u && typeof u === "object" && typeof u.src === "string") u = u.src.trim();
+      else return;
+      if (u && out.indexOf(u) === -1) out.push(u);
+    }
+    if (p && Array.isArray(p.images)) p.images.forEach(add);
+    if (p && p.image_url) add(p.image_url);
+    return out.slice(0, MAX_PRODUCT_IMAGES);
+  }
+
+  function galleryFieldHtml(prefix) {
+    return '<div class="field gal">' +
+      '<label id="' + prefix + '-label">Product images <span class="hint">Up to 5. The first one is primary and is the one shown on cards and in search results.</span></label>' +
+      '<div class="gal__grid" id="' + prefix + '-grid" role="list" aria-labelledby="' + prefix + '-label"></div>' +
+      '<div class="gal__add">' +
+        '<label class="btn btn-outline btn-sm gal__pick" for="' + prefix + '-file">Upload from device</label>' +
+        '<input type="file" id="' + prefix + '-file" class="gal__file" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml">' +
+        '<div class="gal__url">' +
+          '<input id="' + prefix + '-url" inputmode="url" autocomplete="off" placeholder="or paste an image URL" aria-label="Paste an image URL">' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="' + prefix + '-add">Add</button>' +
+        '</div>' +
+      '</div>' +
+      '<p class="gal__msg" id="' + prefix + '-msg" role="status" aria-live="polite"></p>' +
+    '</div>';
+  }
+
+  /* wireGallery returns { get() } — the current image list, primary first. */
+  function wireGallery(prefix, initial, uploader) {
+    var images = (initial || []).slice(0, MAX_PRODUCT_IMAGES);
+    var grid = $("#" + prefix + "-grid");
+    var msg = $("#" + prefix + "-msg");
+    var fileInput = $("#" + prefix + "-file");
+    var urlInput = $("#" + prefix + "-url");
+
+    function say(text, warn) {
+      if (!msg) return;
+      msg.textContent = text || "";
+      msg.className = "gal__msg" + (warn ? " is-warn" : "");
+    }
+    function full() { return images.length >= MAX_PRODUCT_IMAGES; }
+
+    function render() {
+      if (!grid) return;
+      if (!images.length) {
+        grid.innerHTML = '<p class="gal__empty">No images yet. Upload one from your device or paste a link.</p>';
+      } else {
+        grid.innerHTML = images.map(function (u, i) {
+          return '<div class="gal__card" role="listitem" data-i="' + i + '">' +
+            '<img class="gal__img" src="' + esc(u) + '" alt="Product image ' + (i + 1) + '">' +
+            (i === 0 ? '<span class="gal__tag">Primary</span>' : '') +
+            '<div class="gal__acts">' +
+              (i === 0 ? '' : '<button type="button" class="gal__btn" data-gal="primary" data-i="' + i + '">Make primary</button>') +
+              '<button type="button" class="gal__btn gal__btn--rm" data-gal="rm" data-i="' + i + '">Remove</button>' +
+            '</div>' +
+          '</div>';
+        }).join("");
+      }
+      if (urlInput) urlInput.disabled = full();
+      var addBtn = $("#" + prefix + "-add");
+      if (addBtn) addBtn.disabled = full();
+      if (fileInput) fileInput.disabled = full();
+      if (full()) say("That is all 5 images. Remove one to add another.", true);
+      else if (msg && msg.textContent && /all 5 images/.test(msg.textContent)) say("", false);
+    }
+
+    if (grid) {
+      grid.addEventListener("click", function (e) {
+        var b = e.target && e.target.closest ? e.target.closest("[data-gal]") : null;
+        if (!b) return;
+        var i = Number(b.getAttribute("data-i"));
+        if (isNaN(i) || !images[i]) return;
+        if (b.getAttribute("data-gal") === "rm") {
+          images.splice(i, 1);
+          render();
+          say(images.length ? "Image removed." : "All images removed. This product will show no photo.", false);
+        } else {
+          var u = images.splice(i, 1)[0];
+          images.unshift(u);
+          render();
+          say("Primary image updated.", false);
+        }
+      });
+    }
+
+    if (fileInput) {
+      fileInput.addEventListener("change", async function () {
+        var f = this.files && this.files[0];
+        if (!f) return;
+        if (full()) { say("That is all 5 images. Remove one to add another.", true); this.value = ""; return; }
+        say("Uploading image…", false);
+        try {
+          var url = await uploader(f);
+          if (url && images.indexOf(url) === -1) images.push(url);
+          say("Image added. Save the product to keep it.", false);
+        } catch (err) {
+          say("Could not upload that image: " + ((err && err.message) || "unknown error"), true);
+        }
+        this.value = "";
+        render();
+      });
+    }
+
+    function addUrl() {
+      if (!urlInput) return;
+      var v = urlInput.value.trim();
+      if (!v) { say("Paste an image link first, or upload one from your device.", true); return; }
+      if (!/^https?:\/\//i.test(v)) { say("That does not look like a link. It should start with https://", true); return; }
+      if (full()) { say("That is all 5 images. Remove one to add another.", true); return; }
+      if (images.indexOf(v) !== -1) { say("That image is already in the gallery.", true); return; }
+      images.push(v);
+      urlInput.value = "";
+      render();
+      say("Image added. Save the product to keep it.", false);
+    }
+
+    var addBtn = $("#" + prefix + "-add");
+    if (addBtn) addBtn.addEventListener("click", addUrl);
+    if (urlInput) urlInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); addUrl(); }
+    });
+
+    render();
+    return { get: function () { return images.slice(); } };
+  }
+
   function productForm(p) {
     var isNew = !p;
     var store = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
@@ -3151,21 +3285,22 @@
       '<div class="field"><label>Was price (optional, shows struck through)</label><input id="pr-was" type="number" step="0.01" min="0" value="' + esc(p.price_was == null ? "" : p.price_was) + '" placeholder="6000"></div></div>' +
       '<div class="two-col"><div class="field"><label for="pr-cat">Category</label>' + categoryFieldHtml("pr-cat", p.category) + "</div>" +
       '<div class="field"><label for="pr-sort">Sort order</label><input id="pr-sort" type="number" step="1" value="' + esc(nextSort) + '"></div></div>' +
-      '<div class="field"><label>Product image (upload or paste a URL)</label><input id="pr-img" value="' + esc(p.image_url || "") + '" placeholder="https://…"><input type="file" id="pr-img-file" accept="image/*" style="margin-top:8px"></div>' +
+      galleryFieldHtml("prg") +
       '<div class="two-col"><div class="field"><label>Stock</label><select id="pr-stock">' + STOCK_STATES.map(function (t) { return '<option value="' + t + '"' + (t === p.stock_status ? " selected" : "") + ">" + t.replace(/_/g, " ") + "</option>"; }).join("") + "</select></div>" +
       '<div class="field"><label><input type="checkbox" id="pr-visible"' + (p.is_visible ? " checked" : "") + "> Visible on the storefront</label></div></div>" +
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="pr-cancel">Cancel</button><button class="btn btn-primary">Save product</button></div></form>');
 
     $("#pr-cancel").addEventListener("click", closeModal);
+    var gallery = wireGallery("prg", productImages(p), function (file) {
+      return uploadImage(file, "stores/" + (store.slug || "store"));
+    });
     wireCategorySelect("pr-cat");
     $("#product-form").addEventListener("submit", async function (e) {
       e.preventDefault();
       var btn = $("#product-form").querySelector(".btn-primary");
       btn.disabled = true; btn.textContent = "Saving…";
       try {
-        var img = $("#pr-img").value.trim();
-        var f = $("#pr-img-file").files[0];
-        if (f) img = await uploadImage(f, "stores");
+        var galleryImages = gallery.get();
         var priceRaw = $("#pr-price").value.trim();
         var wasRaw = $("#pr-was").value.trim();
         var row = {
@@ -3176,7 +3311,8 @@
           price_was: wasRaw === "" ? null : Number(wasRaw),
           currency: store.currency || "NGN",
           category: (await readCategoryChoice(store.id, "pr-cat")) || null,
-          image_url: img || null,
+          image_url: galleryImages.length ? galleryImages[0] : null,
+          images: galleryImages.length ? galleryImages : null,
           stock_status: $("#pr-stock").value,
           is_visible: $("#pr-visible").checked,
           sort_order: Number($("#pr-sort").value) || 0

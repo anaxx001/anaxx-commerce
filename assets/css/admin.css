@@ -1279,3 +1279,58 @@ html[data-theme="dark"] .doc-type{background:#181510;border-color:#4A463C}
   /* store detail header rows wrap rather than clipping */
   .store-meta,.store-head,.tier-row{flex-wrap:wrap;gap:8px}
 }
+
+/* ============================================================
+   Product gallery manager (up to 5 images)
+   Shared by the product form in the admin console and the vendor
+   portal. Mobile first: two cards per row at 390px, every control
+   44px tall.
+   ============================================================ */
+.gal__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 10px}
+@media (min-width:560px){.gal__grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:920px){.gal__grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.gal__empty{
+  grid-column:1 / -1;margin:0;padding:14px;border:1px dashed var(--line-strong);
+  border-radius:var(--radius-sm);color:var(--muted);font-size:.84rem;
+  line-height:1.5;background:var(--surface-2);
+}
+.gal__card{
+  position:relative;display:flex;flex-direction:column;min-width:0;
+  border:1px solid var(--line);border-radius:var(--radius-sm);
+  overflow:hidden;background:var(--surface);
+}
+.gal__img{
+  display:block;width:100%;height:auto;aspect-ratio:1 / 1;
+  object-fit:cover;background:var(--ivory-2);
+}
+.gal__tag{
+  position:absolute;top:6px;left:6px;padding:3px 8px;border-radius:99px;
+  background:var(--charcoal);color:#F7F1E4;font-size:.58rem;font-weight:800;
+  letter-spacing:.1em;text-transform:uppercase;line-height:1.4;
+}
+.gal__acts{display:flex;gap:6px;padding:6px;margin-top:auto}
+.gal__btn{
+  flex:1 1 0;min-width:0;min-height:44px;padding:0 8px;border:1px solid var(--line-strong);
+  border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;
+  font-size:.74rem;font-weight:700;line-height:1.15;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;text-align:center;
+}
+.gal__btn:hover{background:var(--ivory-2)}
+.gal__btn:focus-visible{outline:none;box-shadow:var(--ring)}
+.gal__btn--rm{border-color:#E2C3BE;color:var(--danger)}
+.gal__btn--rm:hover{background:var(--danger-soft)}
+.gal__add{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.gal__pick{min-height:44px;margin:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.gal__file{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.gal__url{display:flex;gap:6px;flex:1 1 240px;min-width:0}
+.gal__url input{flex:1 1 auto;min-width:0}
+.gal__url .btn{min-height:44px;flex:0 0 auto}
+.gal__msg{margin:8px 0 0;font-size:.82rem;line-height:1.45}
+.gal__msg:empty{display:none}
+.gal__msg.is-warn{color:var(--danger);font-weight:700}
+@media (max-width:400px){
+  .gal__acts{gap:4px;padding:5px}
+  .gal__btn{font-size:.68rem;padding:0 4px}
+  .gal__url{flex:1 1 100%}
+  .gal__pick{flex:1 1 100%}
+}
