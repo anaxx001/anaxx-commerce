@@ -2720,7 +2720,7 @@
 
       '<div class="field"><label>Template</label>' +
         '<div class="tpl-row" id="sc-tpl-row" role="group" aria-label="Template">' + tplBtns + "</div>" +
-        '<span class="hint">The Wig Growth master opts a Growth-tier wig store into the approved Wig Growth layout. Other selections only prefill a design, tagline and suggested categories. Nothing is built or deployed — the shared runtime renders each store from its database row.</span>' +
+        '<span class="hint">Selecting Wig Growth master sets the tier to Growth and opts the store into the approved layout. Other selections only prefill a design, tagline and suggested categories. Nothing is built or deployed — the shared runtime renders each store from its database row.</span>' +
         '<div id="sc-tpl-cats" class="tpl-cats" style="display:none"></div></div>' +
 
       '<div class="field"><label for="sc-name">Store name *</label><input id="sc-name" required placeholder="Glow Beauty" autocomplete="off"></div>' +
@@ -2791,6 +2791,7 @@
           return '<span class="chip">' + esc(c) + "</span>";
         }).join("") + "</span>";
       if (!$("#sc-tagline").value.trim()) $("#sc-tagline").placeholder = tpl.tagline;
+      if (tpl.runtimeTemplate) $("#sc-tier").value = "growth";
       $("#sc-theme").value = tpl.preset;
       syncDesign();
     }
