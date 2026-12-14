@@ -1290,11 +1290,11 @@
   /* Custom design defaults: the same three values the navy-amber preset resolves
      to inside the runtime, so switching to custom starts where the preset is. */
   var CUSTOM_PALETTE_DEFAULT = { navy: "#0E1B2B", bg: "#FFFFFF", amber: "#C0873C" };
-  /* Templates are cosmetic only. They prefill a design preset, a tagline idea
-     and a starter list of categories. Nothing is generated, built or deployed:
-     the shared runtime renders every store from the database. */
+  /* Template selection is stored with the store's theme. The runtime already
+     has an opt-in Wig Growth master renderer; creation must write its marker
+     or the shared runtime will quietly use the generic layout instead. */
   var STORE_TEMPLATES = [
-    { id: "wig", label: "Wig", tagline: "Wigs that look like your own hair grew that way", preset: "navy-amber", categories: ["Wigs", "Bundles", "Closures & frontals", "Wig care"] },
+    { id: "wig", label: "Wig Growth master", tagline: "Wigs that look like your own hair grew that way", preset: "navy-amber", runtimeTemplate: "wig-master", categories: ["Wigs", "Bundles", "Closures & frontals", "Wig care"] },
     { id: "skincare", label: "Skincare", tagline: "Skincare that actually works", preset: "navy-amber", categories: ["Cleansers", "Serums & treatments", "Moisturisers", "Sunscreen", "Body care"] }
   ];
   var STORE_STATUSES = ["draft", "live", "archived"];
@@ -1639,7 +1639,10 @@
     var meta = [];
     meta.push("<span>slug <code>" + esc(s.slug) + "</code></span>");
     meta.push("<span>" + esc(s.currency || "NGN") + "</span>");
-    meta.push("<span>theme " + esc(s.theme || "navy-amber") + "</span>");
+    var themeMeta = s.theme && typeof s.theme === "object"
+      ? (s.theme.preset || (s.theme.template ? "Wig Growth master" : "Custom palette"))
+      : (s.theme || "navy-amber");
+    meta.push("<span>theme " + esc(themeMeta) + "</span>");
     if (s.whatsapp_number) meta.push("<span>WhatsApp " + esc(s.whatsapp_number) + "</span>");
     if (s.owner_email) meta.push("<span>" + esc(s.owner_email) + "</span>");
     $("#store-summary").innerHTML =
@@ -2710,7 +2713,7 @@
 
       '<div class="field"><label>Template</label>' +
         '<div class="tpl-row" id="sc-tpl-row" role="group" aria-label="Template">' + tplBtns + "</div>" +
-        '<span class="hint">Optional, and cosmetic only. A template prefills the design, suggests a tagline and lists starter categories. It does not build or deploy anything — the shared storefront runtime renders every store from the database.</span>' +
+        '<span class="hint">The Wig Growth master opts a Growth-tier wig store into the approved Wig Growth layout. Other selections only prefill a design, tagline and suggested categories. Nothing is built or deployed — the shared runtime renders each store from its database row.</span>' +
         '<div id="sc-tpl-cats" class="tpl-cats" style="display:none"></div></div>' +
 
       '<div class="field"><label for="sc-name">Store name *</label><input id="sc-name" required placeholder="Glow Beauty" autocomplete="off"></div>' +
@@ -2846,9 +2849,17 @@
         }
 
         var design = $("#sc-theme").value;
+        var tier = $("#sc-tier").value || "starter";
         var theme = design === "custom"
           ? { navy: $("#sc-c-navy").value, bg: $("#sc-c-bg").value, amber: $("#sc-c-amber").value }
           : design;
+        /* The runtime's Wig Growth master is deliberately opt-in and Growth
+           only. Preserve the selected palette while adding the renderer key. */
+        if (tpl && tpl.runtimeTemplate && tier === "growth") {
+          theme = theme && typeof theme === "object"
+            ? Object.assign({}, theme, { template: tpl.runtimeTemplate })
+            : { preset: theme || "navy-amber", template: tpl.runtimeTemplate };
+        }
 
         var row = {
           name: name,
@@ -2857,7 +2868,7 @@
           logo_url: logoUrl || null,
           whatsapp_number: $("#sc-wa").value.trim() || null,
           currency: $("#sc-currency").value || "NGN",
-          tier: $("#sc-tier").value || "starter",
+          tier: tier,
           theme: theme,
           live_url: runtimeLiveUrl(slug),
           status: "draft"
