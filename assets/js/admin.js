@@ -1294,12 +1294,78 @@
      and a starter list of categories. Nothing is generated, built or deployed:
      the shared runtime renders every store from the database. */
   var STORE_TEMPLATES = [
-    { id: "wig", label: "Wig", tagline: "Wigs that look like your own hair grew that way", preset: "navy-amber", categories: ["Wigs", "Bundles", "Closures & frontals", "Wig care"] },
+    { id: "wig", label: "Wig Growth", tagline: "Wigs that look like your own hair grew that way", preset: "navy-amber", marker: "wig-master", minTier: "growth", categories: ["Wigs", "Bundles", "Closures & frontals", "Wig care"] },
     { id: "skincare", label: "Skincare", tagline: "Skincare that actually works", preset: "navy-amber", categories: ["Cleansers", "Serums & treatments", "Moisturisers", "Sunscreen", "Body care"] }
   ];
   var STORE_STATUSES = ["draft", "live", "archived"];
   var STORE_CURRENCIES = ["NGN", "USD", "GBP", "GHS"];
   var STORE_TIERS = ["starter", "growth"];
+  /* A template that changes how the storefront RENDERS is not cosmetic: the
+     runtime picks the Wig Growth master off the store row itself, so the choice
+     has to be persisted somewhere the runtime reads on every render. That is
+     the theme. The runtime's isWigMaster() (src/lib/theme.ts) reads template /
+     vertical / preset / design / wig_master and accepts wig, wigs, wig-master
+     and wigmaster, so the marker written here is template: "wig-master".
+     It lives inside the theme OBJECT beside the preset or the colour keys for
+     one load-bearing reason: the design picker rewrites `preset` (or the colour
+     tokens) and knows nothing about templates, so a bare preset string lost the
+     template on the next save. A key it never touches cannot be lost. */
+  function templateSpec(id) {
+    var t = null;
+    STORE_TEMPLATES.forEach(function (x) { if (x.id === id) t = x; });
+    return t;
+  }
+  function templateMarker(id) {
+    var t = templateSpec(id);
+    return t && t.marker ? t.marker : null;
+  }
+  /* Which template a stored theme claims, or null. Object themes only: a bare
+     preset string can never have carried a marker. */
+  function currentTemplateId(theme) {
+    var parts = themeParts(theme);
+    var raw = parts.raw;
+    /* A theme can arrive as a jsonb object or as the JSON string some older rows
+       hold; themeParts() keeps the string form on purpose, so unwrap it here. */
+    if (typeof raw === "string" && raw.charAt(0) === "{") {
+      try { raw = JSON.parse(raw); } catch (e) { raw = null; }
+    }
+    if (parts.kind !== "palette" || !raw || typeof raw !== "object") return null;
+    var m = String(raw.template == null ? "" : raw.template).trim().toLowerCase();
+    if (!m) return null;
+    var found = null;
+    STORE_TEMPLATES.forEach(function (t) { if (t.marker && t.marker === m) found = t.id; });
+    return found;
+  }
+  /* Write (or strip) the marker without disturbing a single colour key. Called
+     on every save that knows which template the store is on, so picking a
+     different colour preset keeps the template and picking Starter or Skincare
+     actively removes it instead of leaving a wig marker on a non-wig store. */
+  function withTemplate(theme, templateId) {
+    var mark = templateMarker(templateId);
+    var parts = themeParts(theme);
+    var base;
+    if (parts.kind === "palette") {
+      var pr = parts.raw;
+      if (typeof pr === "string" && pr.charAt(0) === "{") { try { pr = JSON.parse(pr); } catch (e) { pr = null; } }
+      base = Object.assign({}, pr && typeof pr === "object" ? pr : {});
+    } else if (parts.kind === "preset" && parts.id && parts.raw) {
+      base = { preset: parts.id };
+    } else {
+      /* No theme set at all. themeParts() fills in the first preset as a display
+         default; carrying that here would stamp a design on a store that has
+         deliberately never had one. */
+      base = {};
+    }
+    var keys = Object.keys(base).filter(function (k) { return k !== "template"; });
+    if (!mark) {
+      if (!keys.length) return theme == null ? null : theme;
+      if (keys.length === 1 && keys[0] === "preset") return base.preset;
+      delete base.template;
+      return base;
+    }
+    var out = Object.assign({}, base, { template: mark });
+    return out;
+  }
   var STOCK_STATES = ["in_stock", "low_stock", "sold_out"];
   var storesState = { ready: false, error: "", activeId: null };
   cache.stores = []; cache.storeProducts = []; cache.storeMembers = [];
@@ -2485,6 +2551,32 @@
     html += '<option value="custom"' + (isPalette ? " selected" : "") + ">" + (isPalette ? "Current palette (custom)" : "Custom colours…") + "</option>";
     return html + "</select>";
   }
+  /* A template whose marker the runtime reads has a tier floor, and the tier
+     picker is locked to it while that template is selected: the master only
+     renders on Growth. Ordinary stores keep full control of their tier. */
+  function templateNote(id) {
+    var t = templateSpec(id);
+    if (!t) return "Standard storefront: the shared runtime's default layout, at whatever tier this store is on.";
+    if (t.minTier) return t.label + " renders the approved Wig Growth master and needs the Growth tier, so the tier above is locked to Growth while it is selected. Changing the colour design later keeps the template.";
+    return t.label + " prefills the design, tagline idea and starter categories.";
+  }
+  function templateSelect(id, current) {
+    var html = '<select id="' + id + '">';
+    html += '<option value=""' + (current ? "" : " selected") + ">Standard storefront</option>";
+    STORE_TEMPLATES.forEach(function (t) {
+      html += '<option value="' + esc(t.id) + '"' + (t.id === current ? " selected" : "") + ">" + esc(t.label) + "</option>";
+    });
+    return html + "</select>";
+  }
+  function syncTierLock(selectId, tierId) {
+    var sel = $("#" + selectId), tier = $("#" + tierId);
+    if (!sel || !tier) return;
+    var t = templateSpec(sel.value);
+    var floor = t && t.minTier ? t.minTier : null;
+    if (floor) tier.value = floor;
+    tier.disabled = !!floor;
+    tier.setAttribute("aria-disabled", floor ? "true" : "false");
+  }
   /* The custom colour block, shared by create and settings. prefix is the field
      prefix ("sc" on create, "st" in settings); the colour inputs become
      <prefix>-c-navy / -c-bg / -c-amber (ids kept from the original three-token
@@ -2710,7 +2802,7 @@
 
       '<div class="field"><label>Template</label>' +
         '<div class="tpl-row" id="sc-tpl-row" role="group" aria-label="Template">' + tplBtns + "</div>" +
-        '<span class="hint">Optional, and cosmetic only. A template prefills the design, suggests a tagline and lists starter categories. It does not build or deploy anything — the shared storefront runtime renders every store from the database.</span>' +
+        '<span class="hint">A template prefills the design, suggests a tagline and lists starter categories. <strong>Wig Growth</strong> does more: it saves the wig master marker in the store’s theme and sets the tier to Growth, which is what makes the shared runtime render the approved Wig Growth master storefront. Nothing is built or deployed from here.</span>' +
         '<div id="sc-tpl-cats" class="tpl-cats" style="display:none"></div></div>' +
 
       '<div class="field"><label for="sc-name">Store name *</label><input id="sc-name" required placeholder="Glow Beauty" autocomplete="off"></div>' +
@@ -2773,6 +2865,15 @@
         b.setAttribute("aria-pressed", on ? "true" : "false");
       });
       var cats = $("#sc-tpl-cats");
+      /* The tier follows the template: Wig Growth only renders on Growth, so the
+         two controls can never be saved in a contradictory pair. Deselecting the
+         template hands the tier picker back untouched. */
+      var tierEl = $("#sc-tier");
+      if (tierEl) {
+        var floor = tpl && tpl.minTier ? tpl.minTier : null;
+        if (floor) tierEl.value = floor;
+        tierEl.disabled = !!floor;
+      }
       if (!tpl) { cats.style.display = "none"; cats.innerHTML = ""; return; }
       cats.style.display = "";
       cats.innerHTML = '<span class="hint">Starter categories for a ' + esc(tpl.label.toLowerCase()) +
@@ -2849,6 +2950,14 @@
         var theme = design === "custom"
           ? { navy: $("#sc-c-navy").value, bg: $("#sc-c-bg").value, amber: $("#sc-c-amber").value }
           : design;
+        /* Which template was pressed, if any. The marker goes into the theme and
+           a template with a tier floor (Wig Growth -> growth) overrides the tier
+           picker: the master only renders on Growth, so a mismatched pair would
+           silently render a starter store with a wig marker on it. */
+        var tplBtn = document.querySelector('#sc-tpl-row [data-tpl][aria-pressed="true"]');
+        var tplId = tplBtn ? tplBtn.getAttribute("data-tpl") : null;
+        var tpl = tplId ? templateSpec(tplId) : null;
+        theme = withTemplate(theme, tplId);
 
         var row = {
           name: name,
@@ -2857,7 +2966,7 @@
           logo_url: logoUrl || null,
           whatsapp_number: $("#sc-wa").value.trim() || null,
           currency: $("#sc-currency").value || "NGN",
-          tier: $("#sc-tier").value || "starter",
+          tier: tpl && tpl.minTier ? tpl.minTier : ($("#sc-tier").value || "starter"),
           theme: theme,
           live_url: runtimeLiveUrl(slug),
           status: "draft"
@@ -3003,6 +3112,8 @@
       '<div class="two-col">' +
       '<div class="field"><label for="st-tier">Tier</label>' + presetSelect("st-tier", STORE_TIERS, s.tier, "—") + "</div>" +
       '<div class="field"><label for="st-theme">Storefront design</label>' + themeSelect("st-theme", s.theme) + "</div></div>" +
+      '<div class="field"><label for="st-template">Storefront template</label>' + templateSelect("st-template", currentTemplateId(s.theme)) +
+      '<span class="hint" id="st-template-note">' + esc(templateNote(currentTemplateId(s.theme))) + "</span></div>" +
       paletteBlock("st", s.theme) +
       '<div class="field"><label for="st-slug">URL slug (public address)</label>' +
       '<div class="store-link-controls"><input id="st-slug" value="' + esc(s.slug) + '" readonly spellcheck="false" aria-label="URL slug"><button type="button" class="btn btn-outline btn-sm" id="st-slug-change">Change slug</button></div>' +
@@ -3012,6 +3123,15 @@
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="st-cancel">Cancel</button><button class="btn btn-primary">Save settings</button></div></form>');
 
     $("#st-cancel").addEventListener("click", closeModal);
+    /* Template and tier move together in settings too. syncTierLock() is called
+       once here so a store that already carries the wig marker opens with the
+       tier locked, not just after the admin touches the select. */
+    syncTierLock("st-template", "st-tier");
+    $("#st-template").addEventListener("change", function () {
+      syncTierLock("st-template", "st-tier");
+      var note = $("#st-template-note");
+      if (note) note.textContent = templateNote(this.value);
+    });
 
     /* The slug only becomes editable through its own clearly marked action,
        and only after a confirmation, because changing it breaks the public
@@ -3065,8 +3185,14 @@
           logo_url: logo || null,
           currency: $("#st-currency").value || null,
           whatsapp_number: $("#st-wa").value.trim() || null,
-          tier: $("#st-tier").value || null,
-          theme: withHeroImage(themeValue("st"), hero),
+          tier: (function () {
+            var t = templateSpec($("#st-template").value);
+            return t && t.minTier ? t.minTier : ($("#st-tier").value || null);
+          })(),
+          /* withTemplate() runs last, after themeValue() and the hero merge, so
+             the marker survives a colour-preset change and an untouched save
+             alike, and is stripped the moment the store leaves the template. */
+          theme: withHeroImage(withTemplate(themeValue("st"), $("#st-template").value), hero),
           pickup_line: textOrNull("st-pickup-line"),
           pickup_note: textOrNull("st-pickup-note")
         };
