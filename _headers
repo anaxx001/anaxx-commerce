@@ -65,8 +65,12 @@
 # of freezing for a year. Declared FIRST on purpose: Cloudflare joins two
 # matching Cache-Control rules into one conflicting value, so the narrower
 # rule below detaches this one before setting its own.
+# Dec 14 fix: admin.js changes often (store settings, template markers) and a
+# phone that served yesterday's admin.js silently rewrote store rows the new
+# code protects, so unversioned JS must revalidate on every load instead of
+# living in a phone's cache for a day plus a week of stale-while-revalidate.
 /assets/js/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cache-Control: public, max-age=0, must-revalidate
 
 # The Supabase SDK is self-hosted with its version in the filename, so it
 # is genuinely immutable. "! Cache-Control" removes the rule above for
