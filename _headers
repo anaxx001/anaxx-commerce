@@ -72,6 +72,14 @@
 /assets/js/*
   Cache-Control: public, max-age=0, must-revalidate
 
+# admin.js is versioned by ?v= in admin/index.html, but a phone that loaded
+# the page before a bump must never keep serving the old copy from cache:
+# its save path rewrites store rows, and a stale admin silently strips the
+# template marker. Never cache it under any version.
+/assets/js/admin.js*
+  ! Cache-Control
+  Cache-Control: no-store
+
 # The Supabase SDK is self-hosted with its version in the filename, so it
 # is genuinely immutable. "! Cache-Control" removes the rule above for
 # this path only; without it the header comes back joined and unusable.
