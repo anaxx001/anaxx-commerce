@@ -1322,14 +1322,15 @@
   /* Which template a stored theme claims, or null. Object themes only: a bare
      preset string can never have carried a marker. */
   function currentTemplateId(theme) {
-    var parts = themeParts(theme);
-    var raw = parts.raw;
+    var raw = theme;
     /* A theme can arrive as a jsonb object or as the JSON string some older rows
-       hold; themeParts() keeps the string form on purpose, so unwrap it here. */
-    if (typeof raw === "string" && raw.charAt(0) === "{") {
+       hold. Read the marker off the object itself: gating this on the theme
+       being a *palette* meant a preset store carrying {preset, template} read
+       as "no template", and the next save stripped the marker it still had. */
+    if (typeof raw === "string" && raw.trim().charAt(0) === "{") {
       try { raw = JSON.parse(raw); } catch (e) { raw = null; }
     }
-    if (parts.kind !== "palette" || !raw || typeof raw !== "object") return null;
+    if (!raw || typeof raw !== "object") return null;
     var m = String(raw.template == null ? "" : raw.template).trim().toLowerCase();
     if (!m) return null;
     var found = null;
@@ -2503,19 +2504,64 @@
   /* Same precedence as familyFor() in the runtime. Keep them in step. */
   function paletteFamily(o) {
     if (!o || typeof o !== "object") return "anaxx";
+    /* A theme object that still carries one of our preset ids is ON that
+       preset — the id just rides beside template / hero_image_url. Reading it
+       as a plain object fell through to the house navy, so a store on
+       forest-cream previewed navy-and-amber swatches in the settings dialog. */
+    if (typeof o.preset === "string" && PRESET_FAMILY && PRESET_FAMILY[o.preset]) return PRESET_FAMILY[o.preset];
     if (o.preset === "navy-amber" || "navy" in o) return "anaxx";
     if ("forest" in o) return "neria";
     if ("ink" in o || "cream" in o || "espresso" in o) return "velora";
     if ("base" in o) return "neutral";
     return "anaxx";
   }
+  /* Keys that are not colours: they ride on the theme object beside the design
+     (the wig marker, a chosen hero, future flags) and must never be read as
+     "this store has custom colours". */
+  var THEME_NON_COLOUR_KEYS = ["preset", "template", "hero_image_url", "vertical", "design", "wig_master"];
+  function themeHasColourKeys(o) {
+    return Object.keys(o || {}).some(function (k) {
+      if (THEME_NON_COLOUR_KEYS.indexOf(k) !== -1) return false;
+      var v = o[k];
+      return typeof v === "string" && PALETTE_HEX.test(v.trim());
+    });
+  }
+  /* A preset's three colours, ordered by luminance the same way the custom
+     picker seeds them: darkest is the ink, lightest the page, the middle the
+     accent. Returns null for an unknown id or a preset with no swatch. */
+  function presetSwatchPalette(id) {
+    var p = null;
+    STORE_PRESETS.forEach(function (x) { if (x.id === id) p = x; });
+    if (!p || !p.swatch || p.swatch.length < 3) return null;
+    var byLum = p.swatch.slice().sort(function (a, b) { return paletteLum(a) - paletteLum(b); });
+    return { ink: byLum[0], bg: byLum[2], accent: byLum[1] };
+  }
   function themeParts(current) {
     var v = current;
-    if (v && typeof v === "object") return { kind: "palette", raw: v, palette: paletteOf(v) };
+    if (v && typeof v === "object") {
+      /* An object carrying a preset id and no colour keys of its own is a preset
+         store with extras, not a custom palette. Calling it custom is what
+         showed "Current palette (custom)" with the house colours for a store
+         that was on forest-cream — and any colour edited in that state was
+         silently dropped, because mergePalette only writes keys the palette
+         already has and a preset object has none. */
+      if (STORE_THEMES.indexOf(String(v.preset || "")) !== -1 && !themeHasColourKeys(v)) {
+        return { kind: "preset", id: v.preset, raw: v, palette: paletteOf(v) };
+      }
+      return { kind: "palette", raw: v, palette: paletteOf(v) };
+    }
     var str = v == null ? "" : String(v).trim();
     if (!str) return { kind: "preset", id: STORE_PRESETS[0].id, raw: "" };
     if (str.charAt(0) === "{") {
-      try { return { kind: "palette", raw: v, palette: paletteOf(JSON.parse(str)) }; } catch (e) { /* fall through */ }
+      try {
+        var parsed = JSON.parse(str);
+        if (parsed && typeof parsed === "object" && STORE_THEMES.indexOf(String(parsed.preset || "")) !== -1 && !themeHasColourKeys(parsed)) {
+          /* raw stays the original string so an untouched save writes it back
+             exactly as the column holds it. */
+          return { kind: "preset", id: parsed.preset, raw: v, palette: paletteOf(parsed) };
+        }
+        return { kind: "palette", raw: v, palette: paletteOf(parsed) };
+      } catch (e) { /* fall through */ }
     }
     if (STORE_THEMES.indexOf(str) !== -1) return { kind: "preset", id: str, raw: str };
     /* A bare hex colour is a one-colour palette in the runtime, so keep it as
@@ -2528,9 +2574,15 @@
     var family = paletteFamily(o);
     var keys = PALETTE_FAMILIES[family];
     var defs = PALETTE_DEFAULTS[family];
+    /* A preset object previews with the preset's own three colours, so what the
+       settings dialog shows is what the storefront paints. */
+    var sw = typeof o.preset === "string" ? presetSwatchPalette(o.preset) : null;
     function pick(k) {
       var v = o[k];
       if (typeof v === "string" && PALETTE_HEX.test(v.trim())) return v.trim();
+      if (sw && (k === keys.ink || k === keys.bg || k === keys.accent)) {
+        return sw[k === keys.ink ? "ink" : k === keys.bg ? "bg" : "accent"];
+      }
       return defs[k] || "#000000";
     }
     return { family: family, keys: keys, ink: pick(keys.ink), bg: pick(keys.bg), accent: pick(keys.accent) };
@@ -2654,7 +2706,19 @@
     if (!sel) return "";
     var v = sel.value;
     if (v === "") return null;
-    if (v !== "custom") return v;
+    if (v !== "custom") {
+      /* The store was already on this preset but its theme object carries more
+         than the id (template marker, hero image). Hand back that object whole
+         — returning the bare id drops the marker on the way to withTemplate()
+         and the template is lost on a save that only touched the colours. */
+      var mem = paletteMemo[prefix];
+      var prevRaw = mem && mem.kind === "preset" ? mem.raw : null;
+      if (prevRaw && typeof prevRaw === "object" && prevRaw.preset === v) return prevRaw;
+      if (typeof prevRaw === "string" && prevRaw.trim().charAt(0) === "{") {
+        try { var po = JSON.parse(prevRaw); if (po && po.preset === v) return prevRaw; } catch (e) { /* ignore */ }
+      }
+      return v;
+    }
     var now = readPalette(prefix);
     var memo = paletteMemo[prefix] || {};
     /* Nothing touched: hand back exactly what was in the row. Hex comparison is
@@ -3035,6 +3099,31 @@
     };
     return norm(a) === norm(b);
   }
+  /* The theme column is text, so the row comes back as the JSON string the
+     database stored while the form holds a live object. Comparing those as
+     strings flagged every design save as "Saved, but the database still shows
+     old values for: theme" even though the write had landed — which reads
+     exactly like a save that did not take. Compare the parsed value. */
+  function themeComparable(v) {
+    if (v == null) return null;
+    if (typeof v === "object") return v;
+    var str = String(v).trim();
+    if (str.charAt(0) === "{") { try { return JSON.parse(str); } catch (e) { return str; } }
+    return str;
+  }
+  function sortedTheme(o) {
+    var out = {};
+    Object.keys(o).sort().forEach(function (k) { out[k] = o[k]; });
+    return out;
+  }
+  function sameTheme(a, b) {
+    var x = themeComparable(a), y = themeComparable(b);
+    if ((x && typeof x === "object") || (y && typeof y === "object")) {
+      if (!x || !y || typeof x !== "object" || typeof y !== "object") return false;
+      try { return JSON.stringify(sortedTheme(x)) === JSON.stringify(sortedTheme(y)); } catch (e) { return false; }
+    }
+    return sameVal(x == null ? "" : x, y == null ? "" : y);
+  }
   /* ---------- Hero image, kept inside the store's theme object ----------
      The storefront used to pick the hero itself (first product photo). A client
      should be able to choose it, but stores has no hero column and this run
@@ -3225,6 +3314,7 @@
         /* No-op guard: a save that changes nothing must report failure,
            never a success toast the reload will contradict. */
         var changed = Object.keys(row).some(function (k) {
+          if (k === "theme") return !sameTheme(row[k], s[k]);
           return !sameVal(row[k], s[k]);
         });
         if (!changed) {
@@ -3238,6 +3328,7 @@
         var saved = await saveRow("stores", row);
         var drift = Object.keys(row).filter(function (k) {
           if (k === "id") return false;
+          if (k === "theme") return !sameTheme(saved[k], row[k]);
           return !sameVal(saved[k], row[k]);
         });
         if (drift.length) {
