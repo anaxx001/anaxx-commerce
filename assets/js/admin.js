@@ -1307,7 +1307,13 @@
       preset: "sand-espresso", marker: "wig-starter", markers: ["wig-starter", "wigstarter"],
       minTier: "starter", lockTier: false, capNote: "Starter catalogues cap at 20 products.",
       categories: ["Wigs", "Closures & frontals", "Bundles", "Wig care"] },
-    { id: "wig", label: "Wig Growth", tagline: "Wigs that look like your own hair grew that way", preset: "navy-amber", marker: "wig-master", markers: ["wig-master", "wigmaster", "wig", "wigs"], minTier: "growth", lockTier: true, categories: ["Wigs", "Bundles", "Closures & frontals", "Wig care"] },
+    { id: "wig", label: "Wig Growth", tagline: "Wigs that look like your own hair grew that way", preset: "navy-amber",
+      /* The runtime's isWigMaster() gate accepts wig, wigs, wig-master and
+         wigmaster. The picker writes the plain "wig" (the spelling the live
+         velora store already carries), and every accepted spelling stays in
+         markers below so an older row is never read as markerless and stripped
+         on the next save. */
+      marker: "wig", markers: ["wig", "wigs", "wig-master", "wigmaster"], minTier: "growth", lockTier: true, categories: ["Wigs", "Bundles", "Closures & frontals", "Wig care"] },
     /* Skin Growth. Marker copied from the runtime's own gate, not invented:
        src/wig/skin.ts isSkinGrowthTenant() calls isSkinGrowth() in
        src/lib/theme.ts, whose skin marks are "skin-growth" and "skingrowth" (no bare
@@ -2725,9 +2731,19 @@
     if (t.minTier && t.lockTier) return t.label + " renders the approved Wig Growth master and needs the Growth tier, so the tier above is locked to Growth while it is selected. Changing the colour design later keeps the template.";
     return t.label + " prefills the design, tagline idea and starter categories.";
   }
-  function templateSelect(id, current) {
+  /* One picker, two forms. The settings editor and the New store form both list
+     the same four approved templates plus an explicit "no template" option, so
+     a store can be created on the right rendering instead of being created
+     standard and fixed up afterwards. The standard label differs because the
+     create form has no store yet to be "standard" of: it is the plain runtime
+     layout. */
+  var TEMPLATE_STANDARD_LABELS = {
+    settings: "Standard storefront",
+    create: "Standard (no template)"
+  };
+  function templateSelect(id, current, standardLabel) {
     var html = '<select id="' + id + '">';
-    html += '<option value=""' + (current ? "" : " selected") + ">Standard storefront</option>";
+    html += '<option value=""' + (current ? "" : " selected") + ">" + esc(standardLabel || TEMPLATE_STANDARD_LABELS.settings) + "</option>";
     STORE_TEMPLATES.forEach(function (t) {
       html += '<option value="' + esc(t.id) + '"' + (t.id === current ? " selected" : "") + ">" + esc(t.label) + "</option>";
     });
@@ -2980,15 +2996,12 @@
   }
 
   function createStoreForm() {
-    var tplBtns = STORE_TEMPLATES.map(function (t) {
-      return '<button type="button" class="tpl-btn" data-tpl="' + esc(t.id) + '" aria-pressed="false">' + esc(t.label) + "</button>";
-    }).join("");
     openModal("New store",
       '<form id="store-create-form"><div id="create-alert" class="alert" style="display:none"></div>' +
 
-      '<div class="field"><label>Template</label>' +
-        '<div class="tpl-row" id="sc-tpl-row" role="group" aria-label="Template">' + tplBtns + "</div>" +
-        '<span class="hint">A template prefills the design, suggests a tagline and lists starter categories. The four approved templates do more: they save a marker in the store’s theme, which is how the shared runtime knows which approved storefront to serve. <strong>Wig Starter</strong> and <strong>Skin Starter</strong> set the tier floor to Starter (20-product catalogue). <strong>Wig Growth</strong> and <strong>Skin Growth</strong> lock the tier to Growth (60-product catalogue) and render that master. Nothing is built or deployed from here.</span>' +
+      '<div class="field"><label for="sc-template">Storefront template</label>' +
+        templateSelect("sc-template", null, TEMPLATE_STANDARD_LABELS.create) +
+        '<span class="hint" id="sc-template-note">' + esc(templateNote(null)) + "</span>" +
         '<div id="sc-tpl-cats" class="tpl-cats" style="display:none"></div></div>' +
 
       '<div class="field"><label for="sc-name">Store name *</label><input id="sc-name" required placeholder="Glow Beauty" autocomplete="off"></div>' +
@@ -3044,28 +3057,19 @@
         : designNote(v);
     }
     function applyTemplate(id) {
+      var sel = $("#sc-template");
+      if (sel) sel.value = id || "";
       tpl = STORE_TEMPLATES.filter(function (x) { return x.id === id; })[0] || null;
-      $$("#sc-tpl-row .tpl-btn").forEach(function (b) {
-        var on = !!tpl && b.getAttribute("data-tpl") === tpl.id;
-        if (on) b.classList.add("is-on"); else b.classList.remove("is-on");
-        b.setAttribute("aria-pressed", on ? "true" : "false");
-      });
+      /* The tier follows the template exactly as it does in Store settings:
+         a locked master (Wig Growth, Skin Growth) forces its tier and disables
+         the picker, a floor-only template (Wig Starter, Skin Starter) raises an
+         empty/low tier to Starter without touching an existing Growth, and
+         "Standard" hands the picker back. One helper, so the two forms cannot
+         drift apart. */
+      syncTierLock("sc-template", "sc-tier");
+      var note = $("#sc-template-note");
+      if (note) note.textContent = templateNote(id);
       var cats = $("#sc-tpl-cats");
-      /* The tier follows the template: Wig Growth only renders on Growth, so the
-         two controls can never be saved in a contradictory pair. Deselecting the
-         template hands the tier picker back untouched. */
-      var tierEl = $("#sc-tier");
-      if (tierEl) {
-        var floor = tpl && tpl.minTier ? tpl.minTier : null;
-        var lock = !!(floor && tpl.lockTier);
-        if (floor) {
-          /* A locked template (Wig Growth) forces the tier; a floor-only one
-             (Wig Starter) raises the tier to Starter and is left editable. */
-          tierEl.value = lock ? floor : templateTierFor(tpl, tierEl.value);
-        }
-        tierEl.disabled = lock;
-        tierEl.setAttribute("aria-disabled", lock ? "true" : "false");
-      }
       if (!tpl) { cats.style.display = "none"; cats.innerHTML = ""; return; }
       cats.style.display = "";
       cats.innerHTML = '<span class="hint">Starter categories for a ' + esc(tpl.label.toLowerCase()) +
@@ -3075,6 +3079,9 @@
         }).join("") + "</span>" +
         (tpl.capNote ? '<span class="hint">' + esc(tpl.capNote) + "</span>" : "");
       if (!$("#sc-tagline").value.trim()) $("#sc-tagline").placeholder = tpl.tagline;
+      /* The template owns the starting design. Picking a colour after this is a
+         later, deliberate choice and only rewrites the design; the marker is
+         merged in beside it on save, so the palette change never drops it. */
       $("#sc-theme").value = tpl.preset;
       syncDesign();
     }
@@ -3086,12 +3093,7 @@
     $("#sc-slug").addEventListener("input", function () { slugTouched = true; syncLive(); });
     wireSlugCheck("#sc-slug", "sc-slug-check", null);
 
-    $$("#sc-tpl-row .tpl-btn").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var id = b.getAttribute("data-tpl");
-        applyTemplate(tpl && tpl.id === id ? null : id);
-      });
-    });
+    $("#sc-template").addEventListener("change", function () { applyTemplate(this.value || null); });
     $("#sc-theme").addEventListener("change", syncDesign);
     $("#sc-logo-file").addEventListener("change", function () {
       var f = this.files && this.files[0];
@@ -3143,12 +3145,13 @@
         var theme = design === "custom"
           ? { navy: $("#sc-c-navy").value, bg: $("#sc-c-bg").value, amber: $("#sc-c-amber").value }
           : design;
-        /* Which template was pressed, if any. The marker goes into the theme and
+        /* Which template is picked, if any. The marker goes into the theme and
            a template with a tier floor (Wig Growth -> growth) overrides the tier
            picker: the master only renders on Growth, so a mismatched pair would
-           silently render a starter store with a wig marker on it. */
-        var tplBtn = document.querySelector('#sc-tpl-row [data-tpl][aria-pressed="true"]');
-        var tplId = tplBtn ? tplBtn.getAttribute("data-tpl") : null;
+           silently render a starter store with a wig marker on it. The select is
+           the source of truth: reading the DOM here means the pick holds even if
+           the tier lock moved the tier afterwards. */
+        var tplId = $("#sc-template").value || null;
         var tpl = tplId ? templateSpec(tplId) : null;
         theme = withTemplate(theme, tplId);
 
