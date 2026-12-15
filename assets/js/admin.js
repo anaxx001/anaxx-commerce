@@ -1310,13 +1310,13 @@
     { id: "wig", label: "Wig Growth", tagline: "Wigs that look like your own hair grew that way", preset: "navy-amber", marker: "wig-master", markers: ["wig-master", "wigmaster", "wig", "wigs"], minTier: "growth", lockTier: true, categories: ["Wigs", "Bundles", "Closures & frontals", "Wig care"] },
     /* Skin Growth. Marker copied from the runtime's own gate, not invented:
        src/wig/skin.ts isSkinGrowthTenant() calls isSkinGrowth() in
-       src/lib/theme.ts, whose skin marks are "skin-growth"/"skingrowth" (with
-       "skin" as the legacy spelling), read from template / vertical / preset /
+       src/lib/theme.ts, whose skin marks are "skin-growth" and "skingrowth" (no bare
+       "skin"), read from template / vertical / preset / design inside the
        design inside the store's theme. The same gate requires the store to
        resolve to tier "growth", so the tier is locked to Growth here exactly
        like Wig Growth, and the skincare master only renders on that tier. */
     { id: "skin-growth", label: "Skin Growth", tagline: "Skincare that works, with room for the whole routine",
-      preset: "ivory-bronze", marker: "skin-growth", markers: ["skin-growth", "skingrowth", "skin"],
+      preset: "ivory-bronze", marker: "skin-growth", markers: ["skin-growth", "skingrowth"],
       minTier: "growth", lockTier: true, capNote: "Growth catalogues cap at 60 products.",
       categories: ["Cleansers", "Serums & treatments", "Moisturisers", "Sunscreen", "Body care"] },
     /* Skin Starter. The toned-down skincare storefront: four routes, one cart,
