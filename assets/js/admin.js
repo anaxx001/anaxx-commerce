@@ -1335,13 +1335,13 @@
        isWigStarter() in src/lib/theme.ts, whose STARTER_MARKS are
        "wig-starter" and "wigstarter", read from template / vertical / preset /
        design inside the store's theme. The same gate ALSO requires the store
-       to resolve to tier "starter", which is why the floor here is Starter and
-       why Growth stores are warned about rather than silently downgraded.
+       to resolve to tier "starter", which is why the package is locked to
+       Starter instead of allowing a marker/tier mismatch and generic fallback.
        Written as {"preset":"<id>","template":"wig-starter"} — an object, so a
        colour-preset change can never flatten it to a bare string. */
     { id: "wig-starter", label: "Wig Starter", tagline: "Soft, natural hair — wigs and closures that look like your own",
       preset: "sand-espresso", marker: "wig-starter", markers: ["wig-starter", "wigstarter"],
-      minTier: "starter", lockTier: false, capNote: "Starter catalogues cap at 20 products.",
+      minTier: "starter", lockTier: true, capNote: "Starter catalogues cap at 20 products.",
       categories: ["Wigs", "Closures & frontals", "Bundles", "Wig care"] },
     { id: "wig", label: "Wig Growth", tagline: "Wigs that look like your own hair grew that way", preset: "navy-amber",
       /* The runtime's isWigMaster() gate accepts wig, wigs, wig-master and
@@ -1362,11 +1362,11 @@
       minTier: "growth", lockTier: true, capNote: "Growth catalogues cap at 60 products.",
       categories: ["Cleansers", "Serums & treatments", "Moisturisers", "Sunscreen", "Body care"] },
     /* Skin Starter. The toned-down skincare storefront: four routes, one cart,
-       WhatsApp checkout. Marker "skin-starter"/"skinstarter", FLOOR of Starter
-       (not a lock) so a store already on Growth is never downgraded. */
+       WhatsApp checkout. Marker "skin-starter"/"skinstarter" and Starter tier
+       are both required by the runtime, so selecting it locks the package. */
     { id: "skin-starter", label: "Skin Starter", tagline: "Cleansers, serums and one honest routine",
       preset: "sand-espresso", marker: "skin-starter", markers: ["skin-starter", "skinstarter"],
-      minTier: "starter", lockTier: false, capNote: "Starter catalogues cap at 20 products.",
+      minTier: "starter", lockTier: true, capNote: "Starter catalogues cap at 20 products.",
       categories: ["Cleansers", "Serums & treatments", "Moisturisers", "Sunscreen"] }
     /* The old generic "Skincare" entry is retired. It painted nothing of its
        own: it was a colour preset wearing a template label. The approved Skin
@@ -2800,20 +2800,18 @@
     });
     return html + "</select>";
   }
-  /* The tier picker follows the template:
-       - a LOCKED template (Wig Growth) forces its tier and disables the picker,
-         because the master only renders on Growth;
-       - a FLOOR-only template (Wig Starter) raises an empty or lower tier to
-         Starter but never touches Growth: the owner's existing tier is not
-         silently downgraded;
-       - no floor hands the picker back untouched. */
+  /* The tier picker follows the template because every runtime master has an
+     exact tier gate. Leaving a starter master paired with Growth silently
+     rendered the generic storefront, so all four template selections lock the
+     package to the tier that actually serves that master. */
   function syncTierLock(selectId, tierId) {
     var sel = $("#" + selectId), tier = $("#" + tierId);
     if (!sel || !tier) return;
     var t = templateSpec(sel.value);
     var floor = t && t.minTier ? t.minTier : null;
     var locked = !!(floor && t.lockTier);
-    if (floor && (locked || !tier.value || tier.value === "starter")) tier.value = floor;
+    if (floor && locked) tier.value = floor;
+    else if (floor && (!tier.value || tier.value === "starter")) tier.value = floor;
     else if (floor) tier.value = templateTierFor(t, tier.value);
     tier.disabled = locked;
     tier.setAttribute("aria-disabled", locked ? "true" : "false");
@@ -3398,6 +3396,99 @@
     return out;
   }
 
+  function designCopySpecs(templateId) {
+    if (templateId === "skin-growth" || templateId === "skin-starter") {
+      return [
+        { key: "copy_announcement", label: "Announcement bar", multiline: false },
+        { key: "copy_heroEyebrow", label: "Hero eyebrow", multiline: false },
+        { key: "copy_heroHeadline", label: "Hero heading", multiline: true },
+        { key: "copy_heroSubtext", label: "Hero description", multiline: true },
+        { key: "copy_promoHeading", label: "Promotion heading", multiline: false },
+        { key: "copy_promoText", label: "Promotion description", multiline: true },
+        { key: "copy_storyHeading", label: "Story heading", multiline: false }
+      ];
+    }
+    if (templateId === "wig-starter") {
+      return [
+        { key: "hero.eyebrow", label: "Hero eyebrow", multiline: false },
+        { key: "hero.headline", label: "Hero heading lines (one per line)", multiline: true },
+        { key: "hero.support", label: "Hero description", multiline: true },
+        { key: "hero.cta.primary", label: "Primary button label", multiline: false },
+        { key: "hero.cta.secondary", label: "Secondary button label", multiline: false },
+        { key: "editorial.heading", label: "Story heading", multiline: false },
+        { key: "promo.heading", label: "Promotion heading", multiline: false },
+        { key: "promo.body", label: "Promotion description", multiline: true }
+      ];
+    }
+    if (templateId === "wig") {
+      return [{ key: "about", label: "About page copy", multiline: true }];
+    }
+    return [];
+  }
+
+  function designCopyValue(theme, templateId, key) {
+    var raw = themeObject(theme) || {};
+    if (templateId === "wig-starter") {
+      var overrides = raw.starterCopy;
+      if (typeof overrides === "string") {
+        try { overrides = JSON.parse(overrides); } catch (e) { overrides = {}; }
+      }
+      return overrides && typeof overrides[key] === "string" ? overrides[key] : "";
+    }
+    return typeof raw[key] === "string" ? raw[key] : "";
+  }
+
+  function designCopyBlock(templateId, theme, drafts) {
+    var specs = designCopySpecs(templateId);
+    if (!specs.length) return '<div class="field"><span class="hint">This template has no additional text controls here. Store name, tagline and hero image remain editable above.</span></div>';
+    var draft = drafts[templateId] || {};
+    return specs.map(function (spec) {
+      var value = Object.prototype.hasOwnProperty.call(draft, spec.key)
+        ? draft[spec.key]
+        : designCopyValue(theme, templateId, spec.key);
+      var control = spec.multiline
+        ? '<textarea id="st-copy-' + esc(spec.key.replace(/[^a-z0-9]+/gi, "-")) + '" data-copy-key="' + esc(spec.key) + '" rows="3">' + esc(value) + '</textarea>'
+        : '<input id="st-copy-' + esc(spec.key.replace(/[^a-z0-9]+/gi, "-")) + '" data-copy-key="' + esc(spec.key) + '" value="' + esc(value) + '">';
+      return '<div class="field"><label for="st-copy-' + esc(spec.key.replace(/[^a-z0-9]+/gi, "-")) + '">' + esc(spec.label) + '</label>' + control + '</div>';
+    }).join("");
+  }
+
+  function readDesignCopy(templateId) {
+    var values = {};
+    document.querySelectorAll("#st-copy-controls [data-copy-key]").forEach(function (input) {
+      values[input.getAttribute("data-copy-key")] = input.value;
+    });
+    return values;
+  }
+
+  function withDesignCopy(theme, templateId, values) {
+    var specs = designCopySpecs(templateId);
+    if (!specs.length) return theme;
+    var out = themeObject(theme) || {};
+    out = Object.assign({}, out);
+    if (templateId === "wig-starter") {
+      var starterCopy = out.starterCopy;
+      if (typeof starterCopy === "string") {
+        try { starterCopy = JSON.parse(starterCopy); } catch (e) { starterCopy = {}; }
+      }
+      starterCopy = starterCopy && typeof starterCopy === "object" ? Object.assign({}, starterCopy) : {};
+      specs.forEach(function (spec) {
+        var value = String(values[spec.key] || "").trim();
+        if (value) starterCopy[spec.key] = value;
+        else delete starterCopy[spec.key];
+      });
+      if (Object.keys(starterCopy).length) out.starterCopy = starterCopy;
+      else delete out.starterCopy;
+    } else {
+      specs.forEach(function (spec) {
+        var value = String(values[spec.key] || "").trim();
+        if (value) out[spec.key] = value;
+        else delete out[spec.key];
+      });
+    }
+    return out;
+  }
+
   function storeForm(s) {
     if (!s) return createStoreForm();
     openModal("Store settings",
@@ -3436,6 +3527,9 @@
       '<div class="field"><label for="st-template">Storefront template</label>' + templateSelect("st-template", currentTemplateId(s.theme)) +
       '<span class="hint" id="st-template-note">' + esc(templateNote(currentTemplateId(s.theme))) + "</span></div>" +
       paletteBlock("st", s.theme) +
+      '<div class="panel"><div class="panel-head"><h3>Storefront content</h3></div>' +
+      '<div id="st-copy-controls">' + designCopyBlock(currentTemplateId(s.theme), s.theme, {}) + "</div>" +
+      '<span class="hint">Only fields supported by the selected template are shown. Blank fields use the template’s default copy. These edits change copy, not the approved layout.</span></div>' +
       '<div class="field"><label for="st-slug">URL slug (public address)</label>' +
       '<div class="store-link-controls"><input id="st-slug" value="' + esc(s.slug) + '" readonly spellcheck="false" aria-label="URL slug"><button type="button" class="btn btn-outline btn-sm" id="st-slug-change">Change slug</button></div>' +
       '<div id="st-slug-check" class="alert" style="display:none"></div>' +
@@ -3449,8 +3543,13 @@
        once here so a store that already carries the wig marker opens with the
        tier locked, not just after the admin touches the select. */
     syncTierLock("st-template", "st-tier");
+    var copyDrafts = {};
+    var copyTemplate = currentTemplateId(s.theme);
     $("#st-template").addEventListener("change", function () {
       syncTierLock("st-template", "st-tier");
+      copyDrafts[copyTemplate] = readDesignCopy(copyTemplate);
+      copyTemplate = this.value;
+      $("#st-copy-controls").innerHTML = designCopyBlock(copyTemplate, s.theme, copyDrafts);
       var note = $("#st-template-note");
       if (note) note.textContent = templateNote(this.value);
     });
@@ -3514,7 +3613,14 @@
              alike, and is stripped the moment the store leaves the template.
              themeColumn() then serialises it: stores.theme is a text column, so
              an object theme must go out as JSON text, never as a bare string. */
-          theme: themeColumn(withHeroImage(withTemplate(themeValue("st"), $("#st-template").value), hero)),
+          theme: themeColumn(withHeroImage(
+            withDesignCopy(
+              withTemplate(themeValue("st"), $("#st-template").value),
+              $("#st-template").value,
+              readDesignCopy($("#st-template").value)
+            ),
+            hero
+          )),
           pickup_line: textOrNull("st-pickup-line"),
           pickup_note: textOrNull("st-pickup-note")
         };
