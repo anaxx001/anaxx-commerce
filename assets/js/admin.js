@@ -612,6 +612,42 @@
     return digits.length >= 7 ? "https://wa.me/" + digits : "";
   }
 
+  function storeWhatsAppValue(inputSelector, errorSelector) {
+    var input = $(inputSelector);
+    var error = $(errorSelector);
+    var raw = String(input.value || "").trim();
+    var number = window.ANAXXWhatsApp.normaliseWhatsAppNumber(raw);
+    if (raw && !number) {
+      input.setAttribute("aria-invalid", "true");
+      error.textContent = "Enter a valid phone number in local or international format.";
+      var invalid = new Error(error.textContent);
+      invalid.code = "INVALID_WHATSAPP";
+      throw invalid;
+    }
+    input.removeAttribute("aria-invalid");
+    error.textContent = "";
+    return number;
+  }
+
+  function wireWhatsAppInput(inputSelector, errorSelector) {
+    var input = $(inputSelector);
+    var error = $(errorSelector);
+    input.addEventListener("input", function () {
+      input.removeAttribute("aria-invalid");
+      error.textContent = "";
+    });
+  }
+
+  function themeMarkerValue(theme) {
+    var raw = theme;
+    if (typeof raw === "string" && raw.trim().charAt(0) === "{") {
+      try { raw = JSON.parse(raw); } catch (e) { return null; }
+    }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    var marker = String(raw.template == null ? "" : raw.template).trim().toLowerCase();
+    return marker || null;
+  }
+
   function intakeStatusSelect(row) {
     return '<select class="intake-status" data-status-for="' + esc(row.id) + '" aria-label="Status for ' + esc(row.business_name) + '">' +
       INTAKE_STATUSES.map(function (s) {
@@ -1797,6 +1833,7 @@
       '<div class="store-summary-txt"><strong>' + esc(s.name) + "</strong>" +
       (s.tagline ? '<span class="hint">' + esc(s.tagline) + "</span>" : "") +
       '<div class="store-meta">' + meta.join("") + "</div></div>";
+    updateStoreWhatsAppWarning(s, [], false);
 
     /* status pill in the toolbar (one tap to publish / unpublish) */
     var slot = $("#store-status-slot");
@@ -1859,13 +1896,27 @@
       .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
     if (res.error) {
       cache.storeProducts = [];
+      updateStoreWhatsAppWarning(s, [], false);
       $("#store-products-list").innerHTML = '<tr><td colspan="3"><div class="empty">Could not load products: ' + esc(res.error.message) + "</div></td></tr>";
       renderCategories();
       return;
     }
     cache.storeProducts = res.data || [];
+    updateStoreWhatsAppWarning(s, cache.storeProducts, true);
     renderStoreProducts();
     renderCategories();
+  }
+
+  function updateStoreWhatsAppWarning(s, products, productsLoaded) {
+    var warning = $("#store-wa-warning");
+    if (!warning) return;
+    var status = String(s.status || "draft").toLowerCase();
+    var hasNumber = !!window.ANAXXWhatsApp.normaliseWhatsAppNumber(s.whatsapp_number);
+    var needsNumber = status !== "draft" || (productsLoaded && products.length > 0);
+    warning.hidden = hasNumber || !needsNumber;
+    warning.textContent = warning.hidden
+      ? ""
+      : "No usable WhatsApp number is configured. The storefront's WhatsApp ordering buttons will be unavailable until you add one.";
   }
 
   /* ---------- Vendor logins (Phase 3 — per-vendor access) ----------
@@ -3011,7 +3062,8 @@
       '<div class="field"><label for="sc-tagline">Tagline</label><input id="sc-tagline" placeholder="Skincare that actually works"></div>' +
 
       '<div class="two-col">' +
-      '<div class="field"><label for="sc-wa">WhatsApp number for orders</label><input id="sc-wa" inputmode="tel" placeholder="0803 000 0000">' +
+      '<div class="field"><label for="sc-wa">WhatsApp number for orders</label><input id="sc-wa" inputmode="tel" placeholder="Store WhatsApp number" aria-describedby="sc-wa-error">' +
+      '<span class="hint" id="sc-wa-error" role="status" aria-live="polite"></span>' +
       '<span class="hint">This store’s own ordering number. It is what the storefront’s WhatsApp buttons open.</span></div>' +
       '<div class="field"><label for="sc-currency">Currency</label>' + presetSelect("sc-currency", STORE_CURRENCIES, "NGN", "—") + "</div></div>" +
 
@@ -3042,6 +3094,7 @@
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="sc-cancel">Cancel</button><button class="btn btn-primary">Create store</button></div></form>');
 
     $("#sc-cancel").addEventListener("click", closeModal);
+    wireWhatsAppInput("#sc-wa", "#sc-wa-error");
     var slugTouched = false;
     var tpl = null;
 
@@ -3120,6 +3173,7 @@
         var slug = $("#sc-slug").value.trim() || storeSlug(name);
         var issue = slugIssue(slug);
         if (issue) throw new Error(issue);
+        var whatsapp = storeWhatsAppValue("#sc-wa", "#sc-wa-error");
         setSlugCheck("sc-slug-check", "busy", "Checking that slug…");
         var taken = await slugTaken(slug, null);
         if (taken) {
@@ -3160,7 +3214,7 @@
           slug: slug,
           tagline: $("#sc-tagline").value.trim() || null,
           logo_url: logoUrl || null,
-          whatsapp_number: $("#sc-wa").value.trim() || null,
+          whatsapp_number: whatsapp,
           currency: $("#sc-currency").value || "NGN",
           tier: templateTierFor(tpl, $("#sc-tier").value) || "starter",
           theme: themeColumn(theme),
@@ -3168,15 +3222,60 @@
           status: "draft"
         };
         var created = await saveRow("stores", row);
-        await loadStores(); renderStores();
-        showStoreCreated(created, logoWarn);
+        if (!created || !created.id) {
+          var noIdError = new Error("The store was created, but the database did not return its id for verification. Check Stores before retrying.");
+          noIdError.code = "CREATE_VERIFY";
+          throw noIdError;
+        }
+        var verification;
+        try {
+          verification = await db.from("stores").select("slug,tier,theme").eq("id", created.id).maybeSingle();
+        } catch (verifyErr) {
+          var thrownReadError = new Error("The store was created, but read-back verification failed: " + (verifyErr.message || "unknown error") + ". Check Stores before retrying.");
+          thrownReadError.code = "CREATE_VERIFY";
+          throw thrownReadError;
+        }
+        if (!verification || verification.error) {
+          var readError = new Error("The store was created, but read-back verification failed: " + (verification && verification.error && verification.error.message || "unknown error") + ". Check Stores before retrying.");
+          readError.code = "CREATE_VERIFY";
+          throw readError;
+        }
+        var actual = verification.data || {};
+        var expectedMarker = templateMarker(tplId);
+        var drift = [];
+        if (actual.slug !== row.slug) drift.push("slug");
+        if (String(actual.tier || "") !== String(row.tier || "")) drift.push("tier");
+        if (themeMarkerValue(actual.theme) !== (expectedMarker ? String(expectedMarker).toLowerCase() : null)) drift.push("template marker");
+        if (drift.length) {
+          var driftError = new Error("The store was created, but read-back verification found drift in " + drift.join(", ") + ". Check Stores before retrying.");
+          driftError.code = "CREATE_VERIFY";
+          throw driftError;
+        }
+        created = Object.assign({}, created, actual);
+        var resultWarnings = [logoWarn];
+        try {
+          await loadStores();
+          renderStores();
+          if (!storesState.ready && storesState.error) {
+            resultWarnings.push("The store was created and verified, but the Stores list could not be refreshed: " + storesState.error);
+          }
+        } catch (refreshErr) {
+          resultWarnings.push("The store was created and verified, but the Stores list could not be refreshed: " + (refreshErr.message || "unknown error"));
+        }
+        showStoreCreated(created, resultWarnings.filter(Boolean).join(" "));
       } catch (err) {
+        if (err.code === "INVALID_WHATSAPP") {
+          btn.disabled = false; btn.textContent = "Create store";
+          return;
+        }
         var msg = err.message || "unknown error";
         if (isDuplicateSlug(err)) {
           setSlugCheck("sc-slug-check", "err", "That slug is already taken.");
           msg = "That slug is already taken. Pick a different one.";
         }
-        stuckAlert("create-alert", /^that slug/i.test(msg) ? msg : "Could not create the store: " + msg, false);
+        stuckAlert("create-alert", err.code === "CREATE_VERIFY"
+          ? msg
+          : (/^that slug/i.test(msg) ? msg : "Could not create the store: " + msg), false);
         btn.disabled = false; btn.textContent = "Create store";
       }
     });
@@ -3328,7 +3427,8 @@
       '<span class="hint">The picture behind the headline on the storefront. Blank keeps the automatic pick (the store&rsquo;s first product photo). Saved inside the store&rsquo;s theme, so it never touches the design colours.</span></div>' +
       '<div class="two-col">' +
       '<div class="field"><label for="st-currency">Currency</label>' + presetSelect("st-currency", STORE_CURRENCIES, s.currency, "—") + "</div>" +
-      '<div class="field"><label for="st-wa">WhatsApp number for orders</label><input id="st-wa" value="' + esc(s.whatsapp_number || "") + '" inputmode="tel" placeholder="0803 000 0000">' +
+      '<div class="field"><label for="st-wa">WhatsApp number for orders</label><input id="st-wa" value="' + esc(s.whatsapp_number || "") + '" inputmode="tel" placeholder="Store WhatsApp number" aria-describedby="st-wa-error">' +
+      '<span class="hint" id="st-wa-error" role="status" aria-live="polite"></span>' +
       '<span class="hint">This store’s own ordering number — the number the storefront’s WhatsApp buttons open. It is not the number on the marketing website (that one lives in Site settings).</span></div></div>' +
       '<div class="two-col">' +
       '<div class="field"><label for="st-tier">Tier</label>' + presetSelect("st-tier", STORE_TIERS, s.tier, "—") + "</div>" +
@@ -3344,6 +3444,7 @@
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="st-cancel">Cancel</button><button class="btn btn-primary">Save settings</button></div></form>');
 
     $("#st-cancel").addEventListener("click", closeModal);
+    wireWhatsAppInput("#st-wa", "#st-wa-error");
     /* Template and tier move together in settings too. syncTierLock() is called
        once here so a store that already carries the wig marker opens with the
        tier locked, not just after the admin touches the select. */
@@ -3392,6 +3493,7 @@
       try {
         var name = $("#st-name").value.trim();
         if (!name) throw new Error("A store name is required.");
+        var whatsapp = storeWhatsAppValue("#st-wa", "#st-wa-error");
         var logo = $("#st-logo").value.trim();
         var f = $("#st-logo-file").files[0];
         if (f) logo = await uploadImage(f, "stores");
@@ -3405,7 +3507,7 @@
           tagline: $("#st-tagline").value.trim() || null,
           logo_url: logo || null,
           currency: $("#st-currency").value || null,
-          whatsapp_number: $("#st-wa").value.trim() || null,
+          whatsapp_number: whatsapp,
           tier: templateTierFor(templateSpec($("#st-template").value), $("#st-tier").value) || null,
           /* withTemplate() runs last, after themeValue() and the hero merge, so
              the marker survives a colour-preset change and an untouched save
@@ -3474,6 +3576,10 @@
         if (currentView === "store-detail" && storesState.activeId === s.id) await renderStoreDetail();
         toast("Store settings saved.");
       } catch (err) {
+        if (err.code === "INVALID_WHATSAPP") {
+          btn.disabled = false; btn.textContent = "Save settings";
+          return;
+        }
         var msg = err.message || "unknown error";
         if (isDuplicateSlug(err)) {
           setSlugCheck("st-slug-check", "err", "That slug is already taken.");
