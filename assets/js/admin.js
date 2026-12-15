@@ -1308,6 +1308,24 @@
       minTier: "starter", lockTier: false, capNote: "Starter catalogues cap at 20 products.",
       categories: ["Wigs", "Closures & frontals", "Bundles", "Wig care"] },
     { id: "wig", label: "Wig Growth", tagline: "Wigs that look like your own hair grew that way", preset: "navy-amber", marker: "wig-master", markers: ["wig-master", "wigmaster", "wig", "wigs"], minTier: "growth", lockTier: true, categories: ["Wigs", "Bundles", "Closures & frontals", "Wig care"] },
+    /* Skin Growth. Marker copied from the runtime's own gate, not invented:
+       src/wig/skin.ts isSkinGrowthTenant() calls isSkinGrowth() in
+       src/lib/theme.ts, whose skin marks are "skin-growth"/"skingrowth" (with
+       "skin" as the legacy spelling), read from template / vertical / preset /
+       design inside the store's theme. The same gate requires the store to
+       resolve to tier "growth", so the tier is locked to Growth here exactly
+       like Wig Growth, and the skincare master only renders on that tier. */
+    { id: "skin-growth", label: "Skin Growth", tagline: "Skincare that works, with room for the whole routine",
+      preset: "ivory-bronze", marker: "skin-growth", markers: ["skin-growth", "skingrowth", "skin"],
+      minTier: "growth", lockTier: true, capNote: "Growth catalogues cap at 60 products.",
+      categories: ["Cleansers", "Serums & treatments", "Moisturisers", "Sunscreen", "Body care"] },
+    /* Skin Starter. The toned-down skincare storefront: four routes, one cart,
+       WhatsApp checkout. Marker "skin-starter"/"skinstarter", FLOOR of Starter
+       (not a lock) so a store already on Growth is never downgraded. */
+    { id: "skin-starter", label: "Skin Starter", tagline: "Cleansers, serums and one honest routine",
+      preset: "sand-espresso", marker: "skin-starter", markers: ["skin-starter", "skinstarter"],
+      minTier: "starter", lockTier: false, capNote: "Starter catalogues cap at 20 products.",
+      categories: ["Cleansers", "Serums & treatments", "Moisturisers", "Sunscreen"] },
     { id: "skincare", label: "Skincare", tagline: "Skincare that actually works", preset: "navy-amber", categories: ["Cleansers", "Serums & treatments", "Moisturisers", "Sunscreen", "Body care"] }
   ];
   var STORE_STATUSES = ["draft", "live", "archived"];
@@ -2684,6 +2702,15 @@
   function templateNote(id) {
     var t = templateSpec(id);
     if (!t) return "Standard storefront: the shared runtime's default layout, at whatever tier this store is on.";
+    if (t.id === "skin-growth") {
+      return t.label + " renders the approved Skin Growth master and needs the Growth tier, so the tier above is locked to Growth while it is selected."
+        + (t.capNote ? " " + t.capNote : "") + " Changing the colour design later keeps the template.";
+    }
+    if (t.id === "skin-starter") {
+      return t.label + " renders the toned-down Skin Starter storefront: four routes, one cart, WhatsApp checkout."
+        + " Its marker is saved in the store's theme and the tier floor is Starter, which is what the runtime checks."
+        + (t.capNote ? " " + t.capNote : "") + " A store already on Growth keeps Growth. Changing the colour design later keeps the template.";
+    }
     if (t.id === "wig-starter") {
       return t.label + " renders the approved Wig Starter storefront. Its marker is saved in the store's theme and the tier floor is Starter, which is the tier the runtime checks before serving that design."
         + " A store already on Growth keeps Growth rather than being downgraded here"
@@ -2956,7 +2983,7 @@
 
       '<div class="field"><label>Template</label>' +
         '<div class="tpl-row" id="sc-tpl-row" role="group" aria-label="Template">' + tplBtns + "</div>" +
-        '<span class="hint">A template prefills the design, suggests a tagline and lists starter categories. The two Wig templates do more: they save a marker in the store’s theme, which is how the shared runtime knows which approved storefront to serve. <strong>Wig Starter</strong> sets the tier floor to Starter (20-product catalogue). <strong>Wig Growth</strong> locks the tier to Growth and renders the Wig Growth master. Nothing is built or deployed from here.</span>' +
+        '<span class="hint">A template prefills the design, suggests a tagline and lists starter categories. The four approved templates do more: they save a marker in the store’s theme, which is how the shared runtime knows which approved storefront to serve. <strong>Wig Starter</strong> and <strong>Skin Starter</strong> set the tier floor to Starter (20-product catalogue). <strong>Wig Growth</strong> and <strong>Skin Growth</strong> lock the tier to Growth (60-product catalogue) and render that master. Nothing is built or deployed from here.</span>' +
         '<div id="sc-tpl-cats" class="tpl-cats" style="display:none"></div></div>' +
 
       '<div class="field"><label for="sc-name">Store name *</label><input id="sc-name" required placeholder="Glow Beauty" autocomplete="off"></div>' +
