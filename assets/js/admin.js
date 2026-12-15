@@ -1325,8 +1325,13 @@
     { id: "skin-starter", label: "Skin Starter", tagline: "Cleansers, serums and one honest routine",
       preset: "sand-espresso", marker: "skin-starter", markers: ["skin-starter", "skinstarter"],
       minTier: "starter", lockTier: false, capNote: "Starter catalogues cap at 20 products.",
-      categories: ["Cleansers", "Serums & treatments", "Moisturisers", "Sunscreen"] },
-    { id: "skincare", label: "Skincare", tagline: "Skincare that actually works", preset: "navy-amber", categories: ["Cleansers", "Serums & treatments", "Moisturisers", "Sunscreen", "Body care"] }
+      categories: ["Cleansers", "Serums & treatments", "Moisturisers", "Sunscreen"] }
+    /* The old generic "Skincare" entry is retired. It painted nothing of its
+       own: it was a colour preset wearing a template label. The approved Skin
+       Growth master replaces it, and per the owner's rule a new master
+       replaces the old rendering instead of sitting beside it, so the picker
+       offers Wig Starter, Wig Growth, Skin Starter, Skin Growth and nothing
+       else. A store already carrying a plain preset theme keeps its palette. */
   ];
   var STORE_STATUSES = ["draft", "live", "archived"];
   var STORE_CURRENCIES = ["NGN", "USD", "GBP", "GHS"];
