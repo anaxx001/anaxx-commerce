@@ -1294,7 +1294,20 @@
      and a starter list of categories. Nothing is generated, built or deployed:
      the shared runtime renders every store from the database. */
   var STORE_TEMPLATES = [
-    { id: "wig", label: "Wig Growth", tagline: "Wigs that look like your own hair grew that way", preset: "navy-amber", marker: "wig-master", minTier: "growth", categories: ["Wigs", "Bundles", "Closures & frontals", "Wig care"] },
+    /* Wig Starter. The marker below is copied from the runtime's own render
+       gate, not invented: src/wig/starter.ts isWigStarterTenant() calls
+       isWigStarter() in src/lib/theme.ts, whose STARTER_MARKS are
+       "wig-starter" and "wigstarter", read from template / vertical / preset /
+       design inside the store's theme. The same gate ALSO requires the store
+       to resolve to tier "starter", which is why the floor here is Starter and
+       why Growth stores are warned about rather than silently downgraded.
+       Written as {"preset":"<id>","template":"wig-starter"} — an object, so a
+       colour-preset change can never flatten it to a bare string. */
+    { id: "wig-starter", label: "Wig Starter", tagline: "Soft, natural hair — wigs and closures that look like your own",
+      preset: "sand-espresso", marker: "wig-starter", markers: ["wig-starter", "wigstarter"],
+      minTier: "starter", lockTier: false, capNote: "Starter catalogues cap at 20 products.",
+      categories: ["Wigs", "Closures & frontals", "Bundles", "Wig care"] },
+    { id: "wig", label: "Wig Growth", tagline: "Wigs that look like your own hair grew that way", preset: "navy-amber", marker: "wig-master", markers: ["wig-master", "wigmaster", "wig", "wigs"], minTier: "growth", lockTier: true, categories: ["Wigs", "Bundles", "Closures & frontals", "Wig care"] },
     { id: "skincare", label: "Skincare", tagline: "Skincare that actually works", preset: "navy-amber", categories: ["Cleansers", "Serums & treatments", "Moisturisers", "Sunscreen", "Body care"] }
   ];
   var STORE_STATUSES = ["draft", "live", "archived"];
@@ -1319,6 +1332,16 @@
     var t = templateSpec(id);
     return t && t.marker ? t.marker : null;
   }
+  /* Every stored spelling the runtime accepts for this template. The runtime's
+     isWigMaster() takes wig / wigs / wig-master / wigmaster and isWigStarter()
+     takes wig-starter / wigstarter, so a store written by an older form (the
+     live velora store carries template:"wig") must still read back as its
+     template instead of being treated as markerless and stripped on save. */
+  function templateMarkers(t) {
+    var list = t && t.markers ? t.markers.slice() : [];
+    if (t && t.marker && list.indexOf(t.marker) === -1) list.push(t.marker);
+    return list;
+  }
   /* Which template a stored theme claims, or null. Object themes only: a bare
      preset string can never have carried a marker. */
   function currentTemplateId(theme) {
@@ -1334,7 +1357,7 @@
     var m = String(raw.template == null ? "" : raw.template).trim().toLowerCase();
     if (!m) return null;
     var found = null;
-    STORE_TEMPLATES.forEach(function (t) { if (t.marker && t.marker === m) found = t.id; });
+    STORE_TEMPLATES.forEach(function (t) { if (t.marker && templateMarkers(t).indexOf(m) !== -1) found = t.id; });
     return found;
   }
   /* Write (or strip) the marker without disturbing a single colour key. Called
@@ -1350,7 +1373,10 @@
       if (typeof pr === "string" && pr.charAt(0) === "{") { try { pr = JSON.parse(pr); } catch (e) { pr = null; } }
       base = Object.assign({}, pr && typeof pr === "object" ? pr : {});
     } else if (parts.kind === "preset" && parts.id && parts.raw) {
-      base = { preset: parts.id };
+      /* Keep an object theme object-shaped: a preset store can also carry
+         palette / hero / marker keys beside the id, and rewriting it to the
+         bare id would drop them on a save that only switched template. */
+      base = (typeof parts.raw === "object") ? Object.assign({}, parts.raw) : { preset: parts.id };
     } else {
       /* No theme set at all. themeParts() fills in the first preset as a display
          default; carrying that here would stamp a design on a store that has
@@ -1366,6 +1392,34 @@
     }
     var out = Object.assign({}, base, { template: mark });
     return out;
+  }
+  /* stores.theme is a postgres `text` column (database/migration_006_stores.sql),
+     so the value that goes to the database is a STRING. A theme with a template
+     marker is always an object, and an object is written as its JSON text,
+     never flattened to a bare preset name: a bare string cannot carry a marker,
+     and it is exactly the shape that used to lose the template on the next
+     save. A bare preset id (no marker, no extra keys) is a valid theme on its
+     own and is passed through as-is. */
+  function themeColumn(theme) {
+    if (theme == null) return null;
+    if (typeof theme === "string") return theme;
+    try { return JSON.stringify(theme); } catch (e) { return null; }
+  }
+  /* The tier a save should write for the chosen template.
+       - Wig Growth is the master and only renders on Growth: its picker is
+         locked to Growth (lockTier), because a starter store carrying the
+         master marker would silently render the standard layout.
+       - Wig Starter has a FLOOR of Starter, not a lock. Its runtime gate needs
+         tier starter, but a store already on Growth is never downgraded on the
+         owner's behalf: Starter is the minimum written, and Growth is kept (the
+         settings note tells the owner the starter design needs Starter tier). */
+  function templateTierFor(tpl, currentTier) {
+    var rank = { starter: 0, growth: 1 };
+    var cur = String(currentTier == null ? "" : currentTier).trim();
+    if (!tpl || !tpl.minTier) return cur || null;
+    if (tpl.lockTier) return tpl.minTier;
+    if (!cur || rank[cur] == null || rank[cur] < rank[tpl.minTier]) return tpl.minTier;
+    return cur;
   }
   var STOCK_STATES = ["in_stock", "low_stock", "sold_out"];
   var storesState = { ready: false, error: "", activeId: null };
@@ -2548,6 +2602,13 @@
       if (STORE_THEMES.indexOf(String(v.preset || "")) !== -1 && !themeHasColourKeys(v)) {
         return { kind: "preset", id: v.preset, raw: v, palette: paletteOf(v) };
       }
+      /* An object with no colour keys and no known preset (for example a row
+         that carries only a template marker) has no design of its own. Reading
+         it as a custom palette showed "Current palette (custom)" with the house
+         colours for a store whose colours come from its template. */
+      if (!themeHasColourKeys(v) && !v.preset) {
+        return { kind: "preset", id: "", unset: true, raw: v };
+      }
       return { kind: "palette", raw: v, palette: paletteOf(v) };
     }
     var str = v == null ? "" : String(v).trim();
@@ -2559,6 +2620,11 @@
           /* raw stays the original string so an untouched save writes it back
              exactly as the column holds it. */
           return { kind: "preset", id: parsed.preset, raw: v, palette: paletteOf(parsed) };
+        }
+        /* The same "no design of its own" case as the object branch above, for
+           the JSON-string shape older rows hold (marker and nothing else). */
+        if (parsed && typeof parsed === "object" && !themeHasColourKeys(parsed) && !parsed.preset) {
+          return { kind: "preset", id: "", unset: true, raw: v };
         }
         return { kind: "palette", raw: v, palette: paletteOf(parsed) };
       } catch (e) { /* fall through */ }
@@ -2590,13 +2656,22 @@
   function themeSelect(id, current) {
     var parts = themeParts(current);
     var isPalette = parts.kind === "palette";
-    var isUnset = !isPalette && !parts.raw;
+    /* A template store's design IS the template's preset: a row that carries
+       only a marker ({template:"wig-starter"}) has no preset of its own, and
+       showing the first preset in the list was both the wrong swatch and a
+       preset the store never picked. */
+    var tplId = currentTemplateId(current);
+    var tplSpec = templateSpec(tplId);
+    var presetId = parts.id || (tplSpec && tplSpec.preset) || "";
+    var noOwnDesign = parts.raw === "" || parts.raw == null;
+    var isUnset = !isPalette && (noOwnDesign || (!parts.id && !!parts.unset && !presetId));
     var html = '<select id="' + id + '">';
     /* A store with no theme at all keeps that "no theme" on save instead of
        being quietly stamped with the first preset in the list. */
     if (isUnset) html += '<option value="" selected>Store default (no design set)</option>';
     STORE_PRESETS.forEach(function (p) {
-      html += '<option value="' + esc(p.id) + '"' + (!isUnset && parts.kind === "preset" && p.id === parts.id ? " selected" : "") + ">" + esc(p.label) + "</option>";
+      var on = !isUnset && parts.kind !== "palette" && p.id === presetId;
+      html += '<option value="' + esc(p.id) + '"' + (on ? " selected" : "") + ">" + esc(p.label) + (on && tplSpec && !parts.id ? " (from template)" : "") + "</option>";
     });
     /* Named for what it is: a store that already carries a palette object is
        on its own colours, not on a preset it never picked. */
@@ -2609,7 +2684,13 @@
   function templateNote(id) {
     var t = templateSpec(id);
     if (!t) return "Standard storefront: the shared runtime's default layout, at whatever tier this store is on.";
-    if (t.minTier) return t.label + " renders the approved Wig Growth master and needs the Growth tier, so the tier above is locked to Growth while it is selected. Changing the colour design later keeps the template.";
+    if (t.id === "wig-starter") {
+      return t.label + " renders the approved Wig Starter storefront. Its marker is saved in the store's theme and the tier floor is Starter, which is the tier the runtime checks before serving that design."
+        + " A store already on Growth keeps Growth rather than being downgraded here"
+        + (t.capNote ? ", but the Starter design needs Starter tier to render. " + t.capNote : ".")
+        + " Changing the colour design later keeps the template.";
+    }
+    if (t.minTier && t.lockTier) return t.label + " renders the approved Wig Growth master and needs the Growth tier, so the tier above is locked to Growth while it is selected. Changing the colour design later keeps the template.";
     return t.label + " prefills the design, tagline idea and starter categories.";
   }
   function templateSelect(id, current) {
@@ -2620,14 +2701,23 @@
     });
     return html + "</select>";
   }
+  /* The tier picker follows the template:
+       - a LOCKED template (Wig Growth) forces its tier and disables the picker,
+         because the master only renders on Growth;
+       - a FLOOR-only template (Wig Starter) raises an empty or lower tier to
+         Starter but never touches Growth: the owner's existing tier is not
+         silently downgraded;
+       - no floor hands the picker back untouched. */
   function syncTierLock(selectId, tierId) {
     var sel = $("#" + selectId), tier = $("#" + tierId);
     if (!sel || !tier) return;
     var t = templateSpec(sel.value);
     var floor = t && t.minTier ? t.minTier : null;
-    if (floor) tier.value = floor;
-    tier.disabled = !!floor;
-    tier.setAttribute("aria-disabled", floor ? "true" : "false");
+    var locked = !!(floor && t.lockTier);
+    if (floor && (locked || !tier.value || tier.value === "starter")) tier.value = floor;
+    else if (floor) tier.value = templateTierFor(t, tier.value);
+    tier.disabled = locked;
+    tier.setAttribute("aria-disabled", locked ? "true" : "false");
   }
   /* The custom colour block, shared by create and settings. prefix is the field
      prefix ("sc" on create, "st" in settings); the colour inputs become
@@ -2866,7 +2956,7 @@
 
       '<div class="field"><label>Template</label>' +
         '<div class="tpl-row" id="sc-tpl-row" role="group" aria-label="Template">' + tplBtns + "</div>" +
-        '<span class="hint">A template prefills the design, suggests a tagline and lists starter categories. <strong>Wig Growth</strong> does more: it saves the wig master marker in the store’s theme and sets the tier to Growth, which is what makes the shared runtime render the approved Wig Growth master storefront. Nothing is built or deployed from here.</span>' +
+        '<span class="hint">A template prefills the design, suggests a tagline and lists starter categories. The two Wig templates do more: they save a marker in the store’s theme, which is how the shared runtime knows which approved storefront to serve. <strong>Wig Starter</strong> sets the tier floor to Starter (20-product catalogue). <strong>Wig Growth</strong> locks the tier to Growth and renders the Wig Growth master. Nothing is built or deployed from here.</span>' +
         '<div id="sc-tpl-cats" class="tpl-cats" style="display:none"></div></div>' +
 
       '<div class="field"><label for="sc-name">Store name *</label><input id="sc-name" required placeholder="Glow Beauty" autocomplete="off"></div>' +
@@ -2935,8 +3025,14 @@
       var tierEl = $("#sc-tier");
       if (tierEl) {
         var floor = tpl && tpl.minTier ? tpl.minTier : null;
-        if (floor) tierEl.value = floor;
-        tierEl.disabled = !!floor;
+        var lock = !!(floor && tpl.lockTier);
+        if (floor) {
+          /* A locked template (Wig Growth) forces the tier; a floor-only one
+             (Wig Starter) raises the tier to Starter and is left editable. */
+          tierEl.value = lock ? floor : templateTierFor(tpl, tierEl.value);
+        }
+        tierEl.disabled = lock;
+        tierEl.setAttribute("aria-disabled", lock ? "true" : "false");
       }
       if (!tpl) { cats.style.display = "none"; cats.innerHTML = ""; return; }
       cats.style.display = "";
@@ -2944,7 +3040,8 @@
         " store. Guidance only — nothing is created from this list:</span>" +
         '<span class="chip-row">' + tpl.categories.map(function (c) {
           return '<span class="chip">' + esc(c) + "</span>";
-        }).join("") + "</span>";
+        }).join("") + "</span>" +
+        (tpl.capNote ? '<span class="hint">' + esc(tpl.capNote) + "</span>" : "");
       if (!$("#sc-tagline").value.trim()) $("#sc-tagline").placeholder = tpl.tagline;
       $("#sc-theme").value = tpl.preset;
       syncDesign();
@@ -3030,8 +3127,8 @@
           logo_url: logoUrl || null,
           whatsapp_number: $("#sc-wa").value.trim() || null,
           currency: $("#sc-currency").value || "NGN",
-          tier: tpl && tpl.minTier ? tpl.minTier : ($("#sc-tier").value || "starter"),
-          theme: theme,
+          tier: templateTierFor(tpl, $("#sc-tier").value) || "starter",
+          theme: themeColumn(theme),
           live_url: runtimeLiveUrl(slug),
           status: "draft"
         };
@@ -3274,14 +3371,13 @@
           logo_url: logo || null,
           currency: $("#st-currency").value || null,
           whatsapp_number: $("#st-wa").value.trim() || null,
-          tier: (function () {
-            var t = templateSpec($("#st-template").value);
-            return t && t.minTier ? t.minTier : ($("#st-tier").value || null);
-          })(),
+          tier: templateTierFor(templateSpec($("#st-template").value), $("#st-tier").value) || null,
           /* withTemplate() runs last, after themeValue() and the hero merge, so
              the marker survives a colour-preset change and an untouched save
-             alike, and is stripped the moment the store leaves the template. */
-          theme: withHeroImage(withTemplate(themeValue("st"), $("#st-template").value), hero),
+             alike, and is stripped the moment the store leaves the template.
+             themeColumn() then serialises it: stores.theme is a text column, so
+             an object theme must go out as JSON text, never as a bare string. */
+          theme: themeColumn(withHeroImage(withTemplate(themeValue("st"), $("#st-template").value), hero)),
           pickup_line: textOrNull("st-pickup-line"),
           pickup_note: textOrNull("st-pickup-note")
         };
