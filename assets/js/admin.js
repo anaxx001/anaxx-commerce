@@ -2453,8 +2453,11 @@
         var k = catKey(c.name);
         var ids = cache.storeProducts.filter(function (p) { return catKey(p.category) === k; }).map(function (p) { return p.id; });
         if (ids.length) {
-          var up = await db.from("store_products").update({ category: clean }).in("id", ids);
+          var up = await db.from("store_products").update({ category: clean }).in("id", ids).select("id");
           if (up.error) throw new Error("The category was renamed, but its products could not be updated: " + up.error.message);
+          if (!up.data || up.data.length !== ids.length) {
+            throw new Error("The category was renamed, but only " + (up.data || []).length + " of " + ids.length + " products confirmed the new spelling. Reload and check the affected products.");
+          }
         }
         closeModal();
         await loadStoreCategories(storeId);
