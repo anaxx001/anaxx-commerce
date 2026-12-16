@@ -54,6 +54,24 @@ Migrations 016–019 are the only entries in the live Supabase migration ledger.
 - 018: grants public read access to the store `tier` column only, still subject to stores RLS.
 - 019: scopes privileged RLS policies and helper execution to authenticated users; keeps public storefront policies separate.
 
+## Additional privilege hardening (2026-12-16)
+
+The PostgreSQL 17 ACL audit found unnecessary `TRUNCATE`, `REFERENCES`,
+`TRIGGER` and `MAINTAIN` privileges on public tables for API roles.
+RLS does not protect `TRUNCATE`, so these grants were revoked from
+`anon` and `authenticated` on all existing public tables. The intended
+public SELECT and form INSERT privileges remain; authenticated CRUD access
+continues to be controlled by RLS. Verification confirmed zero remaining
+non-DML privileges of these types for either API role across all 20 tables.
+
+The same privileges were removed from default privileges for tables created
+by the normal `postgres` migration owner. The connected SQL role could not
+change the separate `supabase_admin` default ACL (permission denied), so
+new application tables should be created by the normal migration owner and
+their grants checked after creation. The exact applied SQL is recorded in
+`manual_hardening_20261216.sql`; this manual change is not a separate
+Supabase migration-ledger entry.
+
 ## Rules for future changes
 
 1. Inspect the live schema, policies, grants and migration ledger before applying any historical SQL.
