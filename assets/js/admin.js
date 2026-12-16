@@ -2029,11 +2029,16 @@
       if (pill) pill.addEventListener("click", async function () {
         var next = s.status === "live" ? "draft" : "live";
         pill.disabled = true;
-        var r = await db.from("stores").update({ status: next }).eq("id", s.id).select("id");
-        if (r.error) { pill.disabled = false; return toast("Error: " + r.error.message); }
-        if (!r.data || !r.data.length) { pill.disabled = false; return toast("No store status changed. Reload and try again."); }
-        await loadStores(); await renderStoreDetail();
-        toast(next === "live" ? "Store published. The link now works for everyone." : "Store unpublished. Only your preview can open it now.");
+        try {
+          var r = await db.from("stores").update({ status: next }).eq("id", s.id).select("id");
+          if (r.error) throw r.error;
+          if (!r.data || !r.data.length) throw new Error("No store status changed. Reload and try again.");
+          await loadStores(); await renderStoreDetail();
+          toast(next === "live" ? "Store published. The link now works for everyone." : "Store unpublished. Only your preview can open it now.");
+        } catch (err) {
+          pill.disabled = false;
+          toast("Could not change store status: " + (err.message || "network error"));
+        }
       });
     }
 
