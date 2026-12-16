@@ -1341,15 +1341,22 @@
     mediaReferenceScanReady = false;
     mediaReferenceScanError = "";
     try {
-      var refs = await Promise.all([
-        db.from("stores").select("id,name,logo_url,theme"),
-        db.from("store_products").select("store_id,name,image_url,images")
-      ]);
-      if (refs[0].error) throw refs[0].error;
-      if (refs[1].error) throw refs[1].error;
-      mediaStoreRefs = refs[0].data || [];
-      mediaProductRefs = refs[1].data || [];
-      mediaReferenceScanReady = true;
+      try {
+        var refs = await Promise.all([
+          db.from("stores").select("id,name,logo_url,theme"),
+          db.from("store_products").select("store_id,name,image_url,images")
+        ]);
+        if (refs[0].error) throw refs[0].error;
+        if (refs[1].error) throw refs[1].error;
+        mediaStoreRefs = refs[0].data || [];
+        mediaProductRefs = refs[1].data || [];
+        mediaReferenceScanReady = true;
+      } catch (scanErr) {
+        mediaReferenceScanError = scanErr.message || "reference query failed";
+        mediaStoreRefs = [];
+        mediaProductRefs = [];
+        mediaReferenceScanReady = false;
+      }
       var res = await db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").list("", { limit: 100, sortBy: { column: "created_at", order: "desc" } });
       if (res.error) throw res.error;
       var files = (res.data || []).filter(function (f) { return f.name && f.name !== ".emptyFolderPlaceholder"; });
@@ -1361,7 +1368,8 @@
       }
       mediaCache = files;
       if (!files.length) { grid.innerHTML = '<div class="empty">No images yet. Upload your first image.</div>'; status.textContent = "0 images"; return; }
-      status.textContent = files.length + " image(s) in library";
+      status.textContent = files.length + " image(s) in library" +
+        (mediaReferenceScanReady ? "" : " · reference check unavailable; deletion is disabled");
       grid.innerHTML = files.map(function (f) {
         var url = mediaUrl(f.name);
         var inUse = findInUse(url);
@@ -1411,8 +1419,7 @@
     } catch (err) {
       mediaReferenceScanError = err.message || "unknown error";
       mediaReferenceScanReady = false;
-      status.textContent = "Media reference check unavailable: " + mediaReferenceScanError + ". Deletion is disabled until references can be checked.";
-      /* Keep the library visible if listing succeeded, but fail closed for deletion. */
+      status.textContent = "Could not load media: " + err.message;
       if (!grid.innerHTML) grid.innerHTML = '<div class="empty">Media library unavailable. Check Storage access and database permissions.</div>';
     }
   }
