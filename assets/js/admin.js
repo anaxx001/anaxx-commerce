@@ -1989,8 +1989,9 @@
       if (pill) pill.addEventListener("click", async function () {
         var next = s.status === "live" ? "draft" : "live";
         pill.disabled = true;
-        var r = await db.from("stores").update({ status: next }).eq("id", s.id);
+        var r = await db.from("stores").update({ status: next }).eq("id", s.id).select("id");
         if (r.error) { pill.disabled = false; return toast("Error: " + r.error.message); }
+        if (!r.data || !r.data.length) { pill.disabled = false; return toast("No store status changed. Reload and try again."); }
         await loadStores(); await renderStoreDetail();
         toast(next === "live" ? "Store published. The link now works for everyone." : "Store unpublished. Only your preview can open it now.");
       });
@@ -2134,8 +2135,9 @@
         }
         if (!window.confirm("Revoke access for " + m.email + "? Her login stops working for this store immediately.")) return;
         b.disabled = true;
-        var r = await db.from("store_members").delete().eq("id", m.id);
+        var r = await db.from("store_members").delete().eq("id", m.id).select("id");
         if (r.error) { b.disabled = false; return toast("Could not revoke: " + r.error.message); }
+        if (!r.data || !r.data.length) { b.disabled = false; return toast("No vendor access was revoked. Reload and try again."); }
         await renderVendorPanel(s);
         toast("Access revoked for " + m.email + ".");
       });
@@ -2179,14 +2181,20 @@
         msg.className = "alert alert-error"; msg.textContent = "Could not attach: " + r.error.message; msg.style.display = ""; return;
       }
       /* keep owner_email in step so the store row shows a contact */
+      var contactWarning = "";
       if (!s.owner_email) {
-        await db.from("stores").update({ owner_email: email }).eq("id", s.id);
-        s.owner_email = email;
-        await loadStores();
+        var ownerUpdate = await db.from("stores").update({ owner_email: email }).eq("id", s.id).select("id");
+        if (ownerUpdate.error || !ownerUpdate.data || !ownerUpdate.data.length) {
+          contactWarning = " The vendor login is attached, but the store contact email could not be updated: " +
+            (ownerUpdate.error && ownerUpdate.error.message || "no store row changed") + ".";
+        } else {
+          s.owner_email = email;
+          await loadStores();
+        }
       }
       closeModal();
       await renderVendorPanel(s);
-      toast("Email attached. Send her the vendor link so she can create her password.");
+      toast("Email attached. Send her the vendor link so she can create her password." + contactWarning);
     });
   }
 
