@@ -3885,7 +3885,7 @@
       if (!last || last.name !== group) groups.push({ name:group, fields:[] });
       groups[groups.length - 1].fields.push(spec);
     });
-    return groups.map(function (group, index) {
+    return '<p class="hint copy-editor-hint">Only the text supported by this store template is shown. Leave a field blank to keep the template default. These changes apply to this store only.</p>' + groups.map(function (group, index) {
       var fields = group.fields.map(function (spec) {
         var value = Object.prototype.hasOwnProperty.call(draft, spec.key)
           ? draft[spec.key]
