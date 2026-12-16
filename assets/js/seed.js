@@ -19,7 +19,7 @@ window.ANAXX_SEED = {
     email: "",
     address: "",
     seo_title: "Anaxx Commerce — Your business deserves its own space online",
-    seo_description: "Custom online storefronts for small and medium-sized businesses. Catalogue setup, WhatsApp ordering, maintenance and deployment.",
+    seo_description: "A digital commerce studio helping small businesses launch branded online storefronts with catalogue setup, WhatsApp ordering, private vendor dashboards and ongoing support.",
     logo_url: "",
     favicon_url: "",
     og_image_url: "",
@@ -43,10 +43,10 @@ window.ANAXX_SEED = {
     { label: "Contact", url: "#contact", sort_order: 7 }
   ],
   services: [
-    { title: "Storefront Setup", description: "Your store built for you: your products, your colours, your name on it. Live in days once the deposit and your catalogue materials are in.", icon: "store", sort_order: 1 },
+    { title: "Storefront Setup", description: "Your storefront is built around your brand, with the agreed scope and delivery timeline confirmed before work begins.", icon: "store", sort_order: 1 },
     { title: "Catalogue Build-out", description: "Your products photographed, named, priced and organised into categories customers can actually browse.", icon: "grid", sort_order: 2 },
     { title: "WhatsApp Ordering", description: "Customers tap order and the message reaches your WhatsApp with the item, quantity and option already written out.", icon: "chat", sort_order: 3 },
-    { title: "Store Care", description: "Domain, deployment, updates and small improvements handled for you, so the store keeps working after launch.", icon: "shield", sort_order: 4 }
+    { title: "Store Care", description: "Launch support, hosting coordination, updates and small improvements handled for you, so the store keeps working after launch.", icon: "shield", sort_order: 4 }
   ],
   portfolio: [
     { title: "Velora Hair", category: "Wig vendor · Wig Starter demo", brand: "velora", tier: "Starter", wordmark: "VELORA", description: "One-page storefront: hero, category rail, catalogue grid and one-tap WhatsApp ordering. The smallest honest way to get a wig brand online. Demonstration project, not client work.", is_demo: true, image_url: "https://rartqeehwlaonuwibrzf.supabase.co/storage/v1/object/public/media/demo-starter.jpg", project_url: "https://anaxx-storefront-preview.pages.dev/s/velora-hair-starter", sort_order: 1 },
@@ -55,15 +55,15 @@ window.ANAXX_SEED = {
     { title: "Néria Skin", category: "Skincare · Growth demo", brand: "neria", tier: "Growth", wordmark: "NÉRIA", description: "A multi-page skincare storefront with ingredient notes, routine bundles, product pages and WhatsApp ordering. Demonstration project, not client work.", is_demo: true, project_url: "https://anaxx-storefront-preview.pages.dev/s/neria-skin", sort_order: 4 }
   ],
   pricing: [
-    { name: "Starter Store", price: "₦80,000 - ₦120,000", description: "For new businesses getting online for the first time.", features: ["Single-page storefront with product preview and cart", "Initial product catalogue setup", "Private vendor dashboard for product and availability updates", "WhatsApp ordering", "Mobile-first design and launch support"], sort_order: 1 },
-    { name: "Growth Store", price: "₦150,000 - ₦230,000", description: "For established businesses ready to present products online.", features: ["Everything in Starter", "Multi-page storefront with navigation and category pages", "Product pages with options, search and filters", "Private vendor dashboard for catalogue management", "SEO foundations"], sort_order: 2 },
+    { name: "Starter Store", price: "Custom quote", description: "For new businesses getting online for the first time.", features: ["Single-page storefront with product preview and cart", "Initial product catalogue setup", "Private vendor dashboard for product and availability updates", "WhatsApp ordering", "Mobile-first design and launch support"], sort_order: 1 },
+    { name: "Growth Store", price: "Custom quote", description: "For established businesses ready to present products online.", features: ["Everything in Starter", "Multi-page storefront with navigation and category pages", "Product pages with options, search and filters", "Private vendor dashboard for catalogue management", "SEO foundations"], sort_order: 2 },
     { name: "Care Plan", price: "Quotation only", description: "Ongoing care for a store that keeps growing.", features: ["Everything in Growth", "Regular content updates", "Routine performance and security checks", "Catalogue changes on request", "Direct WhatsApp support"], sort_order: 3 }
   ],
   faqs: [
     { question: "How long does it take to launch my store?", answer: "Timelines depend on catalogue size and how ready your product photos and descriptions are. We discuss a realistic timeline during consultation before any work begins." },
     { question: "Do I need my own domain?", answer: "Your store launches on a hosted Anaxx link. Custom-domain support is not part of the current standard setup, so we only discuss it when we have confirmed it can be supported for your store." },
     { question: "How do customers pay me?", answer: "Customers send their cart to your WhatsApp. You confirm availability, delivery and payment directly with them. The current storefront setup does not take online card payments." },
-    { question: "How much does a store cost?", answer: "Starter Store runs ₦80,000 to ₦120,000 and Growth Store ₦150,000 to ₦230,000, depending on the store and what it needs. Care Plan is quoted after we see the store. There are no hidden add-ons." },
+    { question: "How much does a store cost?", answer: "The current Starter and Growth ranges are shown above. Your final quotation depends on catalogue size and the agreed scope. We confirm one clear price before work begins." },
     { question: "How do I change products or prices later?", answer: "Once your store is set up and your account is invited, use the private vendor dashboard to add or edit products, upload photos, update prices and categories, and change availability. We can still help when you need us. Applications are reviewed manually; submitting the form does not create a store or account." },
     { question: "Who owns the website and the content?", answer: "Your brand, catalogue, product photos and store content belong to your business. Your storefront and catalogue are kept separate from other vendors’ stores, with access limited to the accounts authorised for your store." },
     { question: "What happens if I stop paying for maintenance?", answer: "The site stays up and remains yours. You keep full access; you just handle your own updates from that point instead of us doing them for you." },

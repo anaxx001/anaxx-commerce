@@ -258,7 +258,7 @@
     "Template Storefront Setup": "Storefront Setup",
     "Your store built on a proven storefront template: your products, your colours, your name on it. Live in days instead of months, at a price a small vendor can actually pay.":
       "Your storefront is built around your brand, with the agreed scope and delivery timeline confirmed before work begins.",
-    /* no self-serve catalogue editing until the client dashboard is tested */
+    /* Legacy rows are corrected to reflect the now-active vendor dashboard. */
     "Prices change, items sell out, new stock arrives. You edit it yourself in the dashboard, or send it to us and we do it.":
       "Manage your catalogue through your private vendor dashboard: add and edit products, update photos and prices, organise categories, and change availability.",
     "Can I update products myself?":
