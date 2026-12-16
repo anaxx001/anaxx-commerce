@@ -1930,3 +1930,15 @@ html[data-theme="dark"] .footer-ornament{color:rgba(228,177,131,.36)}
   .pack-item-link{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
 
 }
+
+/* Mobile browser safe-area clearance for fixed homepage controls.
+   The homepage is the only public page with this floating scroll control.
+   Keep it fully above Android/iOS gesture areas without changing its desktop
+   placement or the fixed controls on admin/storefront pages. */
+#back-to-top{
+  right:calc(16px + env(safe-area-inset-right, 0px));
+  bottom:calc(16px + env(safe-area-inset-bottom, 0px));
+}
+#toast{
+  bottom:calc(20px + env(safe-area-inset-bottom, 0px));
+}
