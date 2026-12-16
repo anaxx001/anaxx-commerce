@@ -55,7 +55,7 @@
     root.setProperty("--brand-surface", surface);
     root.setProperty("--heading-font", FONT_MAP[s.heading_font] || FONT_MAP.serif);
     root.setProperty("--body-font", FONT_MAP[s.body_font] || FONT_MAP.sans);
-    var radius = s.border_radius || DESIGN_DEFAULTS.border_radius;
+    var radius = s.border_radius == null || s.border_radius === "" ? DESIGN_DEFAULTS.border_radius : s.border_radius;
     root.setProperty("--card-radius", radius + "px");
     var btnRadius = s.button_style === "square" ? "6px" : s.button_style === "rounded" ? "12px" : "999px";
     root.setProperty("--btn-radius", btnRadius);
