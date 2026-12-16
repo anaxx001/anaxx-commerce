@@ -1334,6 +1334,30 @@
     if (!mediaReferenceScanReady) hits.push("Store image reference scan unavailable — deletion disabled");
     return hits;
   }
+  async function listMediaFiles(prefix, depth) {
+    var res = await db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media")
+      .list(prefix || "", { limit: 100, sortBy: { column: "created_at", order: "desc" } });
+    if (res.error) throw res.error;
+    var files = [];
+    var folders = [];
+    (res.data || []).forEach(function (f) {
+      if (!f.name || f.name === ".emptyFolderPlaceholder") return;
+      if (f.metadata) {
+        files.push({
+          name: prefix ? prefix + "/" + f.name : f.name,
+          metadata: f.metadata,
+          created_at: f.created_at
+        });
+      } else if ((depth || 0) < 3) {
+        folders.push(prefix ? prefix + "/" + f.name : f.name);
+      }
+    });
+    for (var i = 0; i < folders.length; i++) {
+      var nested = await listMediaFiles(folders[i], (depth || 0) + 1);
+      files = files.concat(nested);
+    }
+    return files;
+  }
   async function renderMedia() {
     var grid = $("#media-grid"), status = $("#media-status");
     if (!db) { status.textContent = "Supabase not configured."; return; }
@@ -1357,15 +1381,9 @@
         mediaProductRefs = [];
         mediaReferenceScanReady = false;
       }
-      var res = await db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").list("", { limit: 100, sortBy: { column: "created_at", order: "desc" } });
-      if (res.error) throw res.error;
-      var files = (res.data || []).filter(function (f) { return f.name && f.name !== ".emptyFolderPlaceholder"; });
-      /* Also list one level of subfolders */
-      var folders = (res.data || []).filter(function (f) { return !f.metadata; });
-      for (var i = 0; i < folders.length; i++) {
-        var sub = await db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").list(folders[i].name, { limit: 100 });
-        if (sub.data) sub.data.forEach(function (f) { if (f.metadata) files.push({ name: folders[i].name + "/" + f.name, metadata: f.metadata, created_at: f.created_at }); });
-      }
+      /* Recurse through nested folders (store uploads live under
+         stores/<slug>/..., not just one folder below the bucket root). */
+      var files = await listMediaFiles("", 0);
       mediaCache = files;
       if (!files.length) { grid.innerHTML = '<div class="empty">No images yet. Upload your first image.</div>'; status.textContent = "0 images"; return; }
       status.textContent = files.length + " image(s) in library" +
