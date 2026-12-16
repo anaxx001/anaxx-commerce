@@ -266,6 +266,8 @@
     "Everything you need to sell online, under one roof.":
       "A storefront built and deployed, a working catalogue, WhatsApp ordering, and someone to keep it running.",
     /* service 1: describe the delivered product, and gate the timeline */
+    "Your products photographed, named, priced and organised into categories customers can actually browse.":
+      "Your product photos, names and prices organised into clear categories customers can browse.",
     "Template Storefront Setup": "Storefront Setup",
     "Your store built on a proven storefront template: your products, your colours, your name on it. Live in days instead of months, at a price a small vendor can actually pay.":
       "Your storefront is built around your brand, with the agreed scope and delivery timeline confirmed before work begins.",

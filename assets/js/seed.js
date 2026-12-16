@@ -44,7 +44,7 @@ window.ANAXX_SEED = {
   ],
   services: [
     { title: "Storefront Setup", description: "Your storefront is built around your brand, with the agreed scope and delivery timeline confirmed before work begins.", icon: "store", sort_order: 1 },
-    { title: "Catalogue Build-out", description: "Your products photographed, named, priced and organised into categories customers can actually browse.", icon: "grid", sort_order: 2 },
+    { title: "Catalogue Build-out", description: "Your product photos, names and prices organised into clear categories customers can browse.", icon: "grid", sort_order: 2 },
     { title: "WhatsApp Ordering", description: "Customers tap order and the message reaches your WhatsApp with the item, quantity and option already written out.", icon: "chat", sort_order: 3 },
     { title: "Store Care", description: "Launch support, hosting coordination, updates and small improvements handled for you, so the store keeps working after launch.", icon: "shield", sort_order: 4 }
   ],
