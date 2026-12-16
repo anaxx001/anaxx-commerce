@@ -1138,6 +1138,10 @@
     $("#set-border-radius").value = s.border_radius || d.border_radius;
   }
   async function saveSettings() {
+    var radiusInput = String($("#set-border-radius").value || "").trim();
+    var radiusValue = radiusInput === "" ? 20 : Number(radiusInput);
+    if (!Number.isFinite(radiusValue)) radiusValue = 20;
+    radiusValue = Math.max(0, Math.min(32, radiusValue));
     var map = {
       business_name: $("#set-business").value, tagline: $("#set-tagline").value,
       hero_title: $("#set-hero-title").value, hero_subtitle: $("#set-hero-sub").value,
@@ -1154,7 +1158,7 @@
       brand_bg: $("#set-brand-bg-hex").value || $("#set-brand-bg").value,
       brand_surface: $("#set-brand-surface-hex").value || $("#set-brand-surface").value,
       button_style: $("#set-button-style").value, heading_font: $("#set-heading-font").value,
-      body_font: $("#set-body-font").value, border_radius: String(Math.max(0, Math.min(32, +$("#set-border-radius").value || 20)))
+      body_font: $("#set-body-font").value, border_radius: String(radiusValue)
     };
     for (var k in map) {
       var res = await db.from("site_settings").upsert({ key: k, value: map[k] }, { onConflict: "key" });
