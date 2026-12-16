@@ -561,9 +561,19 @@
       var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
       try { history.replaceState(null, "", hash); } catch (err) {}
-      /* Close mobile nav if open */
-      var nav = $("#main-nav"), toggle = $("#nav-toggle");
-      if (nav && nav.classList.contains("open")) { nav.classList.remove("open"); if (toggle) toggle.setAttribute("aria-expanded", "false"); }
+      /* Close the complete mobile-nav state after anchor navigation:
+         menu, backdrop, page scroll lock and accessible toggle state. */
+      var nav = $("#main-nav"), toggle = $("#nav-toggle"), backdrop = $("#nav-backdrop");
+      if (nav && nav.classList.contains("open")) {
+        nav.classList.remove("open");
+        if (toggle) {
+          toggle.setAttribute("aria-expanded", "false");
+          toggle.setAttribute("aria-label", "Toggle navigation");
+          toggle.textContent = "\\u2630";
+        }
+        if (backdrop) backdrop.classList.remove("open");
+        document.body.classList.remove("nav-locked");
+      }
       /* Move focus to section for keyboard/screen-reader users */
       if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
       target.focus({ preventScroll: true });
