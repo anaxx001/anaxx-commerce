@@ -221,8 +221,17 @@
             '<div class="showcase-tiles"><span class="showcase-tile"></span><span class="showcase-tile"></span><span class="showcase-tile"></span></div>' +
             '<div class="showcase-bar">Order on WhatsApp</div>' +
           "</div>";
-      var link = p.project_url
-        ? '<a class="showcase-link" href="' + esc(p.project_url) + '" target="_blank" rel="noopener">Open the live demo <span class="arrow">→</span></a>'
+      /* The Néria Skin Growth demo moved to its explicit growth slug.
+         Normalize the old portfolio-row URL too, so existing Supabase content
+         cannot send visitors to the retired /s/neria-skin address. */
+      var projectUrl = p.project_url || "";
+      if (/^n[eé]ria skin$/i.test(String(p.title || "").trim()) &&
+          String(p.tier || "").toLowerCase() === "growth" &&
+          /\/s\/neria-skin(?:[?#].*)?$/.test(projectUrl)) {
+        projectUrl = projectUrl.replace(/\/s\/neria-skin(?=[?#]|$)/, "/s/neria-skin-growth");
+      }
+      var link = projectUrl
+        ? '<a class="showcase-link" href="' + esc(projectUrl) + '" target="_blank" rel="noopener">Open the live demo <span class="arrow">→</span></a>'
         : '<span class="showcase-link is-muted">Demo coming soon</span>';
       return '<article class="showcase reveal" data-brand="' + esc(brand) + '">' + preview +
         '<div class="showcase-body">' +
