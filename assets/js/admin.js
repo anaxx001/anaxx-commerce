@@ -433,7 +433,7 @@
         var content = Object.assign({}, s.content || {}, { body: $("#sf-body").value.trim(), image_url: imgUrl });
         var row = { type: $("#sf-type").value, title: $("#sf-title").value.trim(), subtitle: $("#sf-subtitle").value.trim(), layout: $("#sf-layout").value, style_variant: $("#sf-style").value, status: $("#sf-status").value, is_visible: $("#sf-visible").checked, sort_order: s.sort_order || 0, content: content };
         if (s.id) row.id = s.id;
-        await saveRow("sections", row); await snapshot("sections", row.id || "new", row, "Saved"); closeModal(); await loadAll(); renderSections(); toast("Section saved. Use Preview drafts to check before publishing.");
+        var saved = await saveRow("sections", row); await snapshot("sections", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderSections(); toast("Section saved. Use Preview drafts to check before publishing.");
       } catch (err) { toast("Error: " + err.message); }
     });
   }
@@ -466,7 +466,7 @@
         var f = $("#svc-file").files[0]; if (f) imgUrl = await uploadImage(f, "services");
         var row = { title: $("#svc-title").value.trim(), description: $("#svc-desc").value.trim(), icon: $("#svc-icon").value.trim(), image_url: imgUrl, status: $("#svc-status").value, sort_order: s.sort_order || 0 };
         if (s.id) row.id = s.id;
-        await saveRow("services", row); await snapshot("services", row.id || "new", row, "Saved");
+        var saved = await saveRow("services", row); await snapshot("services", saved.id, saved, "Saved");
         closeModal(); await loadAll(); renderServices(); toast("Service saved.");
       } catch (err) { toast("Error: " + err.message); }
     });
@@ -499,7 +499,7 @@
         var imgUrl = $("#pf-img").value.trim(); var f = $("#pf-file").files[0]; if (f) imgUrl = await uploadImage(f, "portfolio");
         var row = { title: $("#pf-title").value.trim(), category: $("#pf-cat").value.trim(), description: $("#pf-desc").value.trim(), image_url: imgUrl, project_url: $("#pf-url").value.trim(), is_demo: $("#pf-demo").checked, status: $("#pf-status").value, sort_order: p.sort_order || 0 };
         if (p.id) row.id = p.id;
-        await saveRow("portfolio_projects", row); await snapshot("portfolio_projects", row.id || "new", row, "Saved");
+        var saved = await saveRow("portfolio_projects", row); await snapshot("portfolio_projects", saved.id, saved, "Saved");
         closeModal(); await loadAll(); renderPortfolio(); toast("Project saved.");
       } catch (err) { toast("Error: " + err.message); }
     });
@@ -531,7 +531,7 @@
       e.preventDefault();
       var row = { name: $("#pr-name").value.trim(), price: $("#pr-price").value.trim(), description: $("#pr-desc").value.trim(), features: $("#pr-feats").value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean), is_featured: $("#pr-feat").checked, status: $("#pr-status").value, sort_order: p.sort_order || 0 };
       if (p.id) row.id = p.id;
-      try { await saveRow("pricing_packages", row); await snapshot("pricing_packages", row.id || "new", row, "Saved"); closeModal(); await loadAll(); renderPricing(); toast("Package saved."); }
+      try { var saved = await saveRow("pricing_packages", row); await snapshot("pricing_packages", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderPricing(); toast("Package saved."); }
       catch (err) { toast("Error: " + err.message); }
     });
   }
@@ -560,7 +560,7 @@
       e.preventDefault();
       var row = { question: $("#fq-q").value.trim(), answer: $("#fq-a").value.trim(), status: $("#fq-s").value, sort_order: f.sort_order || 0 };
       if (f.id) row.id = f.id;
-      try { await saveRow("faqs", row); await snapshot("faqs", row.id || "new", row, "Saved"); closeModal(); await loadAll(); renderFaqs(); toast("FAQ saved."); } catch (err) { toast("Error: " + err.message); }
+      try { var saved = await saveRow("faqs", row); await snapshot("faqs", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderFaqs(); toast("FAQ saved."); } catch (err) { toast("Error: " + err.message); }
     });
   }
 
@@ -587,7 +587,7 @@
       e.preventDefault();
       var row = { name: $("#tm-name").value.trim(), role: $("#tm-role").value.trim(), quote: $("#tm-quote").value.trim(), rating: +$("#tm-rating").value || 5, status: $("#tm-s").value, sort_order: t.sort_order || 0 };
       if (t.id) row.id = t.id;
-      try { await saveRow("testimonials", row); await snapshot("testimonials", row.id || "new", row, "Saved"); closeModal(); await loadAll(); renderTestimonials(); toast("Testimonial saved."); } catch (err) { toast("Error: " + err.message); }
+      try { var saved = await saveRow("testimonials", row); await snapshot("testimonials", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderTestimonials(); toast("Testimonial saved."); } catch (err) { toast("Error: " + err.message); }
     });
   }
 
@@ -626,7 +626,7 @@
       e.preventDefault();
       var row = { label: $("#nv-label").value.trim(), url: $("#nv-url").value.trim(), status: $("#nv-s").value, sort_order: n.sort_order || 0 };
       if (n.id) row.id = n.id;
-      try { await saveRow("nav_items", row); await snapshot("nav_items", row.id || "new", row, "Saved"); closeModal(); await loadAll(); renderNavSocial(); toast("Saved."); } catch (err) { toast("Error: " + err.message); }
+      try { var saved = await saveRow("nav_items", row); await snapshot("nav_items", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderNavSocial(); toast("Saved."); } catch (err) { toast("Error: " + err.message); }
     });
   }
   function socialForm(s) {
@@ -637,7 +637,7 @@
       e.preventDefault();
       var row = { platform: $("#sc-p").value.trim(), url: $("#sc-u").value.trim(), status: $("#sc-s").value, sort_order: s.sort_order || 0 };
       if (s.id) row.id = s.id;
-      try { await saveRow("social_links", row); await snapshot("social_links", row.id || "new", row, "Saved"); closeModal(); await loadAll(); renderNavSocial(); toast("Saved."); } catch (err) { toast("Error: " + err.message); }
+      try { var saved = await saveRow("social_links", row); await snapshot("social_links", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderNavSocial(); toast("Saved."); } catch (err) { toast("Error: " + err.message); }
     });
   }
 
