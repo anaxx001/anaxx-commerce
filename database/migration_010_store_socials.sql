@@ -1,8 +1,11 @@
 -- migration_010_store_socials.sql
 --
--- STATUS: PROPOSED, NOT APPLIED. Awaiting the owner's approval.
--- Nothing in this file has been run against the database. Apply it from the
--- Supabase SQL editor only after the owner says go.
+-- STATUS: APPLIED / VERIFIED AGAINST LIVE PROJECT ON 2026-12-16.
+-- The six nullable columns already existed in the live stores table. Their
+-- four URL CHECK constraints were missing, so the guarded constraint and
+-- column-comment statements from this file were applied directly and verified.
+-- This historical change is not a separate row in Supabase's migration ledger;
+-- that ledger currently begins with tracked migrations 016-019.
 --
 -- What it adds (all on public.stores, all nullable, all text):
 --   instagram_url, tiktok_url, facebook_url, x_url: the store's own social
