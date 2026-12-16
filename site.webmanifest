@@ -1,14 +1,17 @@
 {
   "name": "Anaxx Commerce",
   "short_name": "Anaxx",
-  "description": "Online storefronts for small businesses: catalogues plus WhatsApp ordering.",
+  "description": "Branded online storefronts for small businesses, with catalogue setup and WhatsApp ordering.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FAF7F1",
   "theme_color": "#1C1B18",
   "icons": [
-    { "src": "assets/images/favicon-32.png", "sizes": "32x32", "type": "image/png" },
-    { "src": "assets/images/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "assets/images/favicon.ico", "sizes": "any", "type": "image/x-icon" }
+    {
+      "src": "assets/images/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }
