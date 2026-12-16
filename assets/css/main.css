@@ -1955,3 +1955,363 @@ html[data-theme="dark"] .footer-ornament{color:rgba(228,177,131,.36)}
 #toast{
   bottom:calc(20px + env(safe-area-inset-bottom, 0px));
 }
+
+
+/* ============================================================
+   v10 — Anaxx visual finish
+   Editorial rhythm, warm-metal controls, tactile cards and
+   genuinely swipeable mobile showcases. Brand palette retained.
+   Homepage-specific: no changes to admin or vendor dashboards.
+   ============================================================ */
+:root{
+  --v10-night:#0A1220;
+  --v10-night-2:#101A2C;
+  --v10-copper:#C08350;
+  --v10-champagne:#E8BD91;
+  --v10-ivory:#F7F0E5;
+  --v10-bone:#FFFDF8;
+  --v10-shadow:0 22px 58px rgba(17,18,23,.10);
+  --v10-shadow-deep:0 30px 76px rgba(0,0,0,.34);
+}
+
+/* Header controls now belong to the same copper family as the brand. */
+.site-header:not(.intake-header):not(.site-header--light){
+  background:rgba(8,13,23,.88);
+  border-bottom-color:rgba(232,189,145,.22);
+  box-shadow:0 8px 28px rgba(0,0,0,.12);
+}
+.site-header:not(.intake-header):not(.site-header--light).scrolled{
+  background:rgba(8,13,23,.97);
+  box-shadow:0 14px 38px rgba(0,0,0,.30);
+}
+.site-header .header-wa{
+  background:linear-gradient(145deg,#E8BD91,#C08350);
+  border:1px solid rgba(255,245,230,.34);
+  color:#17130F;
+  box-shadow:0 8px 22px rgba(192,131,80,.22);
+}
+.site-header .header-wa:hover{
+  background:linear-gradient(145deg,#F1D0AA,#D59A68);
+  color:#17130F;
+  box-shadow:0 12px 28px rgba(192,131,80,.32);
+}
+.site-header .header-wa svg{color:#17130F}
+
+/* Hero: more breathing room, one clear visual focal point. */
+#home.hero,#home.hero.section{
+  min-height:640px;
+  padding:clamp(68px,8vw,112px) 0 clamp(72px,8vw,104px);
+  background:
+    radial-gradient(ellipse 58% 62% at 83% 40%,rgba(192,131,80,.20),transparent 72%),
+    radial-gradient(ellipse 42% 48% at 8% 92%,rgba(217,164,65,.10),transparent 72%),
+    linear-gradient(145deg,#101A2C 0%,#0C1626 48%,#090F1B 100%);
+}
+#home .hero-grid{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(34px,5vw,76px)}
+#home .hero-copy{max-width:650px}
+#home .hero-copy h1{
+  max-width:11ch;
+  font-size:clamp(3.15rem,5.5vw,5.35rem);
+  line-height:.99;
+  letter-spacing:-.045em;
+  text-wrap:balance;
+}
+#home .hero-copy .lead{max-width:48ch;font-size:1.08rem;line-height:1.78;color:#D5DFEB}
+#home .hero .hero-eyebrow{margin-bottom:24px}
+#home .hero .hero-eyebrow .he-rule{background:linear-gradient(90deg,transparent,rgba(232,189,145,.72))}
+#home .hero .hero-eyebrow .he-rule:last-child{background:linear-gradient(90deg,rgba(232,189,145,.72),transparent)}
+#home .hero .hero-accent{
+  color:#E8BD91;
+  text-shadow:0 8px 36px rgba(192,131,80,.18);
+}
+#home .hero .btn-row{align-items:center;gap:12px;margin-top:28px}
+#home #hero-primary-cta{
+  min-height:58px;padding:16px 30px;
+  background:linear-gradient(135deg,#F0D0A8 0%,#D9A16F 52%,#B97545 100%);
+  color:#17130F;border:1px solid rgba(255,248,237,.50);
+  box-shadow:0 16px 36px rgba(192,131,80,.28),inset 0 1px 0 rgba(255,255,255,.46);
+}
+#home #hero-primary-cta:hover{
+  color:#17130F;
+  background:linear-gradient(135deg,#F7DDBB,#E5B17F 58%,#C98B59);
+  box-shadow:0 20px 44px rgba(192,131,80,.38);
+}
+#home #hero-apply-cta{
+  min-height:54px;padding:14px 22px;
+  background:rgba(255,255,255,.055);
+  color:#F7F0E5;border:1px solid rgba(232,189,145,.42);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+}
+#home #hero-apply-cta:hover{background:rgba(232,189,145,.13);border-color:#E8BD91;color:#fff}
+#home #hero-secondary-cta{
+  min-height:44px;padding:10px 4px;
+  border:0;background:transparent;color:#E8BD91;
+  box-shadow:none;text-decoration:underline;text-decoration-color:rgba(232,189,145,.45);
+  text-underline-offset:5px;
+}
+#home #hero-secondary-cta:hover{background:transparent;color:#FFF;text-decoration-color:#FFF;box-shadow:none}
+#home .hero-glass{
+  margin-top:30px;padding:15px 18px;
+  background:rgba(7,15,28,.58);
+  border:1px solid rgba(232,189,145,.22);
+  border-radius:18px;
+  box-shadow:0 18px 44px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.06);
+}
+#home .hero-stage{max-width:610px}
+#home .device-showcase{
+  position:relative;align-items:flex-end;justify-content:center;
+  gap:0;padding:18px 4% 18px 0;
+  filter:drop-shadow(0 28px 38px rgba(0,0,0,.30));
+}
+#home .device-showcase figure{box-shadow:0 28px 60px rgba(0,0,0,.48)}
+#home .device-showcase .dev-desk{
+  flex:0 1 88%;border-radius:16px;
+  border:1px solid rgba(232,189,145,.36);
+  transform:perspective(1200px) rotateY(-5deg);
+}
+#home .device-showcase .dev-phone{
+  flex:0 0 29%;margin-left:-12%;z-index:2;
+  border:2px solid rgba(241,208,170,.62);
+  border-radius:24px;
+  transform:translateY(5%) rotateY(3deg);
+  box-shadow:0 28px 58px rgba(0,0,0,.58),0 0 0 5px rgba(255,255,255,.035);
+}
+#home .hero-stage::before{
+  inset:-18% -16%;
+  background:radial-gradient(ellipse at 56% 48%,rgba(217,164,65,.24),rgba(192,131,80,.09) 42%,transparent 72%);
+  filter:blur(14px);
+}
+
+/* One visual language for section labels and section introductions. */
+main .section:not(#home) .container> .eyebrow{
+  font-size:.67rem;letter-spacing:.22em;font-weight:800;
+  margin-bottom:14px;
+}
+main .section:not(#home) .container>h2{
+  font-size:clamp(2rem,4vw,3.05rem);
+  letter-spacing:-.035em;line-height:1.04;
+  max-width:18ch;text-wrap:balance;
+}
+main .section:not(#home) .container>.lead{
+  max-width:62ch;font-size:1.02rem;line-height:1.75;
+}
+#services .card,#benefits .card,#pricing .price-card{
+  border-radius:24px;
+  box-shadow:0 4px 18px rgba(17,18,23,.045),0 20px 48px rgba(17,18,23,.055);
+  transition:transform .38s var(--e-out),box-shadow .38s var(--e-out),border-color .38s ease;
+}
+#services .card{
+  min-height:100%;
+  padding:30px 26px 28px;
+  background:linear-gradient(155deg,#FFFDF8 0%,#F8F1E6 100%);
+  border-color:rgba(166,124,68,.18);
+}
+#services .card-icon{
+  width:54px;height:54px;border-radius:17px;
+  background:linear-gradient(145deg,#F3E4D1,#E7CFB2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 8px 18px rgba(142,92,49,.10);
+}
+#services .card h3{font-size:1.2rem;letter-spacing:-.015em}
+#services .card p{font-size:.94rem;line-height:1.72;color:#5C574C}
+#services .card::before{
+  content:"";position:absolute;inset:0 0 auto;height:3px;
+  background:linear-gradient(90deg,transparent,#C08350 28%,#E8BD91 70%,transparent);
+  opacity:.72;
+}
+#services .card:hover,#benefits .card:hover,#pricing .price-card:hover{
+  transform:translateY(-7px);
+  box-shadow:0 28px 58px rgba(17,18,23,.13);
+  border-color:rgba(192,131,80,.46);
+}
+#benefits .card{
+  padding:30px;
+  background:linear-gradient(150deg,#FFFDF8,#F5EDE0);
+  border-color:rgba(166,124,68,.18);
+}
+#benefits .card h3{font-size:1.18rem}
+#benefits .card p{line-height:1.75;color:#5C574C}
+
+/* Portfolio cards become framed product showcases, not generic boxes. */
+#portfolio #portfolio-grid{gap:30px}
+#portfolio .showcase{
+  border-radius:26px;
+  border-color:rgba(232,189,145,.20);
+  background:linear-gradient(160deg,#211B16,#15120F);
+  box-shadow:0 18px 48px rgba(0,0,0,.22);
+}
+#portfolio .showcase-shot{aspect-ratio:16/10;background:#0C0B09}
+#portfolio .showcase-shot img{object-position:top center}
+#portfolio .showcase-body{padding:24px 25px 26px;gap:10px}
+#portfolio .showcase-body h3{font-size:1.34rem;letter-spacing:-.02em}
+#portfolio .showcase-body p{font-size:.93rem;line-height:1.72}
+#portfolio .showcase-tier,#portfolio .demo-tag{
+  display:inline-flex;align-items:center;min-height:28px;
+  border-radius:999px;padding:5px 12px;
+  letter-spacing:.12em;font-size:.62rem;
+  background:rgba(232,189,145,.10);
+  border:1px solid rgba(232,189,145,.32);
+  color:#E8BD91;
+}
+#portfolio .showcase-link{
+  margin-top:8px;display:inline-flex;align-self:flex-start;
+  padding:11px 16px;border:1px solid rgba(232,189,145,.38);
+  border-radius:999px;background:rgba(232,189,145,.08);
+  transition:background .25s ease,border-color .25s ease,transform .25s ease;
+}
+#portfolio .showcase-link:hover{
+  background:rgba(232,189,145,.17);border-color:#E8BD91;transform:translateX(3px);
+}
+
+/* Pricing: warm paper cards against a quieter sand field. */
+#pricing .price-card{
+  padding:clamp(26px,3vw,36px);
+  background:linear-gradient(155deg,#FFFDF8 0%,#F7F0E5 100%);
+  border:1px solid rgba(166,124,68,.22);
+  box-shadow:0 16px 42px rgba(36,29,20,.07);
+}
+#pricing .price-card.featured{
+  border:1px solid rgba(192,131,80,.72);
+  box-shadow:0 24px 60px rgba(192,131,80,.17),inset 0 1px 0 rgba(255,255,255,.9);
+}
+#pricing .price-card h3{font-size:1.42rem;letter-spacing:-.02em}
+#pricing .price-card .price{
+  min-height:0;display:block;margin:14px 0 12px;
+  font-size:clamp(1.6rem,2.4vw,2rem);
+  letter-spacing:-.025em;color:#8E5C31;
+}
+#pricing .price-card>p{color:#625A4D;line-height:1.72}
+#pricing .price-card .check-list{margin:20px 0 8px}
+#pricing .price-card .check-list li{padding:8px 0 8px 30px;line-height:1.55}
+#pricing .price-card .check-list li::before{
+  content:"✓";left:0;top:8px;width:19px;height:19px;
+  display:grid;place-items:center;border-radius:50%;
+  background:rgba(192,131,80,.13);color:#8E5C31;font-size:.72rem;
+}
+#pricing .price-card .btn{
+  min-height:52px;border-radius:999px;
+  background:linear-gradient(145deg,#E8BD91,#C08350);
+  border:1px solid rgba(142,92,49,.18);color:#17130F;
+  box-shadow:0 10px 24px rgba(192,131,80,.17);
+}
+#pricing .price-card .btn:hover{background:linear-gradient(145deg,#F1D0AA,#D59A68);color:#17130F}
+#pricing .pricing-offer{
+  border-radius:22px;
+  box-shadow:0 18px 42px rgba(36,29,20,.08);
+}
+
+/* FAQ: soft accordion rows with a visible open/hover state. */
+#faq .faq-item{
+  border:1px solid rgba(166,124,68,.20);
+  border-radius:18px;margin-bottom:13px;
+  background:linear-gradient(150deg,#FFFDF8,#F8F2E8);
+  box-shadow:0 8px 22px rgba(17,18,23,.035);
+}
+#faq .faq-q{padding:20px 22px;font-size:1.02rem}
+#faq .faq-q:hover{background:rgba(192,131,80,.075)}
+#faq .faq-a{padding:0 22px 22px;line-height:1.75;color:#5C574C}
+#faq .faq-q[aria-expanded="true"]{color:#8E5C31}
+
+/* Contact panel and footer get a warmer, more deliberate finish. */
+#contact.section-charcoal{
+  background:
+    radial-gradient(ellipse 60% 90% at 95% 0%,rgba(192,131,80,.16),transparent 70%),
+    linear-gradient(145deg,#111A29,#0A1220)!important;
+}
+#contact .form-card{
+  border-radius:26px;border-color:rgba(232,189,145,.20);
+  box-shadow:0 28px 70px rgba(0,0,0,.26);
+}
+#contact .btn-primary{
+  background:linear-gradient(145deg,#E8BD91,#C08350);
+  color:#17130F;border:1px solid rgba(255,255,255,.34);
+  box-shadow:0 12px 28px rgba(192,131,80,.22);
+}
+#contact .btn-primary:hover{background:linear-gradient(145deg,#F1D0AA,#D59A68);color:#17130F}
+.site-footer{
+  background:
+    radial-gradient(ellipse 55% 80% at 88% 0%,rgba(192,131,80,.12),transparent 72%),
+    linear-gradient(180deg,#090F1B,#070B12);
+  border-top:1px solid rgba(232,189,145,.20);
+}
+#back-to-top{
+  background:linear-gradient(145deg,#E8BD91,#C08350);
+  color:#17130F;border:1px solid rgba(255,255,255,.42);
+  box-shadow:0 12px 28px rgba(0,0,0,.28),0 0 0 5px rgba(192,131,80,.10);
+}
+#back-to-top:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(0,0,0,.34),0 0 0 7px rgba(192,131,80,.12)}
+
+/* Mobile: let the content breathe, keep the controls thumb-friendly,
+   and turn the two visual collections into native swipe carousels. */
+@media(max-width:860px){
+  #home.hero,#home.hero.section{min-height:0;padding:54px 0 62px}
+  #home .hero-grid{grid-template-columns:1fr;gap:34px}
+  #home .hero-copy h1{max-width:12ch;font-size:clamp(2.7rem,10vw,4.15rem);line-height:1.01}
+  #home .hero-copy .lead{font-size:1rem;max-width:58ch}
+  #home .hero-stage{max-width:620px;width:100%}
+  #home .device-showcase{flex-direction:row;align-items:flex-end;gap:0;padding:14px 2% 16px 0}
+  #home .device-showcase .dev-desk{flex:0 1 88%;width:88%;transform:none}
+  #home .device-showcase .dev-phone{
+    position:relative;flex:0 0 29%;width:29%;margin-left:-12%;
+    transform:translateY(5%);border-radius:20px;
+  }
+  #services .grid{
+    display:flex;grid-template-columns:none;
+    overflow-x:auto;overflow-y:hidden;
+    gap:14px;margin-left:-3%;margin-right:-3%;
+    padding:8px 3% 24px;
+    scroll-snap-type:x mandatory;scroll-padding-inline:3%;
+    overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  #services .grid::-webkit-scrollbar{display:none}
+  #services .grid .card{flex:0 0 min(82vw,340px);scroll-snap-align:start}
+  #portfolio #portfolio-grid{
+    display:flex;grid-template-columns:none;
+    overflow-x:auto;overflow-y:hidden;
+    gap:16px;margin-left:-3%;margin-right:-3%;
+    padding:8px 3% 26px;
+    scroll-snap-type:x mandatory;scroll-padding-inline:3%;
+    overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  #portfolio #portfolio-grid::-webkit-scrollbar{display:none}
+  #portfolio .showcase{flex:0 0 min(88vw,440px);scroll-snap-align:start}
+  #pricing .grid-2{grid-template-columns:1fr}
+  #pricing .price-card{padding:26px 23px}
+}
+@media(max-width:600px){
+  #home .hero-copy h1{font-size:clamp(2.55rem,10.8vw,3.5rem);max-width:11ch}
+  #home .hero .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #home #hero-primary-cta{grid-column:1/-1;width:100%}
+  #home #hero-apply-cta,#home #hero-secondary-cta{width:100%;padding-left:10px;padding-right:10px;font-size:.86rem}
+  #home #hero-secondary-cta{min-height:48px}
+  #home .hero-glass{display:grid;grid-template-columns:1fr;gap:10px;padding:14px 15px}
+  #home .hero-glass .hg-item{white-space:normal;font-size:.76rem}
+  #home .hero-glass .hg-sep{display:none}
+  #home .device-showcase .dev-phone{flex-basis:31%;width:31%;margin-left:-13%}
+  main .section:not(#home) .container>h2{font-size:clamp(1.95rem,8vw,2.6rem)}
+  #services .grid .card{flex-basis:min(84vw,330px);padding:25px 22px}
+  #portfolio .showcase{flex-basis:88vw}
+  #portfolio .showcase-body{padding:21px}
+  #benefits .card{padding:24px 22px}
+  #faq .faq-q{padding:17px 18px;font-size:.96rem}
+  #faq .faq-a{padding:0 18px 19px}
+  #contact .form-card{padding:21px 18px}
+  .site-footer{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:360px){
+  #home .hero-copy h1{font-size:2.38rem}
+  #home .hero .btn-row{grid-template-columns:1fr}
+  #home #hero-primary-cta{grid-column:auto}
+  #home #hero-apply-cta,#home #hero-secondary-cta{min-height:48px}
+}
+@media(hover:hover) and (pointer:fine){
+  #services .card:hover .card-icon{transform:translateY(-2px) rotate(-3deg)}
+}
+#services .card-icon{transition:transform .35s var(--e-out)}
+#home .btn:focus-visible,#pricing .btn:focus-visible,#contact .btn:focus-visible{
+  outline:3px solid rgba(232,189,145,.9);outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){
+  #home .device-showcase .dev-desk,#home .device-showcase .dev-phone{transform:none}
+  #services .card,#benefits .card,#pricing .price-card{transition:none}
+}
