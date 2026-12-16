@@ -543,7 +543,7 @@
     }
     if (nav) nav.addEventListener("click", function (e) { if (e.target.tagName === "A") { setMenu(false); } });
     if (backdrop) backdrop.addEventListener("click", function () { setMenu(false); });
-    window.addEventListener("resize", function () { if (window.innerWidth > 860) setMenu(false); });
+    window.addEventListener("resize", function () { if (window.innerWidth > 1023) setMenu(false); });
   }
 
   /* Anchor navigation: smooth scroll with sticky-header offset.
