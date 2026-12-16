@@ -3752,11 +3752,8 @@
               throw new Error("That slug is already taken. Pick a different one.");
             }
             row.slug = raw;
-            /* The address follows the slug, unconditionally. Leaving a
-               hand-registered URL in place is what produced a store renamed to
-               "me-big-men" whose link still said velora: the name moved, the
-               address did not. A legacy external link is replaced here, and the
-               panel above now says so before it happens. */
+            /* The address follows the slug, unconditionally. A legacy external
+               link is replaced here, and the panel above says so before it happens. */
             row.live_url = runtimeLiveUrl(raw);
           }
         }
