@@ -3793,24 +3793,34 @@
     return parts.slice(1).join(" · ").replace(/([A-Z])/g, " $1").replace(/[._]/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); });
   }
   function designCopySpecs(templateId) {
-    if (templateId === "skin-growth" || templateId === "skin-starter") {
-      var skin = [
+    if (templateId === "skin-growth") {
+      var growth = [
         ["copy_announcement","Announcement bar","Announcements",false],
         ["copy_heroEyebrow","Hero eyebrow","Hero",false],
         ["copy_heroHeadline","Hero heading","Hero",true],
         ["copy_heroSubtext","Hero description","Hero",true],
+        ["copy_heroPrimaryCta","Primary hero button","Hero",false],
+        ["copy_heroSecondaryCta","Secondary hero button","Hero",false],
         ["copy_floatingTitle","Floating card title","Hero",false],
         ["copy_floatingText","Floating card text","Hero",true],
         ["copy_floatingLabel","Floating card label","Hero",false],
         ["copy_promoEyebrow","Promotion eyebrow","Promotion",false],
         ["copy_promoHeading","Promotion heading","Promotion",false],
         ["copy_promoText","Promotion description","Promotion",true],
+        ["copy_promoCta","Promotion button","Promotion",false],
         ["copy_storyEyebrow","Story eyebrow","Brand story",false],
-        ["copy_storyHeading","Story heading","Brand story",true],
+        ["copy_storyHeading","Story heading","Brand story",false],
+        ["copy_storyParagraph1","Story paragraph 1","Brand story",true],
+        ["copy_storyParagraph2","Story paragraph 2","Brand story",true],
+        ["copy_storyCta","Story button","Brand story",false],
+        ["copy_newsletterEyebrow","Newsletter eyebrow","Newsletter",false],
         ["copy_newsletterHeading","Newsletter heading","Newsletter",false],
         ["copy_newsletterText","Newsletter description","Newsletter",true],
+        ["copy_newsletterSuccessNote","Newsletter success note","Newsletter",true],
+        ["copy_newsletterPrivacyNote","Newsletter privacy note","Newsletter",true],
         ["copy_orderNote","Footer order note","Contact & footer",true],
         ["copy_whatsappNote","WhatsApp note","Contact & footer",true],
+        ["longDescription","Footer brand description","Brand identity",true],
         ["wordmark","Wordmark","Brand identity",false],
         ["wordmarkAccent","Wordmark accent","Brand identity",false],
         ["email","Contact email","Contact & footer",false],
@@ -3820,7 +3830,46 @@
         ["seoTitle","SEO page title","Search & SEO",false],
         ["seoDescription","SEO description","Search & SEO",true]
       ];
-      return skin.map(function (x) { return { key:x[0], label:x[1], group:x[2], multiline:x[3] }; });
+      return growth.map(function (x) { return { key:x[0], label:x[1], group:x[2], multiline:x[3] }; });
+    }
+    if (templateId === "skin-starter") {
+      var starterSkin = [
+        ["copy_announcement","Announcement bar","Announcements",false],
+        ["copy_heroEyebrow","Hero eyebrow","Hero",false],
+        ["copy_heroHeadline","Hero heading","Hero",true],
+        ["copy_heroSubtext","Hero description","Hero",true],
+        ["copy_heroPrimaryCta","Hero button label","Hero",false],
+        ["copy_heroImageAlt","Hero image description (alt text)","Hero",true],
+        ["copy_benefit1Title","Trust point 1 heading","Trust points",false],
+        ["copy_benefit1Text","Trust point 1 description","Trust points",true],
+        ["copy_benefit2Title","Trust point 2 heading","Trust points",false],
+        ["copy_benefit2Text","Trust point 2 description","Trust points",true],
+        ["copy_benefit3Title","Trust point 3 heading","Trust points",false],
+        ["copy_benefit3Text","Trust point 3 description","Trust points",true],
+        ["copy_featuredEyebrow","Featured section eyebrow","Featured products",false],
+        ["copy_featuredTitle","Featured section heading","Featured products",false],
+        ["copy_featuredDesc","Featured section description","Featured products",true],
+        ["copy_collectionEyebrow","Collection eyebrow","Collection",false],
+        ["copy_collectionTitle","Collection heading","Collection",false],
+        ["copy_collectionDesc","Collection description","Collection",true],
+        ["copy_bagEyebrow","Shopping bag eyebrow","Shopping bag",false],
+        ["copy_bagTitle","Shopping bag heading","Shopping bag",false],
+        ["copy_bagEmptyTitle","Empty bag heading","Shopping bag",false],
+        ["copy_bagEmptyText","Empty bag description","Shopping bag",true],
+        ["copy_bagNote","Checkout / delivery note","Shopping bag",true],
+        ["copy_bagCta","Order button label","Shopping bag",false],
+        ["copy_orderNote","Footer order note","Contact & footer",true],
+        ["longDescription","Footer brand description","Brand identity",true],
+        ["wordmark","Wordmark","Brand identity",false],
+        ["wordmarkAccent","Wordmark accent","Brand identity",false],
+        ["email","Contact email","Contact & footer",false],
+        ["address","Business address","Contact & footer",true],
+        ["hours","Opening hours","Contact & footer",false],
+        ["siteUrl","Canonical website URL","Search & SEO",false],
+        ["seoTitle","SEO page title","Search & SEO",false],
+        ["seoDescription","SEO description","Search & SEO",true]
+      ];
+      return starterSkin.map(function (x) { return { key:x[0], label:x[1], group:x[2], multiline:x[3] }; });
     }
     if (templateId === "wig-starter") {
       var keys = WIG_STARTER_COPY_KEYS.slice();
