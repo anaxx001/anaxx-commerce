@@ -216,14 +216,26 @@
     var s = await db.from("site_settings").select("*");
     cache.settings = {}; (s.data || []).forEach(function (r) { cache.settings[r.key] = r.value; });
     await loadStores();
+    try { await loadApplications(); }
+    catch (e) {
+      cache.applications = [];
+      cache.applicationsMissing = true;
+      cache.applicationsMessage = "Applications could not be loaded.";
+    }
     renderDashboard();
   }
 
   function renderDashboard() {
-    $("#stat-services").textContent = cache.services.length;
-    $("#stat-portfolio").textContent = cache.portfolio.length;
-    $("#stat-pricing").textContent = cache.pricing.length;
-    $("#stat-enquiries").textContent = cache.enquiries.length;
+    var stores = cache.stores || [];
+    var apps = cache.applications || [];
+    $("#stat-stores").textContent = storesState.ready ? stores.length : "—";
+    $("#stat-live-stores").textContent = storesState.ready
+      ? stores.filter(function (x) { return x.status === "live"; }).length
+      : "—";
+    $("#stat-applications").textContent = cache.applicationsMissing
+      ? "—"
+      : apps.filter(function (x) { return x.status === "new"; }).length;
+    $("#stat-enquiries").textContent = cache.enquiries.filter(function (x) { return x.status === "new"; }).length;
     var drafts = cache.services.filter(function (x) { return x.status === "draft"; }).length
       + cache.portfolio.filter(function (x) { return x.status === "draft"; }).length
       + cache.pricing.filter(function (x) { return x.status === "draft"; }).length
@@ -4055,6 +4067,16 @@
     $("#add-nav-btn").addEventListener("click", function () { navForm(null); });
     $("#add-social-btn").addEventListener("click", function () { socialForm(null); });
     $("#save-settings-btn").addEventListener("click", async function () { try { await saveSettings(); } catch (err) { toast("Error: " + err.message); } });
+    /* Dashboard quick actions */
+    var dashNewStore = $("#dashboard-new-store-btn");
+    if (dashNewStore) dashNewStore.addEventListener("click", function () {
+      switchView("stores");
+      createStoreForm();
+    });
+    var dashApplications = $("#dashboard-applications-btn");
+    if (dashApplications) dashApplications.addEventListener("click", function () {
+      switchView("applications");
+    });
     /* Stores */
     var addStoreBtn = $("#add-store-btn");
     if (addStoreBtn) addStoreBtn.addEventListener("click", function () { createStoreForm(); });

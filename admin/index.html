@@ -7,7 +7,7 @@
 <title>Anaxx Commerce — Admin</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
-<link rel="stylesheet" href="../assets/css/admin.css?v=brandmark1">
+<link rel="stylesheet" href="../assets/css/admin.css?v=dashboard1">
 <script src="../assets/js/theme-init.js"></script>
 <script src="../assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -162,11 +162,22 @@
 
     <!-- DASHBOARD -->
     <section class="view" id="view-dashboard">
+      <section class="dashboard-hero">
+        <div class="dashboard-hero-copy">
+          <p class="dashboard-kicker">ANAXX COMMERCE · CONTROL ROOM</p>
+          <h1>Your business, at a glance.</h1>
+          <p>Manage your public website, hosted storefronts and incoming vendor applications from one place.</p>
+        </div>
+        <div class="dashboard-hero-actions">
+          <button class="btn btn-primary btn-sm" id="dashboard-new-store-btn" type="button">Create a store</button>
+          <button class="btn btn-outline btn-sm" id="dashboard-applications-btn" type="button">Review applications</button>
+        </div>
+      </section>
       <div class="stat-grid">
-        <div class="stat"><div class="num" id="stat-services">0</div><div class="lbl">Services</div></div>
-        <div class="stat"><div class="num" id="stat-portfolio">0</div><div class="lbl">Portfolio</div></div>
-        <div class="stat"><div class="num" id="stat-pricing">0</div><div class="lbl">Packages</div></div>
-        <div class="stat"><div class="num" id="stat-enquiries">0</div><div class="lbl">Enquiries</div></div>
+        <div class="stat"><div class="num" id="stat-stores">—</div><div class="lbl">Stores</div></div>
+        <div class="stat"><div class="num" id="stat-live-stores">—</div><div class="lbl">Live stores</div></div>
+        <div class="stat"><div class="num" id="stat-applications">—</div><div class="lbl">New applications</div></div>
+        <div class="stat"><div class="num" id="stat-enquiries">—</div><div class="lbl">New enquiries</div></div>
       </div>
       <div class="panel">
         <h3>Website content status</h3>
@@ -518,6 +529,6 @@
 <script src="../assets/js/config.js"></script>
 <script src="../assets/js/supabase-client.js"></script>
 <script src="../assets/js/whatsapp-number.js"></script>
-<script src="../assets/js/admin.js?v=gal9"></script>
+<script src="../assets/js/admin.js?v=dashboard1"></script>
 </body>
 </html>
