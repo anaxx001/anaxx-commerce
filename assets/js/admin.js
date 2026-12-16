@@ -1832,9 +1832,16 @@
     var label = [preset, template].filter(Boolean).join(" · ") || (keys.length ? "Saved settings" : "No custom theme");
     var pretty = keys.length ? JSON.stringify(theme, null, 2) : (raw || "No theme settings saved.");
     return '<details class="store-theme-details">' +
-      '<summary>Theme settings <span>' + esc(label) + '</span></summary>' +
+      '<summary>Theme settings <span>' + esc(label) + '</span>' +
+        '<span class="store-theme-details__flag' + (hero ? " is-on" : "") + '">' +
+          (hero ? "Hero image uploaded" : "No hero image") + '</span></summary>' +
       '<div class="store-theme-details__body">' +
-        '<p>' + (hero ? 'Hero image: <strong>Uploaded</strong>' : 'Hero image: <strong>Not uploaded</strong>') + '</p>' +
+        '<p class="store-theme-details__hero">' +
+          (hero
+            ? '<img class="store-hero-thumb" src="' + esc(hero) + '" alt="" loading="lazy" decoding="async">'
+            : '') +
+          '<span>' + (hero ? 'A hero image is uploaded for this store.' : 'No hero image uploaded. The template uses its own default artwork.') + '</span>' +
+        '</p>' +
         '<details class="store-theme-details__raw"><summary>View saved theme data</summary><pre>' + esc(pretty) + '</pre></details>' +
       '</div>' +
     '</details>';
