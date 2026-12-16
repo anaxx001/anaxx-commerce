@@ -402,7 +402,12 @@
         if (act === "up") return moveRow(cache.sections, i, -1, "sections");
         if (act === "down") return moveRow(cache.sections, i, 1, "sections");
         if (act === "edit") return sectionForm(s);
-        if (act === "toggle") { await db.from("sections").update({ is_visible: !s.is_visible }).eq("id", s.id); await loadAll(); renderSections(); }
+        if (act === "toggle") {
+          var vis = await db.from("sections").update({ is_visible: !s.is_visible }).eq("id", s.id).select("id");
+          if (vis.error) return toast("Could not change section visibility: " + vis.error.message);
+          if (!vis.data || !vis.data.length) return toast("No section changed. Reload and try again.");
+          await loadAll(); renderSections();
+        }
         if (act === "status") return toggleStatus(cache.sections, i, "sections");
         if (act === "del") confirmDelete("Delete section “" + (s.title || s.type) + "”? This cannot be undone.", async function () { await deleteRow("sections", s.id); await loadAll(); renderSections(); toast("Section deleted."); });
       });
@@ -1904,9 +1909,10 @@
         if (act === "toggle") {
           var next = s.status === "live" ? "draft" : "live";
           b.disabled = true;
-          var r = await db.from("stores").update({ status: next }).eq("id", id);
+          var r = await db.from("stores").update({ status: next }).eq("id", id).select("id");
           b.disabled = false;
           if (r.error) return toast("Error: " + r.error.message);
+          if (!r.data || !r.data.length) return toast("No store status changed. Reload and try again.");
           await loadStores();
           if (storesState.activeId === id && $("#store-summary")) await renderStoreDetail();
           renderStores();
@@ -1916,8 +1922,9 @@
         }
         if (act === "archive") {
           var nxt = s.status === "archived" ? "draft" : "archived";
-          var r2 = await db.from("stores").update({ status: nxt }).eq("id", id);
+          var r2 = await db.from("stores").update({ status: nxt }).eq("id", id).select("id");
           if (r2.error) return toast("Error: " + r2.error.message);
+          if (!r2.data || !r2.data.length) return toast("No store status changed. Reload and try again.");
           await loadStores(); renderStores();
           toast(nxt === "archived" ? "Store archived — it is no longer public." : "Store restored as a draft.");
         }
@@ -2229,8 +2236,9 @@
           return openPreview(st, p.id);
         }
         if (act === "vis") {
-          var r = await db.from("store_products").update({ is_visible: !p.is_visible }).eq("id", p.id);
+          var r = await db.from("store_products").update({ is_visible: !p.is_visible }).eq("id", p.id).select("id");
           if (r.error) return toast("Error: " + r.error.message);
+          if (!r.data || !r.data.length) return toast("No product visibility changed. Reload and try again.");
           await renderStoreDetail(); return toast(p.is_visible ? "Product hidden from the storefront." : "Product visible on the storefront.");
         }
         if (act === "del") confirmDelete("Delete “" + p.name + "”? This cannot be undone.", async function () {
@@ -2401,10 +2409,12 @@
     var a = list[index], b = list[to];
     var ao = Number(a.display_order) || 0, bo = Number(b.display_order) || 0;
     if (ao === bo) { ao = (index + 1) * 10; bo = (to + 1) * 10; }
-    var r1 = await db.from("store_categories").update({ display_order: bo }).eq("id", a.id);
+    var r1 = await db.from("store_categories").update({ display_order: bo }).eq("id", a.id).select("id");
     if (r1.error) return toast("Could not move it: " + r1.error.message);
-    var r2 = await db.from("store_categories").update({ display_order: ao }).eq("id", b.id);
-    if (r2.error) return toast("Could not move it: " + r2.error.message);
+    if (!r1.data || !r1.data.length) return toast("No category order changed. Reload and try again.");
+    var r2 = await db.from("store_categories").update({ display_order: ao }).eq("id", b.id).select("id");
+    if (r2.error) return toast("The first category moved, but the second did not: " + r2.error.message + ". Reload and check the order.");
+    if (!r2.data || !r2.data.length) return toast("The first category moved, but the second did not. Reload and check the order.");
     await loadStoreCategories(storeId);
     renderCategories();
     toast("Order saved.");
