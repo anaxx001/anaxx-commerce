@@ -569,7 +569,7 @@
         if (toggle) {
           toggle.setAttribute("aria-expanded", "false");
           toggle.setAttribute("aria-label", "Toggle navigation");
-          toggle.textContent = "\\u2630";
+          toggle.textContent = "☰";
         }
         if (backdrop) backdrop.classList.remove("open");
         document.body.classList.remove("nav-locked");
