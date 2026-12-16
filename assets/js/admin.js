@@ -7,7 +7,16 @@
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function toast(msg) { var t = $("#toast"); if (!t) return; t.textContent = msg; t.classList.add("show"); setTimeout(function () { t.classList.remove("show"); }, 3000); }
+  var pendingRevisionWarning = "";
+  function toast(msg) {
+    if (pendingRevisionWarning) {
+      msg += " — " + pendingRevisionWarning;
+      pendingRevisionWarning = "";
+    }
+    var t = $("#toast"); if (!t) return;
+    t.textContent = msg; t.classList.add("show");
+    setTimeout(function () { t.classList.remove("show"); }, 3000);
+  }
 
   // copy a URL to the clipboard with a graceful fallback + button feedback
   function copyText(text, btn) {
@@ -344,7 +353,7 @@
   async function snapshotAfterChange(entityType, entityId, data, note) {
     try { await snapshot(entityType, entityId, data, note); return true; }
     catch (err) {
-      toast("The change was saved, but its latest revision could not be recorded: " + (err.message || err));
+      pendingRevisionWarning = "The change was saved, but its latest revision could not be recorded: " + (err.message || err);
       return false;
     }
   }
