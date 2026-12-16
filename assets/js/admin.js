@@ -286,18 +286,40 @@
   async function moveRow(list, idx, dir, table) {
     var target = idx + dir; if (target < 0 || target >= list.length) return;
     var a = list[idx], b = list[target];
-    await db.from(table).update({ sort_order: b.sort_order }).eq("id", a.id);
-    await db.from(table).update({ sort_order: a.sort_order }).eq("id", b.id);
-    await loadAll(); switchView(currentView);
+    try {
+      await snapshot(table, a.id, a, "Auto-saved before reorder");
+      await snapshot(table, b.id, b, "Auto-saved before reorder");
+      var r1 = await db.from(table).update({ sort_order: b.sort_order }).eq("id", a.id).select("id");
+      if (r1.error) throw r1.error;
+      if (!r1.data || !r1.data.length) throw new Error("The first item was not reordered; check permissions and reload.");
+      var r2 = await db.from(table).update({ sort_order: a.sort_order }).eq("id", b.id).select("id");
+      if (r2.error) throw r2.error;
+      if (!r2.data || !r2.data.length) throw new Error("The first item moved, but the second did not. Reload and check the order before trying again.");
+      await loadAll(); switchView(currentView);
+      await snapshot(table, a.id, Object.assign({}, a, { sort_order: b.sort_order }), "Reordered");
+      await snapshot(table, b.id, Object.assign({}, b, { sort_order: a.sort_order }), "Reordered");
+    } catch (err) { toast("Could not reorder: " + (err.message || err)); }
   }
   async function toggleStatus(list, idx, table) {
-    var item = list[idx]; var next = item.status === "published" ? "draft" : "published";
-    await db.from(table).update({ status: next }).eq("id", item.id);
-    await snapshot(table, item.id, Object.assign({}, item, { status: next }), "Status → " + next);
-    await loadAll(); switchView(currentView); toast("Status updated to " + next + ".");
+    var item = list[idx]; if (!item) return;
+    var next = item.status === "published" ? "draft" : "published";
+    try {
+      await snapshot(table, item.id, item, "Auto-saved before status change");
+      var r = await db.from(table).update({ status: next }).eq("id", item.id).select("id");
+      if (r.error) throw r.error;
+      if (!r.data || !r.data.length) throw new Error("No record changed. The update may have been blocked by permissions.");
+      await loadAll(); switchView(currentView);
+      await snapshot(table, item.id, Object.assign({}, item, { status: next }), "Status → " + next);
+      toast("Status updated to " + next + ".");
+    } catch (err) { toast("Could not update status: " + (err.message || err)); }
   }
   async function snapshot(entityType, entityId, data, note) {
-    try { await db.from("content_revisions").insert([{ entity_type: entityType, entity_id: String(entityId), snapshot: data, note: note || "" }]); } catch (e) {}
+    var r = await db.from("content_revisions")
+      .insert([{ entity_type: entityType, entity_id: String(entityId), snapshot: data, note: note || "" }])
+      .select("id");
+    if (r.error) throw r.error;
+    if (!r.data || !r.data.length) throw new Error("The change was saved, but its revision could not be recorded.");
+    return r.data[0].id;
   }
 
   /* ---------- Image upload ---------- */
@@ -1181,6 +1203,7 @@
       button_style: $("#set-button-style").value, heading_font: $("#set-heading-font").value,
       body_font: $("#set-body-font").value, border_radius: String(radiusValue)
     };
+    await snapshot("site_settings", "all", Object.assign({}, cache.settings), "Auto-saved before settings update");
     for (var k in map) {
       var res = await db.from("site_settings").upsert({ key: k, value: map[k] }, { onConflict: "key" });
       if (res.error) throw res.error;
