@@ -360,13 +360,56 @@
   }
 
   /* ---------- Image upload ---------- */
+  async function compressStoreImage(file) {
+    var limit = 5 * 1024 * 1024;
+    if (file.size <= limit) return file;
+    if (file.type === "image/gif" || file.type === "image/svg+xml") {
+      throw new Error("This GIF or SVG is larger than the 5 MB storage limit. Choose a smaller file.");
+    }
+    if (typeof createImageBitmap !== "function") {
+      throw new Error("This browser cannot compress the selected photo. Choose a smaller image under 5 MB.");
+    }
+    var bitmap;
+    try { bitmap = await createImageBitmap(file); }
+    catch (err) { throw new Error("This photo could not be opened for compression. Try saving it as JPG or PNG first."); }
+    try {
+      var maxSide = 2200;
+      var scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      var ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Image compression is unavailable in this browser.");
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      async function encode(quality, maxDimension) {
+        if (maxDimension) {
+          var factor = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+          canvas.width = Math.max(1, Math.round(bitmap.width * factor));
+          canvas.height = Math.max(1, Math.round(bitmap.height * factor));
+          ctx = canvas.getContext("2d");
+          ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        }
+        var blob = await new Promise(function (resolve) { canvas.toBlob(resolve, "image/webp", quality); });
+        if (!blob) throw new Error("The browser could not compress this image.");
+        var base = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]/g, "_") || "store-image";
+        return new File([blob], base + ".webp", { type: "image/webp", lastModified: Date.now() });
+      }
+      var compressed = await encode(0.84, null);
+      if (compressed.size > limit) compressed = await encode(0.72, 1600);
+      if (compressed.size > limit) throw new Error("This photo is still over 5 MB after compression. Choose a smaller image.");
+      return compressed;
+    } finally {
+      if (bitmap && bitmap.close) bitmap.close();
+    }
+  }
+
   async function uploadImage(file, folder) {
     if (!file) return "";
     var allowed = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"];
     if (allowed.indexOf(file.type) === -1) throw new Error("Only image files (JPG, PNG, WebP, GIF, SVG) are allowed.");
-    if (file.size > 5 * 1024 * 1024) throw new Error("Image must be under 5 MB.");
-    var path = (folder || "uploads") + "/" + Date.now() + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    var res = await db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").upload(path, file, { upsert: false });
+    var ready = await compressStoreImage(file);
+    var path = (folder || "uploads") + "/" + Date.now() + "-" + ready.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    var res = await db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").upload(path, ready, { upsert: false, contentType: ready.type, cacheControl: "3600" });
     if (res.error) throw res.error;
     var pub = db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").getPublicUrl(path);
     return pub.data.publicUrl;
@@ -393,7 +436,7 @@
   function previewFileIssue(file) {
     if (!file) return "";
     if (PREVIEW_TYPES.indexOf(file.type) === -1) return "Only image files (JPG, PNG, WebP, GIF, SVG) are allowed.";
-    if (file.size > 5 * 1024 * 1024) return "Image must be under 5 MB.";
+    return "";
     return "";
   }
 
@@ -409,7 +452,7 @@
       if (!f) return;
       var issue = previewFileIssue(f);
       if (issue) { toast("Error: " + issue); file.value = ""; setPreview(boxId, input ? input.value.trim() : "", ""); return; }
-      setPreview(boxId, URL.createObjectURL(f), "Not uploaded yet — Save settings to upload this file.", "");
+      setPreview(boxId, URL.createObjectURL(f), f.size > 5 * 1024 * 1024 ? "Large photo — it will be compressed to fit the 5 MB limit when saved." : "Not uploaded yet — Save settings to upload this file.", "");
     });
   }
 
@@ -3707,37 +3750,84 @@
     return out;
   }
 
+  var WIG_STARTER_COPY_KEYS = "site.tagline site.description hero.eyebrow hero.support hero.imageAlt hero.cta.primary hero.cta.secondary editorial.eyebrow editorial.heading editorial.body.1 editorial.body.2 editorial.imageAlt editorial.caption promo.eyebrow promo.heading promo.body promo.cta.label reassurance.1.body reassurance.2.body reassurance.3.body reassurance.4.body footer.email footer.address.line1 footer.hours footer.note about.hero.prefix about.hero.emphasis about.eyebrow about.heading about.body.1 about.body.2 about.body.3 about.media.alt collections.support collections.imageAlt collections.intro collections.newArrivals.body collections.standards.1.title collections.standards.1.body collections.standards.2.title collections.standards.2.body collections.standards.3.title collections.standards.3.body collections.help.heading collections.help.body contact.hero.prefix contact.hero.emphasis contact.support contact.whatsapp.body contact.studio.body contact.ordering.body contact.recommend.body shop.eyebrow shop.heading shop.description home.categories.eyebrow home.categories.heading home.bestsellers.eyebrow home.bestsellers.heading home.bestsellers.body home.styles.eyebrow home.styles.heading home.styles.body home.new.eyebrow home.new.heading home.help.eyebrow home.help.heading whatsapp.float whatsapp.floatLabel whatsapp.contactQuestion whatsapp.askRecommendation whatsapp.productQuestion checkout.intro marquee.label social.instagram.label social.tiktok.label cart.empty cart.deliveryNote".split(" ");
+  var WIG_STARTER_ARRAY_KEYS = ["hero.headline", "announcement", "trust"];
+  var WIG_STARTER_CATEGORY_IDS = ["lace-front-wigs", "glueless-wigs", "hd-lace-wigs", "human-hair-bundles", "closures-frontals", "hair-accessories"];
+
+  function copyGroup(key) {
+    if (key.indexOf("category.") === 0) return "Categories";
+    return key.split(".")[0].replace(/([a-z])([A-Z])/g, "$1 $2");
+  }
+  function copyLabel(key) {
+    var parts = key.split(".");
+    if (parts[0] === "category") {
+      var id = parts[1].replace(/-/g, " ");
+      return id.replace(/\b\w/g, function (c) { return c.toUpperCase(); }) + " — " + (parts[2] === "shortName" ? "Short name" : parts[2].replace(/([A-Z])/g, " $1").replace(/^./, function (c) { return c.toUpperCase(); }));
+    }
+    return parts.slice(1).join(" · ").replace(/([A-Z])/g, " $1").replace(/[._]/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  }
   function designCopySpecs(templateId) {
     if (templateId === "skin-growth" || templateId === "skin-starter") {
-      return [
-        { key: "copy_announcement", label: "Announcement bar", multiline: false },
-        { key: "copy_heroEyebrow", label: "Hero eyebrow", multiline: false },
-        { key: "copy_heroHeadline", label: "Hero heading", multiline: true },
-        { key: "copy_heroSubtext", label: "Hero description", multiline: true },
-        { key: "copy_promoHeading", label: "Promotion heading", multiline: false },
-        { key: "copy_promoText", label: "Promotion description", multiline: true },
-        { key: "copy_storyHeading", label: "Story heading", multiline: false }
+      var skin = [
+        ["copy_announcement","Announcement bar","Announcements",false],
+        ["copy_heroEyebrow","Hero eyebrow","Hero",false],
+        ["copy_heroHeadline","Hero heading","Hero",true],
+        ["copy_heroSubtext","Hero description","Hero",true],
+        ["copy_floatingTitle","Floating card title","Hero",false],
+        ["copy_floatingText","Floating card text","Hero",true],
+        ["copy_floatingLabel","Floating card label","Hero",false],
+        ["copy_promoEyebrow","Promotion eyebrow","Promotion",false],
+        ["copy_promoHeading","Promotion heading","Promotion",false],
+        ["copy_promoText","Promotion description","Promotion",true],
+        ["copy_storyEyebrow","Story eyebrow","Brand story",false],
+        ["copy_storyHeading","Story heading","Brand story",true],
+        ["copy_newsletterHeading","Newsletter heading","Newsletter",false],
+        ["copy_newsletterText","Newsletter description","Newsletter",true],
+        ["copy_orderNote","Footer order note","Contact & footer",true],
+        ["copy_whatsappNote","WhatsApp note","Contact & footer",true],
+        ["wordmark","Wordmark","Brand identity",false],
+        ["wordmarkAccent","Wordmark accent","Brand identity",false],
+        ["email","Contact email","Contact & footer",false],
+        ["address","Business address","Contact & footer",true],
+        ["hours","Opening hours","Contact & footer",false],
+        ["siteUrl","Canonical website URL","Search & SEO",false],
+        ["seoTitle","SEO page title","Search & SEO",false],
+        ["seoDescription","SEO description","Search & SEO",true]
       ];
+      return skin.map(function (x) { return { key:x[0], label:x[1], group:x[2], multiline:x[3] }; });
     }
     if (templateId === "wig-starter") {
-      return [
-        { key: "hero.eyebrow", label: "Hero eyebrow", multiline: false },
-        { key: "hero.headline", label: "Hero heading lines (one per line)", multiline: true },
-        { key: "hero.support", label: "Hero description", multiline: true },
-        { key: "hero.cta.primary", label: "Primary button label", multiline: false },
-        { key: "hero.cta.secondary", label: "Secondary button label", multiline: false },
-        { key: "editorial.heading", label: "Story heading", multiline: false },
-        { key: "promo.heading", label: "Promotion heading", multiline: false },
-        { key: "promo.body", label: "Promotion description", multiline: true }
-      ];
+      var keys = WIG_STARTER_COPY_KEYS.slice();
+      ["footer.address.line2","footer.address.country","footer.social.instagram","footer.social.tiktok"].forEach(function (k) { keys.push(k); });
+      WIG_STARTER_ARRAY_KEYS.forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+      WIG_STARTER_CATEGORY_IDS.forEach(function (id) {
+        ["name","shortName","caption","description"].forEach(function (field) { keys.push("category."+id+"."+field); });
+      });
+      return keys.map(function (key) {
+        var isArray = WIG_STARTER_ARRAY_KEYS.indexOf(key) !== -1;
+        var longText = isArray || /(?:description|support|body|intro|note|prefix|emphasis|caption|Alt|heading|tagline|hours)$/i.test(key);
+        return { key:key, label:copyLabel(key), group:copyGroup(key), multiline:longText, array:isArray };
+      });
     }
     if (templateId === "wig") {
       return [
-        { key: "copy_heroTitle", label: "Hero heading", multiline: true },
-        { key: "copy_heroSub", label: "Hero description", multiline: true },
-        { key: "copy_announce", label: "Announcement bar", multiline: false },
-        { key: "copy_aboutTitle", label: "About heading", multiline: false },
-        { key: "copy_aboutBody", label: "About paragraphs (blank line between)", multiline: true }
+        { key: "copy_heroTitle", label: "Hero heading", group:"Hero", multiline: true },
+        { key: "copy_heroSub", label: "Hero description", group:"Hero", multiline: true },
+        { key: "copy_heroEyebrow", label: "Hero eyebrow", group:"Hero", multiline: false },
+        { key: "copy_heroButton", label: "Hero button label", group:"Hero", multiline: false },
+        { key: "copy_featuredTitle", label: "Featured products heading", group:"Catalogue", multiline: false },
+        { key: "copy_announce", label: "Announcement bar", group:"Announcements", multiline: false },
+        { key: "copy_tagline", label: "Store tagline", group:"Brand identity", multiline: true },
+        { key: "copy_wordmark", label: "Header wordmark", group:"Brand identity", multiline: false },
+        { key: "copy_wordmarkAccent", label: "Header descriptor", group:"Brand identity", multiline: false },
+        { key: "copy_aboutTitle", label: "About heading", group:"Brand story", multiline: false },
+        { key: "copy_aboutBody", label: "About paragraphs (blank line between)", group:"Brand story", multiline: true },
+        { key: "copy_contactLine", label: "Contact introduction", group:"Contact & footer", multiline: true },
+        { key: "copy_footerBlurb", label: "Footer description", group:"Contact & footer", multiline: true },
+        { key: "copy_benefit1", label: "Benefit 1", group:"Trust points", multiline: false },
+        { key: "copy_benefit2", label: "Benefit 2", group:"Trust points", multiline: false },
+        { key: "copy_benefit3", label: "Benefit 3", group:"Trust points", multiline: false },
+        { key: "copy_benefit4", label: "Benefit 4", group:"Trust points", multiline: false }
       ];
     }
     return [];
@@ -3759,21 +3849,38 @@
     var specs = designCopySpecs(templateId);
     if (!specs.length) return '<div class="field"><span class="hint">This template has no additional text controls here. Store name, tagline and hero image remain editable above.</span></div>';
     var draft = drafts[templateId] || {};
-    return specs.map(function (spec) {
-      var value = Object.prototype.hasOwnProperty.call(draft, spec.key)
-        ? draft[spec.key]
-        : designCopyValue(theme, templateId, spec.key);
-      var control = spec.multiline
-        ? '<textarea id="st-copy-' + esc(spec.key.replace(/[^a-z0-9]+/gi, "-")) + '" data-copy-key="' + esc(spec.key) + '" rows="3">' + esc(value) + '</textarea>'
-        : '<input id="st-copy-' + esc(spec.key.replace(/[^a-z0-9]+/gi, "-")) + '" data-copy-key="' + esc(spec.key) + '" value="' + esc(value) + '">';
-      return '<div class="field"><label for="st-copy-' + esc(spec.key.replace(/[^a-z0-9]+/gi, "-")) + '">' + esc(spec.label) + '</label>' + control + '</div>';
+    var groups = [];
+    specs.forEach(function (spec) {
+      var group = spec.group || "Storefront copy";
+      var last = groups[groups.length - 1];
+      if (!last || last.name !== group) groups.push({ name:group, fields:[] });
+      groups[groups.length - 1].fields.push(spec);
+    });
+    return groups.map(function (group, index) {
+      var fields = group.fields.map(function (spec) {
+        var value = Object.prototype.hasOwnProperty.call(draft, spec.key)
+          ? draft[spec.key]
+          : designCopyValue(theme, templateId, spec.key);
+        var id = "st-copy-" + spec.key.replace(/[^a-z0-9]+/gi, "-");
+        var control = spec.multiline
+          ? '<textarea id="' + id + '" data-copy-key="' + esc(spec.key) + '" rows="' + (spec.array ? "4" : "3") + '">' + esc(value) + '</textarea>'
+          : '<input id="' + id + '" data-copy-key="' + esc(spec.key) + '" value="' + esc(value) + '">';
+        var hint = spec.array ? '<span class="hint">Enter one item per line; each line becomes one rotating message or headline line.</span>' : "";
+        return '<div class="field"><label for="' + id + '">' + esc(spec.label) + '</label>' + control + hint + '</div>';
+      }).join("");
+      var open = index === 0 ? " open" : "";
+      return '<details class="copy-group"' + open + '><summary>' + esc(group.name) + ' <span class="copy-group-count">' + group.fields.length + '</span></summary><div class="copy-group-body">' + fields + '</div></details>';
     }).join("");
   }
 
   function readDesignCopy(templateId) {
     var values = {};
+    var arrayKeys = WIG_STARTER_ARRAY_KEYS;
     document.querySelectorAll("#st-copy-controls [data-copy-key]").forEach(function (input) {
-      values[input.getAttribute("data-copy-key")] = input.value;
+      var key = input.getAttribute("data-copy-key");
+      var value = input.value;
+      if (arrayKeys.indexOf(key) !== -1) value = value.split(/\\r?\\n/).map(function (v) { return v.trim(); }).filter(Boolean).join(" | ");
+      values[key] = value;
     });
     return values;
   }
