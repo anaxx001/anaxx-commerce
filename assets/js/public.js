@@ -234,11 +234,10 @@
     }).join("");
   }
   /* ---------- Published copy corrections ----------
-     Some live rows still carry pre-launch wording we cannot stand behind:
-     a hero line that sounds like we resell templates, a "you edit it
-     yourself in the dashboard" claim for a client dashboard that is not
-     built and tested yet, a "live in days" promise with no conditions on
-     it, and a services subtitle that overclaims. Row Level Security makes
+     Some older database rows may still contain pre-launch wording. These exact-string
+     replacements keep the public site aligned with the current service: an
+     active vendor dashboard, WhatsApp ordering, a hosted Anaxx link by default,
+     and a 10–15 working-day estimate after deposit verification and materials. Row Level Security makes
      /admin the only writer for these tables, so each entry here swaps a
      field ONLY while it still holds the exact old string. The moment the
      copy is re-saved from the dashboard the entry stops matching and the
@@ -246,29 +245,29 @@
   var COPY_FIXES = {
     /* hero subtext: done-for-you storefront, not template resale */
     "We set small businesses up on a proven storefront template: your products, your colours, your name on it, with WhatsApp ordering wired in and someone to call after launch.":
-      "We build the storefront for you: your products, your prices, your colours, your name on it, with WhatsApp ordering wired in. It goes live on your own domain, and we stay reachable after launch.",
+      "We set up a polished storefront around your brand, load your starting catalogue and connect WhatsApp ordering. You get a private vendor dashboard to manage products, photos, prices, categories and availability. Customers send orders to your WhatsApp, and you confirm payment directly with them.",
     /* about: three clear thoughts, "founder-led studio" said once (in the kicker line) */
     "We build professional online storefronts for small and medium-sized businesses, helping them organise their products, establish their online presence and make ordering easier through WhatsApp.\n\nA founder-led digital commerce studio.":
-      "Anaxx Commerce is a small studio building storefronts for small businesses. You send the products, we set the store up, load the catalogue and hand it over on your own domain.\n\nWe believe a store should make your products easy to find, easy to trust and easy to order from on the phone your customers already use. The look matters, but selling comes first.\n\nWe work in plain language, one client at a time, mostly over WhatsApp. You get a clear timeline, a tested store, and someone still reachable after launch.",
+      "Anaxx Commerce is a digital commerce studio helping small and medium-sized businesses establish a professional online presence. We build each storefront, set up the initial catalogue and provide a private vendor dashboard for day-to-day product updates.\n\nEach business has its own brand, catalogue and account access. Customers browse on a mobile-friendly storefront, add items to a cart and send their order through WhatsApp. You confirm availability, delivery and payment directly with the customer.\n\nApplications are reviewed manually. We agree the scope and quotation before work starts, then stay available for launch support and ongoing care.",
     "A founder-led digital commerce studio. We build professional online storefronts for small and medium-sized businesses.":
-      "To give every small business a clear, trustworthy home online, without the cost and complexity of an enterprise platform.",
+      "Our mission is to give every small business a beautiful, trustworthy home on the internet — without the complexity of enterprise platforms.",
     /* services subtitle: name the four things actually delivered */
     "Everything you need to sell online, under one roof.":
       "A storefront built and deployed, a working catalogue, WhatsApp ordering, and someone to keep it running.",
     /* service 1: describe the delivered product, and gate the timeline */
     "Template Storefront Setup": "Storefront Setup",
     "Your store built on a proven storefront template: your products, your colours, your name on it. Live in days instead of months, at a price a small vendor can actually pay.":
-      "Your store built for you: your products, your colours, your name on it. Live in days once the deposit and your catalogue materials are in.",
+      "Your storefront is built around your brand, with the agreed scope and delivery timeline confirmed before work begins.",
     /* no self-serve catalogue editing until the client dashboard is tested */
     "Prices change, items sell out, new stock arrives. You edit it yourself in the dashboard, or send it to us and we do it.":
-      "Prices change, items sell out, new stock arrives. Send the changes on WhatsApp and we update the catalogue for you.",
+      "Manage your catalogue through your private vendor dashboard: add and edit products, update photos and prices, organise categories, and change availability.",
     "Can I update products myself?":
       "How do I change products or prices later?",
     "Yes. You get a login to your own dashboard where you can add products, change prices and mark items as sold out. If you would rather not touch it, send us the changes and we do them.":
-      "Send the changes on WhatsApp and we make them for you: new products, price changes, sold-out items, swapped photos. A dashboard where you can edit the catalogue yourself is in development, and it goes live for clients only after it has been tested.",
+      "Once your store is set up and your account is invited, use the private vendor dashboard to add or edit products, upload photos, update prices and categories, and change availability. We can still help when you need us. Applications are reviewed manually; submitting the form does not create a store or account.",
     /* timeline FAQ: clock starts at the deposit */
     "Most storefronts launch within one to two weeks, depending on how many products you have and how ready your photos and prices are. A short catalogue can go up faster.":
-      "The clock starts when the deposit is paid and your materials are in: product photos, names, prices and categories. From there most stores go live within one to two weeks, and a short catalogue can be faster.",
+      "Work begins after the deposit is verified and the required materials are received. The estimated delivery period is 10 to 15 working days from the later of those two events.",
     /* cost FAQ: it denied the ranges the cards now show */
     "Every store is different, so we provide a quotation after we know how many products you have and what you need. Message us and we will give you a straight figure, not a range.":
       "The Starter and Growth cards above show the current season range for each tier. Where you land inside that range depends on how many products you have and what the store needs. You get one clear figure before we start, no hidden add-ons."
