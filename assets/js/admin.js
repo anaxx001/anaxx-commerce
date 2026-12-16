@@ -314,8 +314,8 @@
       if (r2.error) throw r2.error;
       if (!r2.data || !r2.data.length) throw new Error("The first item moved, but the second did not. Reload and check the order before trying again.");
       await loadAll(); switchView(currentView);
-      await snapshot(table, a.id, Object.assign({}, a, { sort_order: b.sort_order }), "Reordered");
-      await snapshot(table, b.id, Object.assign({}, b, { sort_order: a.sort_order }), "Reordered");
+      await snapshotAfterChange(table, a.id, Object.assign({}, a, { sort_order: b.sort_order }), "Reordered");
+      await snapshotAfterChange(table, b.id, Object.assign({}, b, { sort_order: a.sort_order }), "Reordered");
     } catch (err) { toast("Could not reorder: " + (err.message || err)); }
   }
   async function toggleStatus(list, idx, table) {
@@ -327,7 +327,7 @@
       if (r.error) throw r.error;
       if (!r.data || !r.data.length) throw new Error("No record changed. The update may have been blocked by permissions.");
       await loadAll(); switchView(currentView);
-      await snapshot(table, item.id, Object.assign({}, item, { status: next }), "Status → " + next);
+      await snapshotAfterChange(table, item.id, Object.assign({}, item, { status: next }), "Status → " + next);
       toast("Status updated to " + next + ".");
     } catch (err) { toast("Could not update status: " + (err.message || err)); }
   }
@@ -338,6 +338,15 @@
     if (r.error) throw r.error;
     if (!r.data || !r.data.length) throw new Error("The change was saved, but its revision could not be recorded.");
     return r.data[0].id;
+  }
+  /* A post-change history entry is useful but cannot roll back an already
+     successful write. Report the history warning separately from the write. */
+  async function snapshotAfterChange(entityType, entityId, data, note) {
+    try { await snapshot(entityType, entityId, data, note); return true; }
+    catch (err) {
+      toast("The change was saved, but its latest revision could not be recorded: " + (err.message || err));
+      return false;
+    }
   }
 
   /* ---------- Image upload ---------- */
@@ -442,7 +451,7 @@
         var content = Object.assign({}, s.content || {}, { body: $("#sf-body").value.trim(), image_url: imgUrl });
         var row = { type: $("#sf-type").value, title: $("#sf-title").value.trim(), subtitle: $("#sf-subtitle").value.trim(), layout: $("#sf-layout").value, style_variant: $("#sf-style").value, status: $("#sf-status").value, is_visible: $("#sf-visible").checked, sort_order: s.sort_order || 0, content: content };
         if (s.id) row.id = s.id;
-        var saved = await saveRow("sections", row); await snapshot("sections", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderSections(); toast("Section saved. Use Preview drafts to check before publishing.");
+        var saved = await saveRow("sections", row); await snapshotAfterChange("sections", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderSections(); toast("Section saved. Use Preview drafts to check before publishing.");
       } catch (err) { toast("Error: " + err.message); }
     });
   }
@@ -475,7 +484,7 @@
         var f = $("#svc-file").files[0]; if (f) imgUrl = await uploadImage(f, "services");
         var row = { title: $("#svc-title").value.trim(), description: $("#svc-desc").value.trim(), icon: $("#svc-icon").value.trim(), image_url: imgUrl, status: $("#svc-status").value, sort_order: s.sort_order || 0 };
         if (s.id) row.id = s.id;
-        var saved = await saveRow("services", row); await snapshot("services", saved.id, saved, "Saved");
+        var saved = await saveRow("services", row); await snapshotAfterChange("services", saved.id, saved, "Saved");
         closeModal(); await loadAll(); renderServices(); toast("Service saved.");
       } catch (err) { toast("Error: " + err.message); }
     });
@@ -508,7 +517,7 @@
         var imgUrl = $("#pf-img").value.trim(); var f = $("#pf-file").files[0]; if (f) imgUrl = await uploadImage(f, "portfolio");
         var row = { title: $("#pf-title").value.trim(), category: $("#pf-cat").value.trim(), description: $("#pf-desc").value.trim(), image_url: imgUrl, project_url: $("#pf-url").value.trim(), is_demo: $("#pf-demo").checked, status: $("#pf-status").value, sort_order: p.sort_order || 0 };
         if (p.id) row.id = p.id;
-        var saved = await saveRow("portfolio_projects", row); await snapshot("portfolio_projects", saved.id, saved, "Saved");
+        var saved = await saveRow("portfolio_projects", row); await snapshotAfterChange("portfolio_projects", saved.id, saved, "Saved");
         closeModal(); await loadAll(); renderPortfolio(); toast("Project saved.");
       } catch (err) { toast("Error: " + err.message); }
     });
@@ -540,7 +549,7 @@
       e.preventDefault();
       var row = { name: $("#pr-name").value.trim(), price: $("#pr-price").value.trim(), description: $("#pr-desc").value.trim(), features: $("#pr-feats").value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean), is_featured: $("#pr-feat").checked, status: $("#pr-status").value, sort_order: p.sort_order || 0 };
       if (p.id) row.id = p.id;
-      try { var saved = await saveRow("pricing_packages", row); await snapshot("pricing_packages", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderPricing(); toast("Package saved."); }
+      try { var saved = await saveRow("pricing_packages", row); await snapshotAfterChange("pricing_packages", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderPricing(); toast("Package saved."); }
       catch (err) { toast("Error: " + err.message); }
     });
   }
@@ -569,7 +578,7 @@
       e.preventDefault();
       var row = { question: $("#fq-q").value.trim(), answer: $("#fq-a").value.trim(), status: $("#fq-s").value, sort_order: f.sort_order || 0 };
       if (f.id) row.id = f.id;
-      try { var saved = await saveRow("faqs", row); await snapshot("faqs", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderFaqs(); toast("FAQ saved."); } catch (err) { toast("Error: " + err.message); }
+      try { var saved = await saveRow("faqs", row); await snapshotAfterChange("faqs", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderFaqs(); toast("FAQ saved."); } catch (err) { toast("Error: " + err.message); }
     });
   }
 
@@ -596,7 +605,7 @@
       e.preventDefault();
       var row = { name: $("#tm-name").value.trim(), role: $("#tm-role").value.trim(), quote: $("#tm-quote").value.trim(), rating: +$("#tm-rating").value || 5, status: $("#tm-s").value, sort_order: t.sort_order || 0 };
       if (t.id) row.id = t.id;
-      try { var saved = await saveRow("testimonials", row); await snapshot("testimonials", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderTestimonials(); toast("Testimonial saved."); } catch (err) { toast("Error: " + err.message); }
+      try { var saved = await saveRow("testimonials", row); await snapshotAfterChange("testimonials", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderTestimonials(); toast("Testimonial saved."); } catch (err) { toast("Error: " + err.message); }
     });
   }
 
@@ -635,7 +644,7 @@
       e.preventDefault();
       var row = { label: $("#nv-label").value.trim(), url: $("#nv-url").value.trim(), status: $("#nv-s").value, sort_order: n.sort_order || 0 };
       if (n.id) row.id = n.id;
-      try { var saved = await saveRow("nav_items", row); await snapshot("nav_items", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderNavSocial(); toast("Saved."); } catch (err) { toast("Error: " + err.message); }
+      try { var saved = await saveRow("nav_items", row); await snapshotAfterChange("nav_items", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderNavSocial(); toast("Saved."); } catch (err) { toast("Error: " + err.message); }
     });
   }
   function socialForm(s) {
@@ -646,7 +655,7 @@
       e.preventDefault();
       var row = { platform: $("#sc-p").value.trim(), url: $("#sc-u").value.trim(), status: $("#sc-s").value, sort_order: s.sort_order || 0 };
       if (s.id) row.id = s.id;
-      try { var saved = await saveRow("social_links", row); await snapshot("social_links", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderNavSocial(); toast("Saved."); } catch (err) { toast("Error: " + err.message); }
+      try { var saved = await saveRow("social_links", row); await snapshotAfterChange("social_links", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderNavSocial(); toast("Saved."); } catch (err) { toast("Error: " + err.message); }
     });
   }
 
@@ -1231,7 +1240,7 @@
       var res = await db.from("site_settings").upsert({ key: k, value: map[k] }, { onConflict: "key" });
       if (res.error) throw res.error;
     }
-    await snapshot("site_settings", "all", map, "Settings saved");
+    await snapshotAfterChange("site_settings", "all", map, "Settings saved");
     await loadAll(); toast("Settings saved and published.");
   }
 
@@ -1268,7 +1277,7 @@
           var r = await db.from("site_settings").upsert({ key: keys[i], value: String(snap[keys[i]] == null ? "" : snap[keys[i]]) }, { onConflict: "key" });
           if (r.error) throw r.error;
         }
-        await snapshot("site_settings", "all", snap, "Restored from revision " + rev.id.slice(0, 8));
+        await snapshotAfterChange("site_settings", "all", snap, "Restored from revision " + rev.id.slice(0, 8));
         await loadAll(); renderRevisions(); toast("Site settings restored successfully.");
         return;
       }
@@ -1282,7 +1291,7 @@
         clean.id = rev.entity_id;
         var recreated = await db.from(table).insert([clean]).select().single();
         if (recreated.error) throw recreated.error;
-        await snapshot(rev.entity_type, rev.entity_id, recreated.data, "Restored deleted record from revision " + rev.id.slice(0, 8));
+        await snapshotAfterChange(rev.entity_type, rev.entity_id, recreated.data, "Restored deleted record from revision " + rev.id.slice(0, 8));
         await loadAll(); renderRevisions(); toast("Deleted record restored successfully.");
         return;
       }
@@ -1292,7 +1301,7 @@
       var res = await db.from(table).update(clean).eq("id", rev.entity_id).select();
       if (res.error) throw res.error;
       if (!res.data || !res.data.length) { toast("Restore failed: no rows updated."); return; }
-      await snapshot(rev.entity_type, rev.entity_id, res.data[0], "Restored from revision " + rev.id.slice(0, 8));
+      await snapshotAfterChange(rev.entity_type, rev.entity_id, res.data[0], "Restored from revision " + rev.id.slice(0, 8));
       await loadAll(); renderRevisions(); toast("Revision restored successfully.");
     } catch (err) {
       toast("Restore failed: " + (err.message || err));
