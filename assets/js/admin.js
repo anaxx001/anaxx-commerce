@@ -325,6 +325,7 @@
       await loadAll(); switchView(currentView);
       await snapshotAfterChange(table, a.id, Object.assign({}, a, { sort_order: b.sort_order }), "Reordered");
       await snapshotAfterChange(table, b.id, Object.assign({}, b, { sort_order: a.sort_order }), "Reordered");
+      toast("Order updated.");
     } catch (err) { toast("Could not reorder: " + (err.message || err)); }
   }
   async function toggleStatus(list, idx, table) {
