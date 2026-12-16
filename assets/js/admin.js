@@ -1736,11 +1736,9 @@
     return '<span class="hint">in stock</span>';
   }
 
-  /* Columns that only exist after database/migration_010_store_socials.sql
-     (proposed). PostgREST answers 400/42703 for a column it cannot see, so the
-     first query asks for everything and a failure retries the guaranteed set:
-     the Stores view keeps working on a database where the migration has not
-     been applied yet, and picks the fields up with no code change once it has. */
+  /* Store social and pickup columns are part of the current schema (migration_010).
+     Keep the fallback query for resilience if an older or partially restored
+     database is ever connected, without blocking the core Stores view. */
   var STORE_OPTIONAL_COLUMNS = "instagram_url,tiktok_url,facebook_url,x_url,pickup_line,pickup_note";
   var storeColumnsOptional = true;
   var STORE_BASE_COLUMNS = "id,name,slug,status,owner_email,whatsapp_number,tagline,logo_url,theme,currency,live_url,repo_url,cloudflare_project,customer_name,tier,notes,created_at,store_products(count)";
@@ -1751,10 +1749,8 @@
       res = await db.from("stores")
         .select(STORE_BASE_COLUMNS + "," + STORE_OPTIONAL_COLUMNS)
         .order("created_at", { ascending: false });
-      /* PostgREST answers 400 when a selected column does not exist yet, which
-         is exactly the state before migration_010 is applied. Remember that so
-         the page costs one failed request in total, not one per reload, and
-         keep the Stores view working with the base columns. */
+      /* If an older or partially restored database lacks optional social/pickup
+         columns, remember that and retry with the guaranteed base columns. */
       if (res.error) storeColumnsOptional = false;
     }
     if (!storeColumnsOptional) {
@@ -1800,7 +1796,7 @@
   function renderStores() {
     var el = $("#stores-list"); if (!el) return;
     if (!storesState.ready) {
-      el.innerHTML = '<tr><td colspan="4"><div class="empty"><strong>The store list could not be loaded.</strong><br>Run <code>database/migration_006_stores.sql</code> in the Supabase SQL editor, then reload this page.<br><span class="hint">' + esc(storesState.error) + "</span></div></td></tr>";
+      el.innerHTML = '<tr><td colspan="4"><div class="empty"><strong>The store list could not be loaded.</strong><br>Check the connection, admin permissions and database response below. Do not recreate or rerun the original store migration on the live database.<br><span class="hint">' + esc(storesState.error) + "</span></div></td></tr>";
       return;
     }
     if (!cache.stores.length) {
@@ -1940,7 +1936,8 @@
     var linkRow = $("#store-linkrow");
     if (linkRow) {
       var url = storeOpenUrl(s);
-      var external = !!(s.live_url || "").trim();
+      var savedLiveUrl = (s.live_url || "").trim();
+      var external = !!savedLiveUrl && !isRuntimeUrl(savedLiveUrl);
       linkRow.hidden = false;
       linkRow.innerHTML =
         '<label class="store-link-label" for="store-link-input">' + (external ? "Live store link" : "Store link") + "</label>" +
@@ -1955,7 +1952,7 @@
             ? "Built-in storefront \u2014 anyone with this link sees the store."
             : "Built-in storefront (draft) \u2014 only your preview opens it until you publish.")) + "</span>";
       if (!external) {
-        linkRow.innerHTML += '<span class="hint">No live URL saved for this store, so the link above points at the built-in <code>/store?s=' + esc(s.slug) + '</code> page.</span>';
+        linkRow.innerHTML += '<span class="hint">No live URL is saved, so the link above uses the shared runtime at <code>/s/' + esc(s.slug) + '</code>.</span>';
       }
       var copyBtn = $("#store-copy-btn");
       if (copyBtn) copyBtn.addEventListener("click", function () { copyText(url, copyBtn); });
@@ -2033,7 +2030,7 @@
     if (res.error) {
       var missing = /does not exist|schema cache/i.test(res.error.message || "");
       body.innerHTML = '<div class="empty">' + (missing
-        ? "Vendor logins are not set up in this database yet. Run <code>database/migration_007_store_members.sql</code> in Supabase, then reload."
+        ? "The vendor-login table could not be found or accessed. Check the live schema and admin permissions; do not blindly rerun the original migration."
         : "Could not load vendor logins: " + esc(res.error.message)) + "</div>";
       return;
     }
