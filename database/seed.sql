@@ -10,13 +10,13 @@ insert into public.site_settings (key, value) values
 ('business_name', 'Anaxx Commerce'),
 ('tagline', 'Your business deserves its own space online.'),
 ('hero_title', 'Your business deserves its own space online.'),
-('hero_subtitle', 'We design and build custom online storefronts for small and medium-sized businesses — with product catalogues, WhatsApp ordering, and ongoing care, so you can sell with confidence from day one.'),
+('hero_subtitle', 'We set up a polished storefront around your brand, load your starting catalogue and connect WhatsApp ordering. You get a private vendor dashboard to manage products, photos, prices, categories and availability. Customers send orders to your WhatsApp, and you confirm payment directly with them.'),
 ('hero_primary_cta_label', 'Explore Our Services'),
 ('hero_primary_cta_url', '#services'),
 ('hero_secondary_cta_label', 'View Our Work'),
 ('hero_secondary_cta_url', '#portfolio'),
 ('about_title', 'A digital commerce studio built for growing businesses'),
-('about_body', E'Anaxx Commerce helps small and medium-sized businesses establish a professional online presence through custom-built online storefronts. We combine elegant design, clear product presentation, and simple ordering — including WhatsApp checkout — so your customers can browse, choose, and buy with ease.\n\nOur approach is personal and practical: we listen first, design around your brand, set up your catalogue with care, and stay with you after launch for maintenance, updates, and growth.'),
+('about_body', E'Anaxx Commerce is a digital commerce studio helping small and medium-sized businesses establish a professional online presence. We build each storefront, set up the initial catalogue and provide a private vendor dashboard for day-to-day product updates.\n\nEach business has its own brand, catalogue and account access. Customers browse on a mobile-friendly storefront, add items to a cart and send their order through WhatsApp. You confirm availability, delivery and payment directly with the customer.\n\nApplications are reviewed manually. We agree the scope and quotation before work starts, then stay available for launch support and ongoing care.'),
 ('about_mission', 'Our mission is to give every small business a beautiful, trustworthy home on the internet — without the complexity of enterprise platforms.'),
 ('whatsapp_number', ''),
 ('email', ''),
@@ -52,7 +52,7 @@ insert into public.services (title, description, icon, sort_order) values
 ('WhatsApp Ordering Integration', 'Customers order in the app they already use. One tap sends their order straight to your WhatsApp.', 'chat', 3),
 ('Catalogue Management', 'Add, update, and retire products anytime — your store stays accurate without touching code.', 'edit', 4),
 ('Maintenance & Updates', 'Ongoing care for your store: updates, backups, security, and small improvements as you grow.', 'shield', 5),
-('Domain & Deployment', 'We configure your custom domain and deploy your store on fast, secure hosting — handled end to end.', 'globe', 6);
+('Store Hosting & Launch', 'We configure and publish your storefront on its hosted Anaxx link, then help you check it before launch.', 'globe', 6);
 
 -- Portfolio (demonstrations only)
 insert into public.portfolio_projects (title, category, description, is_demo, sort_order) values
@@ -68,9 +68,9 @@ insert into public.pricing_packages (name, price, description, features, sort_or
 -- FAQs
 insert into public.faqs (question, answer, sort_order) values
 ('How long does it take to launch my store?', 'Most storefronts launch within a few weeks, depending on catalogue size and readiness of your product photos and descriptions. We confirm a timeline during consultation.', 1),
-('Do I need my own domain?', 'No — we can start you on a free subdomain and configure your custom domain whenever you are ready. Domain configuration is included in our service.', 2),
-('How do customers pay me?', 'Orders come to you via WhatsApp, where you confirm details and arrange payment in the way that suits your business — transfer, card link, or cash on delivery.', 3),
-('Can I update products myself?', 'Yes. Your catalogue is managed through our admin dashboard, and we can also handle updates for you under a care plan.', 4);
+('Do I need my own domain?', 'Your store launches on a hosted Anaxx link. Custom-domain support is not part of the current standard setup, so we only discuss it when we have confirmed it can be supported for your store.', 2),
+('How do customers pay me?', 'Customers send their cart to your WhatsApp. You confirm availability, delivery and payment directly with them. The current storefront setup does not take online card payments.', 3),
+('Can I update products myself?', 'Yes. Once your store is set up and your account is invited, use the private vendor dashboard to add or edit products, upload photos, update prices and categories, and change availability. Applications are reviewed manually; submitting the form does not create a store or account.', 4);
 
 -- Sections
 insert into public.sections (type, title, subtitle, layout, style_variant, sort_order) values
