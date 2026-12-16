@@ -1349,9 +1349,18 @@
         var inUse = findInUse(url);
         if (inUse.length) { toast("Cannot delete — in use by: " + inUse.join(", ")); return; }
         if (!window.confirm("Delete image “" + path + "” permanently?")) return;
+        b.disabled = true;
         db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").remove([path]).then(function (res) {
-          if (res.error) toast("Delete failed: " + res.error.message);
-          else { toast("Image deleted."); renderMedia(); }
+          if (res.error) { b.disabled = false; toast("Delete failed: " + res.error.message); return; }
+          if (!res.data || !res.data.some(function (item) { return item.name === path || item.name === path.split("/").pop(); })) {
+            b.disabled = false;
+            toast("The storage service did not confirm deletion. Refresh the library and check the file.");
+            return;
+          }
+          toast("Image deleted."); renderMedia();
+        }).catch(function (err) {
+          b.disabled = false;
+          toast("Delete failed: " + ((err && err.message) || "network error"));
         });
       }); });
     } catch (err) {
