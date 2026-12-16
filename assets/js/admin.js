@@ -1718,8 +1718,18 @@
         .order("created_at", { ascending: false });
     }
     if (res.error) {
+      /* One retry before giving up: a load that races the session being
+         restored, or a request the browser aborts mid-flight, used to leave the
+         Stores view claiming the tables do not exist, which is a false and
+         alarming message about the whole database. */
+      await new Promise(function (r) { setTimeout(r, 800); });
+      res = await db.from("stores")
+        .select(storeColumnsOptional ? STORE_BASE_COLUMNS + "," + STORE_OPTIONAL_COLUMNS : STORE_BASE_COLUMNS)
+        .order("created_at", { ascending: false });
+    }
+    if (res.error) {
       storesState.ready = false;
-      storesState.error = res.error.message || "unknown error";
+      storesState.error = res.error.message || res.error.details || res.error.hint || "the request failed";
       cache.stores = [];
       return;
     }
@@ -1745,7 +1755,7 @@
   function renderStores() {
     var el = $("#stores-list"); if (!el) return;
     if (!storesState.ready) {
-      el.innerHTML = '<tr><td colspan="4"><div class="empty"><strong>The stores tables are not in this database yet.</strong><br>Run <code>database/migration_006_stores.sql</code> in the Supabase SQL editor, then reload this page.<br><span class="hint">' + esc(storesState.error) + "</span></div></td></tr>";
+      el.innerHTML = '<tr><td colspan="4"><div class="empty"><strong>The store list could not be loaded.</strong><br>Run <code>database/migration_006_stores.sql</code> in the Supabase SQL editor, then reload this page.<br><span class="hint">' + esc(storesState.error) + "</span></div></td></tr>";
       return;
     }
     if (!cache.stores.length) {
