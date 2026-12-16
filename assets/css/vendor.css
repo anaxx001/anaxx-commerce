@@ -13,6 +13,8 @@
 }
 .vendor-body [hidden]{display:none !important;}
 
+.monogram img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit;}
+
 /* ---------- auth screen ---------- */
 .vendor-auth .login-card{max-width:420px;}
 .vendor-tabs{
