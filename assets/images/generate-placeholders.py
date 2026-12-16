@@ -3,11 +3,12 @@
 Run:  python3 assets/images/generate-placeholders.py
 Outputs (next to this script):
   og-default.png  - 1200x630 social share card
-  favicon.svg     - "A" monogram
+  favicon.svg     - the actual copper Anaxx mark, embedded from anaxx-mark-121x72.png
 
-Plain PIL, no external assets. Colours match assets/css/main.css
+The favicon embeds the mark so it remains self-contained. Colours match assets/css/main.css
 (charcoal #1C1B18, ivory #FAF7F1, bronze #A67C44, light bronze #C9A96A).
 """
+import base64
 import os
 from PIL import Image, ImageDraw, ImageFont
 
@@ -68,19 +69,21 @@ def make_og():
     return out
 
 
-FAVICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Anaxx Commerce">
-  <rect width="100" height="100" rx="22" fill="#1C1B18"/>
-  <path fill-rule="evenodd" d="M50 22 L73 78 H62.5 L58 66 H42 L37.5 78 H27 Z M50 40.5 L44.5 57 H55.5 Z" fill="#C9A96A"/>
-</svg>
-"""
-
-
 def make_favicon():
+    mark_path = os.path.join(HERE, "anaxx-mark-121x72.png")
+    if not os.path.exists(mark_path):
+        raise SystemExit("Anaxx mark not found: %s" % mark_path)
+    with open(mark_path, "rb") as fh:
+        mark = base64.b64encode(fh.read()).decode("ascii")
+    favicon = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Anaxx Commerce">
+  <rect width="100" height="100" rx="22" fill="#0B0A09"/>
+  <image href="data:image/png;base64,%s" x="5" y="23" width="90" height="54" preserveAspectRatio="xMidYMid meet"/>
+</svg>
+""" % mark
     out = os.path.join(HERE, "favicon.svg")
     with open(out, "w", encoding="utf-8") as fh:
-        fh.write(FAVICON)
+        fh.write(favicon)
     return out
-
 
 if __name__ == "__main__":
     print(make_og())
