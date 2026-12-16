@@ -15,7 +15,9 @@
 #                                   inline is needed (runtime style attributes
 #                                   and CSS variables). fonts.googleapis.com
 #                                   serves the @font-face stylesheet itself.
-#   img-src     'self' data: https: local images, inline data URIs, and
+#   img-src     'self' data: blob: https: local images, inline data URIs,
+#                                   blob: previews of a file picked in the
+#                                   admin before it is uploaded, and
 #                                   admin-uploaded images from Supabase Storage.
 #   connect-src 'self' + Supabase   the SDK talks to https://<ref>.supabase.co.
 #   font-src    'self' data: https://fonts.gstatic.com
@@ -31,7 +33,7 @@
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; font-src 'self' data: https://fonts.gstatic.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co; font-src 'self' data: https://fonts.gstatic.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'
 
 /admin/*
   X-Robots-Tag: noindex, nofollow
