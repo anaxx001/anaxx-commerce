@@ -1433,3 +1433,14 @@ html[data-theme="dark"] .doc-type{background:#181510;border-color:#4A463C}
 .img-preview[data-state="err"] .hint{color:#B3261E}
 @keyframes img-preview-bar{0%{left:-40%}100%{left:100%}}
 @media (prefers-reduced-motion:reduce){.img-preview .bar::after{animation:none;left:0;width:100%;opacity:.6}}
+
+/* Store-specific copy editor: keep the long template field catalogue organised. */
+.copy-group{border:1px solid var(--line,#ded6ca);border-radius:12px;margin:10px 0;background:rgba(255,255,255,.025);overflow:hidden}
+.copy-group>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;cursor:pointer;font-weight:650;list-style:none}
+.copy-group>summary::-webkit-details-marker{display:none}
+.copy-group>summary:after{content:"+";font-size:1.2rem;color:var(--accent,#b98b58)}
+.copy-group[open]>summary:after{content:"−"}
+.copy-group-count{margin-left:auto;font-size:.78rem;font-weight:500;opacity:.65}
+.copy-group-body{padding:0 14px 12px}
+.copy-group .field:last-child{margin-bottom:0}
+.copy-group textarea{min-height:76px}
