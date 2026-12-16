@@ -20,7 +20,7 @@ insert into public.site_settings (key, value) values
 ('about_body', E'Anaxx Commerce is a digital commerce studio helping small and medium-sized businesses establish a professional online presence. We build each storefront, set up the initial catalogue and provide a private vendor dashboard for day-to-day product updates.\n\nEach business has its own brand, catalogue and account access. Customers browse on a mobile-friendly storefront, add items to a cart and send their order through WhatsApp. You confirm availability, delivery and payment directly with the customer.\n\nApplications are reviewed manually. We agree the scope and quotation before work starts, then stay available for launch support and ongoing care.'),
 ('about_mission', 'Our mission is to give every small business a beautiful, trustworthy home on the internet — without the complexity of enterprise platforms.'),
 ('whatsapp_number', ''),
-('email', ''),
+('email', 'anaxxprime@gmail.com'),
 ('address', ''),
 ('seo_title', 'Anaxx Commerce — Your business deserves its own space online'),
 ('seo_description', 'A digital commerce studio helping small businesses launch branded online storefronts with catalogue setup, WhatsApp ordering, private vendor dashboards and ongoing support.'),
