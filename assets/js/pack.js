@@ -55,9 +55,14 @@
     ta.value = text; ta.setAttribute("readonly", "");
     ta.style.cssText = "position:fixed;top:0;left:-9999px;opacity:0";
     document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); done(); }
-    catch (e) { window.prompt("Copy this text:", text); }
+    var copied = false;
+    try { copied = document.execCommand("copy"); } catch (e) {}
     document.body.removeChild(ta);
+    if (copied) done();
+    else {
+      toast("Automatic copying isn't available. Copy the text from the prompt.");
+      window.prompt("Copy this text:", text);
+    }
   }
 
   function getJSON(path) {
