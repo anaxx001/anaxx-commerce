@@ -2315,3 +2315,17 @@ main .section:not(#home) .container>.lead{
   #home .device-showcase .dev-desk,#home .device-showcase .dev-phone{transform:none}
   #services .card,#benefits .card,#pricing .price-card{transition:none}
 }
+
+
+/* v10.1 — keep the portfolio project surfaces unmistakably dark. */
+#portfolio .showcase{
+  background:#17130F!important;
+  border-color:rgba(232,189,145,.24);
+}
+#portfolio .showcase-body{
+  background:linear-gradient(155deg,#211B16 0%,#17130F 100%);
+  color:#F7F0E5;
+}
+#portfolio .showcase-body h3{color:#F7F0E5}
+#portfolio .showcase-body p{color:rgba(247,240,229,.76)}
+#portfolio .showcase-link{color:#E8BD91!important}
