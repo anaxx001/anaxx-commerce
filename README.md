@@ -152,7 +152,7 @@ The standard storefront launches on its hosted Anaxx link. A custom domain is **
 | Navigation & Social | Navigation tab | Manage header links and footer social links. |
 | Enquiries | Enquiries | View, open, mark new/contacted/resolved, delete. Public can submit but never read. |
 | Site Settings | Settings | Business name, tagline, hero + CTAs, hero image, About, WhatsApp/email/address, SEO, logo/favicon/OG image and design controls. |
-| Stores & access | Admin → Stores | Owner creates/deletes stores, sets their tier and status, and attaches vendor email access. Store creation and vendor approval remain owner-controlled. |
+| Stores & access | Admin → Stores | Owner creates/deletes stores, selects a supported template and tier, sets draft/live status, and attaches vendor email access. Stores are database records served by the shared storefront runtime; creation does not trigger a per-store build or deployment. |
 | Vendor applications | `/apply` and Admin → Applications | Public submissions are reviewed manually. Applying does not create a store, login, or vendor membership. |
 | Vendor portal | `/vendor.html` | An invited vendor signs up or signs in with the email attached by the owner and manages only their assigned store. |
 | Client intake | `/intake/` | Private onboarding and project-detail collection for clients after initial contact. |
@@ -238,7 +238,9 @@ Eight changes made to harden the site and stop it lying to visitors. All plain H
 - Vendor applications are stored separately from client intakes. An application is only a request for review; the owner must approve the business, create the store, and attach the vendor email before that person can access the vendor portal.
 - The vendor portal is `/vendor.html`. It uses store membership and row-level security so a vendor can manage only the store or stores assigned to their account.
 - The standard storefront order flow is WhatsApp. The customer and vendor agree availability, delivery, and payment directly; the storefront does not process card payments.
-- The default public storefront address is the hosted Anaxx link. Custom-domain work is optional and must be confirmed separately.
+- **Storefront runtime:** the separate `anaxx-storefront-runtime` project serves database-backed stores at `https://anaxx-storefront-preview.pages.dev/s/<slug>`. A new store is a row in Supabase; its template marker and tier select the storefront experience. Creating or editing a store does not build or deploy a separate site.
+- The admin writes the runtime URL to `stores.live_url` when a store is created and updates it when the slug changes. The owner and vendor portals use that saved URL; when it is missing, their fallback is the same shared-runtime route, not the retired `/store.html?s=...` renderer.
+- The default public storefront address is the hosted Anaxx runtime link. Custom-domain work is optional and must be confirmed separately.
 - This README is project guidance, not a live database-status report. Verify the Supabase project before applying migrations or changing account settings.
 
 
