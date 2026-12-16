@@ -5,7 +5,7 @@ Outputs (next to this script):
   og-default.png  - 1200x630 social share card
   favicon.svg     - the actual copper Anaxx mark, embedded from anaxx-mark-121x72.png
 
-The favicon embeds the mark so it remains self-contained. Colours match assets/css/main.css
+Uses the real Anaxx copper mark for both the social card and self-contained favicon. Colours match assets/css/main.css
 (charcoal #1C1B18, ivory #FAF7F1, bronze #A67C44, light bronze #C9A96A).
 """
 import base64
@@ -48,10 +48,12 @@ def make_og():
     tile = 132
     tx, ty = (W - tile) // 2, 96
     d.rounded_rectangle([tx, ty, tx + tile, ty + tile], radius=28, fill=CHARCOAL)
-    mono = font(SERIF_B, 86)
-    b = d.textbbox((0, 0), "A", font=mono)
-    d.text((tx + (tile - (b[2] - b[0])) / 2 - b[0], ty + (tile - (b[3] - b[1])) / 2 - b[1] - 4),
-           "A", font=mono, fill=BRONZE_LIGHT)
+    mark_path = os.path.join(HERE, "anaxx-mark-121x72.png")
+    if not os.path.exists(mark_path):
+        raise SystemExit("Anaxx mark not found: %s" % mark_path)
+    mark = Image.open(mark_path).convert("RGB")
+    mark.thumbnail((112, 68), Image.LANCZOS)
+    img.paste(mark, (tx + (tile - mark.width) // 2, ty + (tile - mark.height) // 2))
 
     centred(d, "ANAXX COMMERCE", font(SERIF_B, 84), 272, CHARCOAL, W)
 
