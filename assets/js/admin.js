@@ -288,6 +288,15 @@
     var r2 = await db.from(table).insert([row]).select().single(); if (r2.error) throw r2.error; return r2.data;
   }
   async function deleteRow(table, id) {
+    /* Main-site content deletions are recoverable: save the full row before
+       removing it. Store products/categories are deliberately excluded from
+       this content revision system. */
+    if (TABLE_MAP && TABLE_MAP[table]) {
+      var before = await db.from(table).select("*").eq("id", id).maybeSingle();
+      if (before.error) throw before.error;
+      if (!before.data) throw new Error("This record no longer exists. Reload before deleting it.");
+      await snapshot(table, id, before.data, "Auto-saved before deletion");
+    }
     var r = await db.from(table).delete().eq("id", id).select("id");
     if (r.error) throw r.error;
     if (!r.data || !r.data.length) throw new Error("No record was deleted. It may already be gone or the database denied the operation.");
@@ -1266,16 +1275,24 @@
       /* Content rows: verify the row still exists (no silent failure) */
       var cur = await db.from(table).select("*").eq("id", rev.entity_id).maybeSingle();
       if (cur.error) throw cur.error;
-      if (!cur.data) { toast("Restore failed: the original record no longer exists (it was deleted)."); return; }
+      var clean = Object.assign({}, snap);
+      delete clean.created_at; delete clean.updated_at;
+      if (!cur.data) {
+        /* A pre-delete snapshot can recreate the row with its original id. */
+        clean.id = rev.entity_id;
+        var recreated = await db.from(table).insert([clean]).select().single();
+        if (recreated.error) throw recreated.error;
+        await snapshot(rev.entity_type, rev.entity_id, recreated.data, "Restored deleted record from revision " + rev.id.slice(0, 8));
+        await loadAll(); renderRevisions(); toast("Deleted record restored successfully.");
+        return;
+      }
       /* Preserve current state as a new revision before overwriting */
       await snapshot(rev.entity_type, rev.entity_id, cur.data, "Auto-saved before restore");
-      /* Strip immutable fields */
-      var clean = Object.assign({}, snap);
-      delete clean.id; delete clean.created_at; delete clean.updated_at;
+      delete clean.id;
       var res = await db.from(table).update(clean).eq("id", rev.entity_id).select();
       if (res.error) throw res.error;
-      if (!res.data || !res.data.length) { toast("Restore failed: no rows updated. The record may have been deleted."); return; }
-      await snapshot(rev.entity_type, rev.entity_id, clean, "Restored from revision " + rev.id.slice(0, 8));
+      if (!res.data || !res.data.length) { toast("Restore failed: no rows updated."); return; }
+      await snapshot(rev.entity_type, rev.entity_id, res.data[0], "Restored from revision " + rev.id.slice(0, 8));
       await loadAll(); renderRevisions(); toast("Revision restored successfully.");
     } catch (err) {
       toast("Restore failed: " + (err.message || err));
