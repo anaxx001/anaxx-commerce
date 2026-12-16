@@ -1,0 +1,19 @@
+# Local dependencies and generated output
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.env.example
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Local test and browser output
+playwright-report/
+test-results/
+coverage/
