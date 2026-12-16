@@ -1,6 +1,6 @@
 # ANAXX COMMERCE — Business Website + Admin CMS
 
-A complete, production-quality business website with a private Supabase-powered admin dashboard. Public visitors see a polished storefront site; the owner manages every heading, service, project, price, FAQ, testimonial, section, and setting from `/admin` — no code changes or redeploys needed.
+The Anaxx Commerce public website and owner admin CMS, with a separate vendor portal, manual vendor-application review, client intake pages, and a multi-store catalogue system. The owner manages the business website and store access; each invited vendor can manage only the store linked to their account.
 
 **Brand message:** *“Your business deserves its own space online.”*
 
@@ -12,7 +12,11 @@ A complete, production-quality business website with a private Supabase-powered 
 anaxx-commerce/
 ├── index.html                  # Public website (single-page with anchored sections)
 ├── admin/
-│   └── index.html              # Admin dashboard (login + CMS)
+│   └── index.html              # Owner admin dashboard (CMS + store management)
+├── vendor.html                 # Invite-gated vendor portal
+├── apply/                      # Public vendor application form (manual review)
+├── intake/                     # Private client intake flow
+├── pack/                       # Client documents and onboarding forms
 ├── assets/
 │   ├── css/
 │   │   ├── main.css            # Public site styles
@@ -30,9 +34,7 @@ anaxx-commerce/
 │   ├── schema.sql              # Tables, indexes, triggers, storage bucket
 │   ├── policies.sql            # Row Level Security policies
 │   ├── seed.sql                # Initial content
-│   ├── migration_002_refinements.sql  # v2: design defaults + RLS verify (non-destructive)
-│   ├── migration_003_enquiry_protection.sql  # v3: server-side enquiry rate-limit trigger
-│   └── migration_004_hardening.sql  # v4: is_admin() search_path + enquiry insert policy
+│   └── migration_002…migration_016_*.sql  # Ordered refinements, stores, vendor access, intake and public-copy updates
 ├── .env.example                # Environment template
 ├── _headers                    # Cloudflare Pages security headers (incl. CSP)
 ├── robots.txt                  # Crawler rules (allow all, block /admin/)
@@ -134,12 +136,9 @@ The `_headers` file is picked up automatically by Cloudflare Pages.
 
 ---
 
-## 7. Connect a custom domain
+## 7. Custom domains
 
-1. Cloudflare Pages → your project → **Custom domains → Set up a custom domain**.
-2. Enter your domain (e.g. `anaxxcommerce.com`) and follow the DNS prompts (Cloudflare usually adds the CNAME automatically if your DNS is on Cloudflare).
-3. Wait for DNS propagation (usually minutes), then verify HTTPS is active.
-4. Update Supabase **Authentication → URL Configuration** with the new domain so password-reset emails redirect correctly.
+The standard storefront launches on its hosted Anaxx link. A custom domain is **not included by default** and should only be offered when support, ownership, DNS access, registration, and renewal costs have been confirmed in the client's quotation. If a custom domain is approved, connect it in Cloudflare Pages → **Custom domains**, verify HTTPS, and add the final domain to Supabase Authentication → URL Configuration for any auth redirects.
 
 ---
 
@@ -152,7 +151,11 @@ The `_headers` file is picked up automatically by Cloudflare Pages.
 | Services / Portfolio / Pricing / FAQs / Testimonials | Respective tabs | Full CRUD + ↑↓ reorder + Publish/Draft toggle. Portfolio has a DEMO flag. Pricing features are one-per-line. |
 | Navigation & Social | Navigation tab | Manage header links and footer social links. |
 | Enquiries | Enquiries | View, open, mark new/contacted/resolved, delete. Public can submit but never read. |
-| Site Settings | Settings | Business name, tagline, hero + CTAs, hero image (optional — replaces the illustrative storefront mock), About, WhatsApp/email/address, SEO, logo/favicon/OG image, **plus Design controls** (colours, fonts, button style, radius, presets). |
+| Site Settings | Settings | Business name, tagline, hero + CTAs, hero image, About, WhatsApp/email/address, SEO, logo/favicon/OG image and design controls. |
+| Stores & access | Admin → Stores | Owner creates/deletes stores, sets their tier and status, and attaches vendor email access. Store creation and vendor approval remain owner-controlled. |
+| Vendor applications | `/apply` and Admin → Applications | Public submissions are reviewed manually. Applying does not create a store, login, or vendor membership. |
+| Vendor portal | `/vendor.html` | An invited vendor signs up or signs in with the email attached by the owner and manages only their assigned store. |
+| Client intake | `/intake/` | Private onboarding and project-detail collection for clients after initial contact. |
 | Media Library | Media Library | Central image library: upload, preview, copy URL, replace, delete (in-use deletion blocked). Reuse URLs across projects/sections. |
 | Revisions | Revisions | Snapshots with dates/notes + one-click **Restore** for content rows **and site settings** (confirmation required; current version auto-saved first; deleted records report an error instead of failing silently). |
 
@@ -168,14 +171,15 @@ The `_headers` file is picked up automatically by Cloudflare Pages.
 
 **Images:** upload from any form or the Media Library (max 5 MB, JPG/PNG/WebP/GIF/SVG) → public `media` bucket; only admin can upload/replace/delete (Storage RLS).
 
-> **Existing projects:** run `database/migration_002_refinements.sql` then `database/migration_003_enquiry_protection.sql`, then `database/migration_004_hardening.sql` once in Supabase SQL Editor (all non-destructive; 004 is safe to run more than once).
+> **Migration order:** on a fresh project, run `schema.sql`, `policies.sql`, and `seed.sql`, then apply the numbered migrations in order (`migration_002` through `migration_016`). On an existing project, check which migrations are already applied before running the remaining files. Read each migration header first; do not re-run a migration simply because it is present in the repository.
 
 ---
 
 ## 9. Security model
 
 - **RLS on every table.** Public: `SELECT` published rows only; `INSERT` enquiries only. Admin: full access only if `auth.uid()` exists in `admin_users` (`is_admin()`).
-- **Auth:** Supabase Auth (email/password). No hardcoded credentials, no fake browser-only auth, no public signup.
+- **Owner auth:** Supabase Auth (email/password), allow-listed through `admin_users`; no public owner/admin registration.
+- **Vendor auth:** first-time sign-up is limited to an email the owner has already attached to a store; application submission alone grants no access.
 - **Storage:** public read, admin-only write.
 - **Inputs:** validated/sanitised in JS (`esc()`), file type/size checked on upload.
 - **Headers:** `_headers` sets `nosniff`, `SAMEORIGIN`, referrer/permissions policies, `/admin` is `noindex`, and a **Content-Security-Policy** (`default-src 'self'`, scripts allowed only from this site and the pinned jsDelivr host, styles inline-allowed, `connect-src` limited to this site and `https://*.supabase.co`).
@@ -228,31 +232,14 @@ Eight changes made to harden the site and stop it lying to visitors. All plain H
 7. **Database hardening** in `database/migration_004_hardening.sql`: `public.is_admin()` recreated with a fixed `search_path = public, pg_temp` (so it cannot be shadowed by a rogue schema), and the anonymous enquiry insert policy now only accepts `status = 'new'` with a name of 2–120 characters and a message of 10–3000 characters, so a bot can no longer write a row straight into "resolved" and hide a real customer's message. `is_admin()` execute is **not** revoked from `anon`/`authenticated`: every admin write policy calls it and one `admin_users` select policy needs it for anonymous visitors, so revoking would break the site. The migration removes the blanket `PUBLIC` grant and grants execute to exactly those two roles instead.
 8. **This section**, plus updated structure, security and preview notes above.
 
-### Live database status (connected 1 Dec 2026)
+### Current architecture notes
 
-The site is wired to a real Supabase project and the database is built.
-
-- Project: **Anaxx Commerce**, ref `rartqeehwlaonuwibrzf`, region eu-central-1.
-- `config.js` holds the project URL and a **publishable** key (`sb_publishable_...`). Publishable keys are meant to be public, exactly like the anon key. Never put the `service_role` / `secret` key in frontend code.
-- Run in order and confirmed working: `schema.sql`, `policies.sql`, `seed.sql`, `migration_002`, `migration_003`, `migration_004`, `migration_005`.
-- Verified live over the REST API: 29 settings rows, 7 nav items, 6 services, 3 pricing packages, 4 FAQs, 9 sections. 13 tables with RLS, 24 policies, media bucket public.
-- Verified live in a browser: the homepage renders real Supabase content (not seed), no preview badge, no console errors, no horizontal overflow at 390px.
-
-### migration_005_grants.sql — why it was needed
-
-Newer Supabase projects do not automatically give the `anon` and `authenticated` roles permission to touch tables. RLS was correct, but every read failed with `permission denied for table site_settings`. `migration_005_grants.sql` grants the minimum: `anon` can read the public content tables and insert an enquiry, `authenticated` can read everything and write where the `is_admin()` policies allow. RLS is still the real gate. Safe to run twice.
-
-Proven live: an anonymous enquiry insert returns HTTP 201; an insert that tries to set `status = 'resolved'` is rejected by row-level security.
-
-### What you must still do by hand
-
-1. **Create your admin login.** Supabase Dashboard → Authentication → Users → **Add user** → your email and a password (tick auto-confirm). Then add that user to the allow-list. The SQL is in `database/create_admin.sql` — replace the email, run it in the SQL Editor.
-2. The migrations are already applied to the live project. If you ever rebuild on a fresh project, run the seven SQL files in the order listed above.
-2. **Set the real domain in `sitemap.xml`** — replace both `YOURDOMAIN.COM` placeholders (and the one in `robots.txt`) with the live domain after you connect it. Until then the sitemap points at a placeholder, so search engines will ignore it.
-3. **Make `og:image` absolute once the domain exists** — social platforms ignore relative paths. Change `content="assets/images/og-default.png"` in `index.html` to `https://yourdomain.com/assets/images/og-default.png`.
-4. **Set `whatsapp_number`** in `/admin` → Settings (digits only, incl. country code, e.g. `2348012345678`). Until it is set, both WhatsApp buttons stay hidden by design.
-5. **Add the Cloudflare env vars** only if you use the build-time substitution method from §6 — otherwise just paste the URL and anon key into `assets/js/config.js` and commit. Env vars in the Cloudflare dashboard do nothing to static JS on their own.
-6. **If you add Google Fonts or another CDN later**, add its host to the CSP in `_headers` (`https://fonts.googleapis.com` in `style-src`, `https://fonts.gstatic.com` in `font-src`), or the browser blocks it.
+- `assets/js/config.js` contains the Supabase project URL and publishable key. The publishable key is designed for client use; never place a `service_role` or secret key in frontend code.
+- Vendor applications are stored separately from client intakes. An application is only a request for review; the owner must approve the business, create the store, and attach the vendor email before that person can access the vendor portal.
+- The vendor portal is `/vendor.html`. It uses store membership and row-level security so a vendor can manage only the store or stores assigned to their account.
+- The standard storefront order flow is WhatsApp. The customer and vendor agree availability, delivery, and payment directly; the storefront does not process card payments.
+- The default public storefront address is the hosted Anaxx link. Custom-domain work is optional and must be confirmed separately.
+- This README is project guidance, not a live database-status report. Verify the Supabase project before applying migrations or changing account settings.
 
 
 
