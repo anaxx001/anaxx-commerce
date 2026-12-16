@@ -1381,3 +1381,22 @@ html[data-theme="dark"] .doc-type{background:#181510;border-color:#4A463C}
   #view-store-detail .store-meta span{overflow-wrap:anywhere;min-width:0}
   #view-store-detail .store-theme-details{width:100%}
 }
+
+/* ---------- Image previews (store settings) ----------
+   A picked file shows here before it is uploaded, then the same box reports
+   the real upload state. The bar is an honest indeterminate indicator: the
+   storage client does not report byte progress, so no percentage is invented. */
+.img-preview{margin-top:10px;display:flex;align-items:center;gap:12px}
+.img-preview[hidden]{display:none}
+.img-preview img{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#fff;border:1px solid var(--line)}
+.img-preview.wide img{width:96px;height:64px;border-radius:10px}
+.img-preview-body{display:flex;flex-direction:column;gap:6px;min-width:0}
+.img-preview .hint{margin:0}
+.img-preview .bar{display:none;width:120px;height:4px;border-radius:2px;background:var(--sand);overflow:hidden;position:relative}
+.img-preview .bar::after{content:"";position:absolute;left:-40%;top:0;bottom:0;width:40%;background:var(--bronze);border-radius:2px;animation:img-preview-bar 1.1s ease-in-out infinite}
+.img-preview[data-state="busy"] .bar{display:block}
+.img-preview[data-state="busy"] .hint{color:var(--ink)}
+.img-preview[data-state="err"] img{opacity:.5}
+.img-preview[data-state="err"] .hint{color:#B3261E}
+@keyframes img-preview-bar{0%{left:-40%}100%{left:100%}}
+@media (prefers-reduced-motion:reduce){.img-preview .bar::after{animation:none;left:0;width:100%;opacity:.6}}

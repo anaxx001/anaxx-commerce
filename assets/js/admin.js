@@ -290,6 +290,47 @@
     return pub.data.publicUrl;
   }
 
+  /* ---------- Image previews ----------
+     A picked file previews from a local blob at once, so the logo and the hero
+     can be seen before anything is uploaded. Nothing leaves the browser until
+     the form is submitted; the submit handler then reports the real upload. */
+  var PREVIEW_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"];
+
+  function setPreview(boxId, url, note, state) {
+    var box = $(boxId); if (!box) return;
+    var img = box.querySelector("img");
+    var msg = box.querySelector(".hint");
+    box.dataset.state = state || "";
+    box.setAttribute("aria-busy", state === "busy" ? "true" : "false");
+    if (!url) { box.hidden = true; if (img) img.removeAttribute("src"); if (msg) msg.textContent = ""; return; }
+    box.hidden = false;
+    if (img) img.src = url;
+    if (msg) msg.textContent = note || "";
+  }
+
+  function previewFileIssue(file) {
+    if (!file) return "";
+    if (PREVIEW_TYPES.indexOf(file.type) === -1) return "Only image files (JPG, PNG, WebP, GIF, SVG) are allowed.";
+    if (file.size > 5 * 1024 * 1024) return "Image must be under 5 MB.";
+    return "";
+  }
+
+  function wirePreview(inputId, fileId, boxId) {
+    var input = $(inputId), file = $(fileId);
+    if (input) input.addEventListener("input", function () {
+      var v = input.value.trim();
+      setPreview(boxId, /^https?:\/\//i.test(v) ? v : "", "");
+    });
+    if (!file) return;
+    file.addEventListener("change", function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      var issue = previewFileIssue(f);
+      if (issue) { toast("Error: " + issue); file.value = ""; setPreview(boxId, input ? input.value.trim() : "", ""); return; }
+      setPreview(boxId, URL.createObjectURL(f), "Not uploaded yet — Save settings to upload this file.", "");
+    });
+  }
+
   /* ---------- Sections ---------- */
   var SECTION_TYPES = ["hero", "text_image", "services", "portfolio", "pricing", "faq", "testimonials", "contact_cta", "rich_text", "how_it_works", "about"];
   var LAYOUTS = ["centered", "split", "grid-2", "grid-3", "cards-3", "steps", "accordion"];
@@ -3559,10 +3600,13 @@
       '<div class="field"><label for="st-x">X</label><input id="st-x" inputmode="url" spellcheck="false" placeholder="https://x.com/yourshop" value="' + esc(s.x_url || "") + '"></div></div>' +
       '<div id="st-social-check" class="alert" style="display:none"></div>' +
       '<span class="hint">Rendered as icons only in the storefront footer, and only for the ones you fill in. https is required and the link has to be on that network.</span></div>' +
-      '<div class="field"><label for="st-logo">Logo (upload or paste a URL)</label><input id="st-logo" value="' + esc(s.logo_url || "") + '" placeholder="https://…"><input type="file" id="st-logo-file" accept="image/*" style="margin-top:8px"></div>' +
+      '<div class="field"><label for="st-logo">Logo (upload or paste a URL)</label><input id="st-logo" value="' + esc(s.logo_url || "") + '" placeholder="https://…"><input type="file" id="st-logo-file" accept="image/*" style="margin-top:8px">' +
+      '<div class="img-preview" id="st-logo-preview" hidden><img alt="Logo preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
+      '<span class="hint">Shown as a circle in the storefront header. Leave it blank and no logo is displayed.</span></div>' +
       '<div class="field"><label for="st-hero">Hero image (upload or paste a URL)</label>' +
       '<input id="st-hero" value="' + esc(heroFromTheme(s.theme)) + '" placeholder="https://… (blank = automatic)">' +
       '<input type="file" id="st-hero-file" accept="image/*" style="margin-top:8px">' +
+      '<div class="img-preview wide" id="st-hero-preview" hidden><img alt="Hero image preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
       '<span class="hint">The picture behind the headline on the storefront. Blank keeps the automatic pick (the store&rsquo;s first product photo). Saved inside the store&rsquo;s theme, so it never touches the design colours.</span></div>' +
       '<div class="two-col">' +
       '<div class="field"><label for="st-currency">Currency</label>' + presetSelect("st-currency", STORE_CURRENCIES, s.currency, "—") + "</div>" +
@@ -3587,6 +3631,13 @@
 
     $("#st-cancel").addEventListener("click", closeModal);
     wireWhatsAppInput("#st-wa", "#st-wa-error");
+    /* Previews open with whatever the store already has saved, so an existing
+       logo or hero is visible before anything is touched. */
+    wirePreview("#st-logo", "#st-logo-file", "#st-logo-preview");
+    wirePreview("#st-hero", "#st-hero-file", "#st-hero-preview");
+    var savedHero = heroFromTheme(s.theme);
+    setPreview("#st-logo-preview", /^https?:\/\//i.test(s.logo_url || "") ? s.logo_url : "", "");
+    setPreview("#st-hero-preview", /^https?:\/\//i.test(savedHero) ? savedHero : "", "");
     /* Template and tier move together in settings too. syncTierLock() is called
        once here so a store that already carries the wig marker opens with the
        tier locked, not just after the admin touches the select. */
@@ -3643,12 +3694,20 @@
         var whatsapp = storeWhatsAppValue("#st-wa", "#st-wa-error");
         var logo = $("#st-logo").value.trim();
         var f = $("#st-logo-file").files[0];
-        if (f) logo = await uploadImage(f, "stores");
+        if (f) {
+          setPreview("#st-logo-preview", URL.createObjectURL(f), "Uploading…", "busy");
+          try { logo = await uploadImage(f, "stores"); setPreview("#st-logo-preview", logo, "Uploaded.", "done"); }
+          catch (eUp) { setPreview("#st-logo-preview", URL.createObjectURL(f), (eUp.message || "Upload failed") + " — the file was not uploaded.", "err"); throw eUp; }
+        }
         /* The hero image follows the same upload-then-store path as the logo,
            but it lands in theme.hero_image_url rather than a column. */
         var hero = $("#st-hero") ? $("#st-hero").value.trim() : "";
         var heroFile = $("#st-hero-file") ? $("#st-hero-file").files[0] : null;
-        if (heroFile) hero = await uploadImage(heroFile, "stores");
+        if (heroFile) {
+          setPreview("#st-hero-preview", URL.createObjectURL(heroFile), "Uploading…", "busy");
+          try { hero = await uploadImage(heroFile, "stores"); setPreview("#st-hero-preview", hero, "Uploaded.", "done"); }
+          catch (eUp) { setPreview("#st-hero-preview", URL.createObjectURL(heroFile), (eUp.message || "Upload failed") + " — the file was not uploaded.", "err"); throw eUp; }
+        }
         var row = {
           name: name,
           tagline: $("#st-tagline").value.trim() || null,
