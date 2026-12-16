@@ -3750,6 +3750,32 @@
     return out;
   }
 
+  var HERO_POSITIONS = [
+    ["50% 50%", "Centre"],
+    ["50% 35%", "Slightly above centre"],
+    ["50% 65%", "Slightly below centre"],
+    ["50% 20%", "Upper focus"],
+    ["50% 80%", "Lower focus"],
+    ["35% 50%", "Left focus"],
+    ["65% 50%", "Right focus"]
+  ];
+  function heroPositionFromTheme(theme) {
+    var o = themeObject(theme) || {};
+    var v = String(o.hero_image_position || "50% 50%");
+    return HERO_POSITIONS.some(function (p) { return p[0] === v; }) ? v : "50% 50%";
+  }
+  function withHeroPosition(theme, position) {
+    var value = String(position || "50% 50%");
+    if (!HERO_POSITIONS.some(function (p) { return p[0] === value; })) value = "50% 50%";
+    if (heroPositionFromTheme(theme) === value) return theme;
+    var o = themeObject(theme);
+    var out = {};
+    if (o) Object.keys(o).forEach(function (k) { out[k] = o[k]; });
+    out.hero_image_position = value;
+    return out;
+  }
+
+
   var WIG_STARTER_COPY_KEYS = "site.tagline site.description hero.eyebrow hero.support hero.imageAlt hero.cta.primary hero.cta.secondary editorial.eyebrow editorial.heading editorial.body.1 editorial.body.2 editorial.imageAlt editorial.caption promo.eyebrow promo.heading promo.body promo.cta.label reassurance.1.body reassurance.2.body reassurance.3.body reassurance.4.body footer.email footer.address.line1 footer.hours footer.note about.hero.prefix about.hero.emphasis about.eyebrow about.heading about.body.1 about.body.2 about.body.3 about.media.alt collections.support collections.imageAlt collections.intro collections.newArrivals.body collections.standards.1.title collections.standards.1.body collections.standards.2.title collections.standards.2.body collections.standards.3.title collections.standards.3.body collections.help.heading collections.help.body contact.hero.prefix contact.hero.emphasis contact.support contact.whatsapp.body contact.studio.body contact.ordering.body contact.recommend.body shop.eyebrow shop.heading shop.description home.categories.eyebrow home.categories.heading home.bestsellers.eyebrow home.bestsellers.heading home.bestsellers.body home.styles.eyebrow home.styles.heading home.styles.body home.new.eyebrow home.new.heading home.help.eyebrow home.help.heading whatsapp.float whatsapp.floatLabel whatsapp.contactQuestion whatsapp.askRecommendation whatsapp.productQuestion checkout.intro marquee.label social.instagram.label social.tiktok.label cart.empty cart.deliveryNote".split(" ");
   var WIG_STARTER_ARRAY_KEYS = ["hero.headline", "announcement", "trust"];
   var WIG_STARTER_CATEGORY_IDS = ["lace-front-wigs", "glueless-wigs", "hd-lace-wigs", "human-hair-bundles", "closures-frontals", "hair-accessories"];
@@ -3943,6 +3969,7 @@
       '<input type="file" id="st-hero-file" accept="image/*" style="margin-top:8px">' +
       '<div class="img-preview wide" id="st-hero-preview" hidden><img alt="Hero image preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
       '<span class="hint">The picture behind the headline on the storefront. Blank keeps the automatic pick (the store&rsquo;s first product photo). Saved inside the store&rsquo;s theme, so it never touches the design colours.</span></div>' +
+      '<div class="field" id="st-hero-position-wrap"><label for="st-hero-position">Hero image focus</label><select id="st-hero-position">' + HERO_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (heroPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") + '</select><span class="hint">Adjusts the crop for Wig Growth. Centre is the default.</span></div>' +
       '<div class="two-col">' +
       '<div class="field"><label for="st-currency">Currency</label>' + presetSelect("st-currency", STORE_CURRENCIES, s.currency, "—") + "</div>" +
       '<div class="field"><label for="st-wa">WhatsApp number for orders</label><input id="st-wa" value="' + esc(s.whatsapp_number || "") + '" inputmode="tel" placeholder="Store WhatsApp number" aria-describedby="st-wa-error">' +
@@ -3977,9 +4004,15 @@
        once here so a store that already carries the wig marker opens with the
        tier locked, not just after the admin touches the select. */
     syncTierLock("st-template", "st-tier");
+    function syncHeroPosition() {
+      var wrap = $("#st-hero-position-wrap");
+      if (wrap) wrap.style.display = $("#st-template").value === "wig" ? "" : "none";
+    }
+    syncHeroPosition();
     var copyDrafts = {};
     var copyTemplate = currentTemplateId(s.theme);
     $("#st-template").addEventListener("change", function () {
+      syncHeroPosition();
       syncTierLock("st-template", "st-tier");
       copyDrafts[copyTemplate] = readDesignCopy(copyTemplate);
       copyTemplate = this.value;
@@ -4055,14 +4088,14 @@
              alike, and is stripped the moment the store leaves the template.
              themeColumn() then serialises it: stores.theme is a text column, so
              an object theme must go out as JSON text, never as a bare string. */
-          theme: themeColumn(withHeroImage(
+          theme: themeColumn(withHeroPosition(withHeroImage(
             withDesignCopy(
               withTemplate(themeValue("st"), $("#st-template").value),
               $("#st-template").value,
               readDesignCopy($("#st-template").value)
             ),
             hero
-          )),
+          ), $("#st-hero-position").value)),
           pickup_line: textOrNull("st-pickup-line"),
           pickup_note: textOrNull("st-pickup-note")
         };
