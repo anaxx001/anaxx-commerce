@@ -1,12 +1,13 @@
 /* ============================================================
    ANAXX COMMERCE — Supabase Configuration
    ------------------------------------------------------------
-   OPTION A (local / simple): paste your values below.
-   OPTION B (Cloudflare Pages env vars): values are injected at
-   deploy time via window.__ENV__ — no code change needed if you
-   add a small script in index.html before config.js, OR simply
-   use Option A. Both work. The anon key is safe to expose;
-   security is enforced by Row Level Security, not by hiding it.
+   Static Cloudflare Pages does not automatically expose dashboard
+   environment variables to browser JavaScript. This site therefore
+   uses its public Supabase project URL and publishable key below.
+   Those values are expected to be visible in the browser; RLS and
+   database grants must protect the data. Never place a service-role
+   or secret key here. window.__ENV__ is only an optional override if
+   a trusted build/Pages Function explicitly injects public values.
    ============================================================ */
 window.__ENV__ = window.__ENV__ || {};
 
