@@ -2212,10 +2212,16 @@
     if (!body) return;
     if (cap) cap.textContent = s.status === "live" ? "store is live" : "store is " + (s.status || "draft");
 
-    var res = await db.from("store_members")
-      .select("id,email,role,user_id,created_at")
-      .eq("store_id", s.id)
-      .order("created_at", { ascending: true });
+    var res;
+    try {
+      res = await db.from("store_members")
+        .select("id,email,role,user_id,created_at")
+        .eq("store_id", s.id)
+        .order("created_at", { ascending: true });
+    } catch (err) {
+      body.innerHTML = '<div class="empty">Could not load vendor logins: ' + esc(err.message || "network error") + '</div>';
+      return;
+    }
 
     if (res.error) {
       var missing = /does not exist|schema cache/i.test(res.error.message || "");
@@ -2260,11 +2266,17 @@
         }
         if (!window.confirm("Revoke access for " + m.email + "? Her login stops working for this store immediately.")) return;
         b.disabled = true;
-        var r = await db.from("store_members").delete().eq("id", m.id).select("id");
-        if (r.error) { b.disabled = false; return toast("Could not revoke: " + r.error.message); }
-        if (!r.data || !r.data.length) { b.disabled = false; return toast("No vendor access was revoked. Reload and try again."); }
-        await renderVendorPanel(s);
-        toast("Access revoked for " + m.email + ".");
+        try {
+          var r = await db.from("store_members").delete().eq("id", m.id).select("id");
+          if (r.error) throw r.error;
+          if (!r.data || !r.data.length) throw new Error("No vendor access was revoked. Reload and try again.");
+          await renderVendorPanel(s);
+          toast("Access revoked for " + m.email + ".");
+        } catch (err) {
+          toast("Could not revoke vendor access: " + (err.message || "network error"));
+        } finally {
+          b.disabled = false;
+        }
       });
     });
   }
@@ -2300,26 +2312,31 @@
       }
       var btn = $("#vendor-form").querySelector(".btn-primary");
       btn.disabled = true; btn.textContent = "Attaching\u2026";
-      var r = await db.from("store_members").insert([{ store_id: s.id, email: email, role: "owner" }]);
-      btn.disabled = false; btn.textContent = "Attach email";
-      if (r.error) {
-        msg.className = "alert alert-error"; msg.textContent = "Could not attach: " + r.error.message; msg.style.display = ""; return;
-      }
-      /* keep owner_email in step so the store row shows a contact */
-      var contactWarning = "";
-      if (!s.owner_email) {
-        var ownerUpdate = await db.from("stores").update({ owner_email: email }).eq("id", s.id).select("id");
-        if (ownerUpdate.error || !ownerUpdate.data || !ownerUpdate.data.length) {
-          contactWarning = " The vendor login is attached, but the store contact email could not be updated: " +
-            (ownerUpdate.error && ownerUpdate.error.message || "no store row changed") + ".";
-        } else {
-          s.owner_email = email;
-          await loadStores();
+      try {
+        var r = await db.from("store_members").insert([{ store_id: s.id, email: email, role: "owner" }]);
+        if (r.error) throw r.error;
+        /* keep owner_email in step so the store row shows a contact */
+        var contactWarning = "";
+        if (!s.owner_email) {
+          var ownerUpdate = await db.from("stores").update({ owner_email: email }).eq("id", s.id).select("id");
+          if (ownerUpdate.error || !ownerUpdate.data || !ownerUpdate.data.length) {
+            contactWarning = " The vendor login is attached, but the store contact email could not be updated: " +
+              (ownerUpdate.error && ownerUpdate.error.message || "no store row changed") + ".";
+          } else {
+            s.owner_email = email;
+            await loadStores();
+          }
         }
+        closeModal();
+        await renderVendorPanel(s);
+        toast("Email attached. Send her the vendor link so she can create her password." + contactWarning);
+      } catch (err) {
+        msg.className = "alert alert-error";
+        msg.textContent = "Could not attach the vendor email: " + (err.message || "network error");
+        msg.style.display = "";
+      } finally {
+        btn.disabled = false; btn.textContent = "Attach email";
       }
-      closeModal();
-      await renderVendorPanel(s);
-      toast("Email attached. Send her the vendor link so she can create her password." + contactWarning);
     });
   }
 
@@ -2369,10 +2386,18 @@
           return openPreview(st, p.id);
         }
         if (act === "vis") {
-          var r = await db.from("store_products").update({ is_visible: !p.is_visible }).eq("id", p.id).select("id");
-          if (r.error) return toast("Error: " + r.error.message);
-          if (!r.data || !r.data.length) return toast("No product visibility changed. Reload and try again.");
-          await renderStoreDetail(); return toast(p.is_visible ? "Product hidden from the storefront." : "Product visible on the storefront.");
+          b.disabled = true;
+          try {
+            var r = await db.from("store_products").update({ is_visible: !p.is_visible }).eq("id", p.id).select("id");
+            if (r.error) throw r.error;
+            if (!r.data || !r.data.length) throw new Error("No product visibility changed. Reload and try again.");
+            await renderStoreDetail();
+            toast(p.is_visible ? "Product hidden from the storefront." : "Product visible on the storefront.");
+          } catch (err) {
+            toast("Could not change product visibility: " + (err.message || "network error"));
+          } finally {
+            b.disabled = false;
+          }
         }
         if (act === "del") confirmDelete("Delete “" + p.name + "”? This cannot be undone.", async function () {
           try {
