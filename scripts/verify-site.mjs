@@ -32,19 +32,18 @@ for (const file of jsFiles) {
 
 function localTarget(from, raw) {
   const value = raw.trim();
-  if (!value || /^(?:https?:|mailto:|tel:|data:|javascript:|blob:|//|#)/i.test(value)) return null;
+  if (!value || /^(?:https?:|mailto:|tel:|data:|javascript:|blob:|\/\/|#)/i.test(value)) return null;
   const clean = value.split(/[?#]/, 1)[0];
   if (!clean) return null;
-  const candidate = clean.startsWith('/')
+  return clean.startsWith('/')
     ? resolve(root, '.' + clean)
     : resolve(dirname(from), clean);
-  return candidate;
 }
 
 const brokenLinks = [];
 for (const file of htmlFiles) {
   const html = await readFile(file, 'utf8');
-  for (const match of html.matchAll(/\\b(?:href|src)=["']([^"']+)["']/gi)) {
+  for (const match of html.matchAll(/\b(?:href|src)=["']([^"']+)["']/gi)) {
     const target = localTarget(file, match[1]);
     if (!target) continue;
     let ok = false;
@@ -63,4 +62,4 @@ if (syntaxFailures.length || brokenLinks.length) {
   console.error(JSON.stringify({ syntaxFailures, brokenLinks }, null, 2));
   process.exit(1);
 }
-console.log(`Site integrity passed: ${jsFiles.length} JavaScript files checked; ${htmlFiles.length} HTML pages and their local links checked.`);
+console.log(\`Site integrity passed: \${jsFiles.length} JavaScript files checked; \${htmlFiles.length} HTML pages and their local links checked.\`);
