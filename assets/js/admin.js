@@ -1352,7 +1352,7 @@
         b.disabled = true;
         db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").remove([path]).then(function (res) {
           if (res.error) { b.disabled = false; toast("Delete failed: " + res.error.message); return; }
-          if (!res.data || !res.data.some(function (item) { return item.name === path || item.name === path.split("/").pop(); })) {
+          if (!res.data || !res.data.length) {
             b.disabled = false;
             toast("The storage service did not confirm deletion. Refresh the library and check the file.");
             return;
