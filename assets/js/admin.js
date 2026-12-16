@@ -3853,7 +3853,10 @@
         { key: "copy_benefit1", label: "Benefit 1", group:"Trust points", multiline: false },
         { key: "copy_benefit2", label: "Benefit 2", group:"Trust points", multiline: false },
         { key: "copy_benefit3", label: "Benefit 3", group:"Trust points", multiline: false },
-        { key: "copy_benefit4", label: "Benefit 4", group:"Trust points", multiline: false }
+        { key: "copy_benefit4", label: "Benefit 4", group:"Trust points", multiline: false },
+        { key: "copy_email", label: "Contact email", group:"Contact & footer", multiline: false },
+        { key: "copy_hours", label: "Opening hours", group:"Contact & footer", multiline: false },
+        { key: "copy_location", label: "Store location", group:"Contact & footer", multiline: false }
       ];
     }
     return [];
@@ -3905,7 +3908,7 @@
     document.querySelectorAll("#st-copy-controls [data-copy-key]").forEach(function (input) {
       var key = input.getAttribute("data-copy-key");
       var value = input.value;
-      if (arrayKeys.indexOf(key) !== -1) value = value.split(/\\r?\\n/).map(function (v) { return v.trim(); }).filter(Boolean).join(" | ");
+      if (arrayKeys.indexOf(key) !== -1) value = value.split(/\r?\n/).map(function (v) { return v.trim(); }).filter(Boolean).join(" | ");
       values[key] = value;
     });
     return values;
@@ -4083,7 +4086,7 @@
           currency: $("#st-currency").value || null,
           whatsapp_number: whatsapp,
           tier: templateTierFor(templateSpec($("#st-template").value), $("#st-tier").value) || null,
-          /* withTemplate() runs last, after themeValue() and the hero merge, so
+          /* withTemplate() preserves the template marker before copy, hero and crop settings are merged, so
              the marker survives a colour-preset change and an untouched save
              alike, and is stripped the moment the store leaves the template.
              themeColumn() then serialises it: stores.theme is a text column, so
