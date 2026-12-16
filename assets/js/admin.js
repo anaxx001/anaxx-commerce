@@ -1354,12 +1354,26 @@
     return hits;
   }
   async function listMediaFiles(prefix, depth) {
-    var res = await db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media")
-      .list(prefix || "", { limit: 100, sortBy: { column: "created_at", order: "desc" } });
-    if (res.error) throw res.error;
+    var storage = db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media");
+    var entries = [];
+    var offset = 0;
+    /* Storage returns at most 100 objects by default. Page each folder so a
+       busy store/library cannot silently hide older images from the owner. */
+    while (true) {
+      var res = await storage.list(prefix || "", {
+        limit: 100,
+        offset: offset,
+        sortBy: { column: "created_at", order: "desc" }
+      });
+      if (res.error) throw res.error;
+      var page = res.data || [];
+      entries = entries.concat(page);
+      if (page.length < 100) break;
+      offset += page.length;
+    }
     var files = [];
     var folders = [];
-    (res.data || []).forEach(function (f) {
+    entries.forEach(function (f) {
       if (!f.name || f.name === ".emptyFolderPlaceholder") return;
       if (f.metadata) {
         files.push({
@@ -1997,7 +2011,7 @@
         '<button class="btn btn-ghost btn-sm" data-sact="edit" data-id="' + esc(s.id) + '">Edit</button>' +
         '<button class="btn btn-ghost btn-sm" data-sact="archive" data-id="' + esc(s.id) + '">' + (s.status === "archived" ? "Restore" : "Archive") + "</button></div></td></tr>";
     }).join("");
-    $$("button[data-sact]", el).forEach(function (b) {
+    $("button[data-sact]", el).forEach(function (b) {
       b.addEventListener("click", async function () {
         var id = b.getAttribute("data-id"), act = b.getAttribute("data-sact");
         var s = cache.stores.filter(function (x) { return x.id === id; })[0];
@@ -2007,27 +2021,32 @@
         if (act === "copy") return copyText(storeOpenUrl(s), b);
         if (act === "open") { storesState.activeId = id; return switchView("store-detail"); }
         if (act === "edit") return storeForm(s);
-        if (act === "toggle") {
-          var next = s.status === "live" ? "draft" : "live";
-          b.disabled = true;
-          var r = await db.from("stores").update({ status: next }).eq("id", id).select("id");
+        if (act !== "toggle" && act !== "archive") return;
+        b.disabled = true;
+        try {
+          if (act === "toggle") {
+            var next = s.status === "live" ? "draft" : "live";
+            var r = await db.from("stores").update({ status: next }).eq("id", id).select("id");
+            if (r.error) throw r.error;
+            if (!r.data || !r.data.length) throw new Error("No store status changed. Reload and try again.");
+            await loadStores();
+            if (storesState.activeId === id && $("#store-summary")) await renderStoreDetail();
+            renderStores();
+            toast(next === "live"
+              ? "“" + s.name + "” is live. Anyone with the link can now see it."
+              : "“" + s.name + "” back to draft. The public can no longer see it; your preview still works.");
+          } else {
+            var nxt = s.status === "archived" ? "draft" : "archived";
+            var r2 = await db.from("stores").update({ status: nxt }).eq("id", id).select("id");
+            if (r2.error) throw r2.error;
+            if (!r2.data || !r2.data.length) throw new Error("No store status changed. Reload and try again.");
+            await loadStores(); renderStores();
+            toast(nxt === "archived" ? "Store archived — it is no longer public." : "Store restored as a draft.");
+          }
+        } catch (err) {
+          toast("Could not update the store: " + ((err && err.message) || "network error"));
+        } finally {
           b.disabled = false;
-          if (r.error) return toast("Error: " + r.error.message);
-          if (!r.data || !r.data.length) return toast("No store status changed. Reload and try again.");
-          await loadStores();
-          if (storesState.activeId === id && $("#store-summary")) await renderStoreDetail();
-          renderStores();
-          toast(next === "live"
-            ? "“" + s.name + "” is live. Anyone with the link can now see it."
-            : "“" + s.name + "” back to draft. The public can no longer see it; your preview still works.");
-        }
-        if (act === "archive") {
-          var nxt = s.status === "archived" ? "draft" : "archived";
-          var r2 = await db.from("stores").update({ status: nxt }).eq("id", id).select("id");
-          if (r2.error) return toast("Error: " + r2.error.message);
-          if (!r2.data || !r2.data.length) return toast("No store status changed. Reload and try again.");
-          await loadStores(); renderStores();
-          toast(nxt === "archived" ? "Store archived — it is no longer public." : "Store restored as a draft.");
         }
       });
     });
