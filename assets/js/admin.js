@@ -1284,6 +1284,10 @@
 
   /* ---------- Media library ---------- */
   var mediaCache = [];
+  var mediaStoreRefs = [];
+  var mediaProductRefs = [];
+  var mediaReferenceScanReady = false;
+  var mediaReferenceScanError = "";
   function mediaUrl(path) {
     var pub = db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").getPublicUrl(path);
     return pub.data.publicUrl;
@@ -1298,13 +1302,37 @@
     if (st.favicon_url === url) hits.push("Favicon");
     if (st.og_image_url === url) hits.push("OG image");
     if (st.hero_image_url === url) hits.push("Hero image");
+    mediaStoreRefs.forEach(function (s) {
+      if (s.logo_url === url) hits.push("Store logo: " + s.name);
+      var theme = themeObject(s.theme);
+      if (theme && theme.hero_image_url === url) hits.push("Store hero: " + s.name);
+    });
+    mediaProductRefs.forEach(function (p) {
+      var images = Array.isArray(p.images) ? p.images : [];
+      if (p.image_url === url || images.some(function (v) { return (typeof v === "string" ? v : v && v.src) === url; })) {
+        var store = mediaStoreRefs.filter(function (s) { return s.id === p.store_id; })[0];
+        hits.push("Store product: " + (store ? store.name + " — " : "") + p.name);
+      }
+    });
+    if (!mediaReferenceScanReady) hits.push("Store image reference scan unavailable — deletion disabled");
     return hits;
   }
   async function renderMedia() {
     var grid = $("#media-grid"), status = $("#media-status");
     if (!db) { status.textContent = "Supabase not configured."; return; }
     status.textContent = "Loading media…";
+    mediaReferenceScanReady = false;
+    mediaReferenceScanError = "";
     try {
+      var refs = await Promise.all([
+        db.from("stores").select("id,name,logo_url,theme"),
+        db.from("store_products").select("store_id,name,image_url,images")
+      ]);
+      if (refs[0].error) throw refs[0].error;
+      if (refs[1].error) throw refs[1].error;
+      mediaStoreRefs = refs[0].data || [];
+      mediaProductRefs = refs[1].data || [];
+      mediaReferenceScanReady = true;
       var res = await db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").list("", { limit: 100, sortBy: { column: "created_at", order: "desc" } });
       if (res.error) throw res.error;
       var files = (res.data || []).filter(function (f) { return f.name && f.name !== ".emptyFolderPlaceholder"; });
@@ -1364,8 +1392,11 @@
         });
       }); });
     } catch (err) {
-      status.textContent = "Could not load media: " + err.message;
-      grid.innerHTML = '<div class="empty">Media library unavailable. Check Storage bucket “media” exists (run schema.sql).</div>';
+      mediaReferenceScanError = err.message || "unknown error";
+      mediaReferenceScanReady = false;
+      status.textContent = "Media reference check unavailable: " + mediaReferenceScanError + ". Deletion is disabled until references can be checked.";
+      /* Keep the library visible if listing succeeded, but fail closed for deletion. */
+      if (!grid.innerHTML) grid.innerHTML = '<div class="empty">Media library unavailable. Check Storage access and database permissions.</div>';
     }
   }
 
@@ -4069,8 +4100,10 @@
           sort_order: Number($("#pr-sort").value) || 0
         };
         if (!row.name) throw new Error("A product name is required.");
-        if (row.price != null && isNaN(row.price)) throw new Error("Price must be a number.");
-        if (row.price_was != null && isNaN(row.price_was)) throw new Error("Was price must be a number.");
+        if (row.price != null && (!Number.isFinite(row.price) || row.price < 0)) throw new Error("Price must be a valid non-negative number.");
+        if (row.price_was != null && (!Number.isFinite(row.price_was) || row.price_was < 0)) throw new Error("Was price must be a valid non-negative number.");
+        if (row.price != null && row.price_was != null && row.price_was <= row.price) throw new Error("The was price must be higher than the current price.");
+        if (!Number.isFinite(row.sort_order)) throw new Error("Sort order must be a valid number.");
         if (p.id) row.id = p.id;
         await saveRow("store_products", row);
         closeModal();
