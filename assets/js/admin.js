@@ -1814,8 +1814,7 @@
         : '<br><span class="hint">no vendor login</span>';
       var liveUrl = (s.live_url || "").trim();
       /* A hand-registered address is marked, never dressed up as the live
-         store: this row is where "the name says me-big-men, the link says
-         velora" was invisible. */
+         store, so the owner can spot a mismatched link before sharing it. */
       var where = liveUrl
         ? '<br><a class="hint store-live-link" href="' + esc(liveUrl) + '" target="_blank" rel="noopener">' + esc(liveUrl.replace(/^https?:\/\//, "")) + "</a>" +
           (isRuntimeUrl(liveUrl) ? "" : ' <span class="hint">(legacy external)</span>')
