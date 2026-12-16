@@ -2329,3 +2329,142 @@ main .section:not(#home) .container>.lead{
 #portfolio .showcase-body h3{color:#F7F0E5}
 #portfolio .showcase-body p{color:rgba(247,240,229,.76)}
 #portfolio .showcase-link{color:#E8BD91!important}
+
+
+/* ============================================================
+   v11 — contrast repair, WhatsApp brand colour & deep-space motion
+   Homepage only. Keeps the warm ivory/copper identity while
+   making theme-specific text and the ambient background legible.
+   ============================================================ */
+
+/* Light paper surfaces stay dark-text surfaces in BOTH themes.
+   The previous dark-theme heading rules leaked ivory text onto these
+   intentionally pale pricing and FAQ cards. */
+html[data-theme="dark"] #pricing .price-card,
+html[data-theme="dark"] #faq .faq-item{
+  background:linear-gradient(155deg,#FFFDF8 0%,#F7F0E5 100%)!important;
+  border-color:rgba(166,124,68,.24)!important;
+}
+#pricing .price-card,
+#pricing .price-card h3,
+#pricing .price-card .price,
+#pricing .price-card>p,
+#pricing .price-card .check-list li,
+#faq .faq-item,
+#faq .faq-q,
+#faq .faq-a{
+  color:#30291F!important;
+}
+#pricing .price-card h3{color:#35291D!important}
+#pricing .price-card .price{color:#87562F!important}
+#pricing .price-card>p,
+#faq .faq-a{color:#51483B!important}
+#pricing .price-card .check-list li{color:#433A30!important}
+#faq .faq-q{color:#35291D!important}
+#faq .faq-q[aria-expanded="true"]{color:#87562F!important}
+#faq .faq-q span{color:#A86F3E!important}
+
+/* About copy sits on the dark editorial panel in dark theme. */
+html[data-theme="dark"] #about-body p{color:#E9E1D2!important}
+html[data-theme="dark"] #about .mission-box{color:#30291F}
+html[data-theme="dark"] #about .mission-box p{color:#51483B!important}
+
+/* WhatsApp stays WhatsApp green; the rest of the controls retain copper. */
+.site-header #header-whatsapp-btn{
+  background:#25D366!important;
+  border:1px solid #1DA851!important;
+  color:#FFFFFF!important;
+  box-shadow:0 8px 24px rgba(37,211,102,.22)!important;
+}
+.site-header #header-whatsapp-btn svg{color:#FFFFFF!important}
+.site-header #header-whatsapp-btn:hover{
+  background:#1EBE5D!important;
+  border-color:#159447!important;
+  color:#FFFFFF!important;
+  box-shadow:0 12px 28px rgba(37,211,102,.30)!important;
+}
+
+/* Deep-space canvas: slow star drift, nebula haze and occasional
+   fast light streaks. These are fixed behind content and never
+   intercept touches or pointer events. */
+body{
+  background-color:#080E1B;
+}
+.bg-atmosphere{
+  background:
+    radial-gradient(ellipse 72% 54% at 12% 18%,rgba(39,62,105,.20),transparent 70%),
+    radial-gradient(ellipse 60% 48% at 86% 64%,rgba(112,72,49,.14),transparent 72%),
+    linear-gradient(180deg,#080E1B 0%,#0A1020 52%,#080D18 100%);
+}
+.bg-atmosphere::before,
+.bg-atmosphere::after{
+  content:"";
+  position:absolute;
+  inset:-35%;
+  pointer-events:none;
+  will-change:transform,opacity;
+}
+.bg-atmosphere::before{
+  opacity:.52;
+  background-image:
+    radial-gradient(1px 1px at 7% 13%,rgba(255,244,220,.9) 98%,transparent),
+    radial-gradient(1.5px 1.5px at 21% 68%,rgba(232,189,145,.78) 98%,transparent),
+    radial-gradient(1px 1px at 37% 29%,rgba(210,225,255,.82) 98%,transparent),
+    radial-gradient(1px 1px at 53% 82%,rgba(255,244,220,.78) 98%,transparent),
+    radial-gradient(1.5px 1.5px at 69% 17%,rgba(232,189,145,.75) 98%,transparent),
+    radial-gradient(1px 1px at 84% 57%,rgba(210,225,255,.78) 98%,transparent),
+    radial-gradient(1px 1px at 94% 91%,rgba(255,244,220,.75) 98%,transparent);
+  background-size:360px 320px;
+  animation:anaxxStarDrift 58s linear infinite;
+}
+.bg-atmosphere::after{
+  opacity:.30;
+  background:
+    linear-gradient(112deg,transparent 0 48.8%,rgba(220,231,255,.0) 49.2%,rgba(220,231,255,.58) 49.7%,rgba(232,189,145,.22) 50%,transparent 50.7% 100%);
+  background-size:760px 540px;
+  animation:anaxxLightStreak 13s linear infinite;
+  mix-blend-mode:screen;
+}
+.bg-atmosphere .at-glow{
+  opacity:.78!important;
+  filter:blur(12px);
+  animation:anaxxNebulaFloat 24s ease-in-out infinite alternate;
+}
+.bg-atmosphere .at-waves{
+  opacity:.42!important;
+  filter:blur(2px);
+  animation:anaxxNebulaFloat 34s ease-in-out infinite alternate-reverse;
+}
+.bg-atmosphere .at-dust{
+  opacity:.48!important;
+  background-image:
+    radial-gradient(circle,rgba(232,189,145,.82) 1px,transparent 1.8px),
+    radial-gradient(circle,rgba(185,207,245,.58) .8px,transparent 1.6px);
+  background-size:118px 118px,184px 184px;
+  animation:anaxxDustDrift 22s linear infinite!important;
+}
+@keyframes anaxxStarDrift{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(-9%,6%,0)}
+}
+@keyframes anaxxLightStreak{
+  0%{transform:translate3d(-32%,-24%,0);opacity:0}
+  8%{opacity:.34}
+  18%{transform:translate3d(24%,18%,0);opacity:0}
+  100%{transform:translate3d(24%,18%,0);opacity:0}
+}
+@keyframes anaxxNebulaFloat{
+  from{transform:translate3d(-2%,1%,0) scale(1)}
+  to{transform:translate3d(3%,-2%,0) scale(1.08)}
+}
+@keyframes anaxxDustDrift{
+  from{background-position:0 0,42px 70px}
+  to{background-position:118px -118px,-142px 254px}
+}
+@media(prefers-reduced-motion:reduce){
+  .bg-atmosphere::before,.bg-atmosphere::after,
+  .bg-atmosphere .at-glow,.bg-atmosphere .at-waves,.bg-atmosphere .at-dust{
+    animation:none!important;
+  }
+  .bg-atmosphere::after{display:none}
+}
