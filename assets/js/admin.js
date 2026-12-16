@@ -269,6 +269,15 @@
        comes back as a 200 with an empty array and no error, which used to look
        like a successful save. Ask for the row back and fail loudly if it is empty. */
     if (row.id) {
+      /* Preserve the exact pre-edit row for supported content types. Store and
+         product records use their own operational history and are not revision
+         entities in the main-site history table. */
+      if (TABLE_MAP && TABLE_MAP[table]) {
+        var before = await db.from(table).select("*").eq("id", row.id).maybeSingle();
+        if (before.error) throw before.error;
+        if (!before.data) throw new Error("This record no longer exists. Reload before editing it.");
+        await snapshot(table, row.id, before.data, "Auto-saved before edit");
+      }
       var r = await db.from(table).update(row).eq("id", row.id).select();
       if (r.error) throw r.error;
       if (!r.data || !r.data.length) {
