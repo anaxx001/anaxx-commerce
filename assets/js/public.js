@@ -608,7 +608,11 @@
         form.reset(); btn.disabled = false; btn.textContent = "Send Enquiry"; toast("Enquiry sent successfully.");
       }
       function err() { msg.className = "form-msg error"; msg.textContent = "Something went wrong sending your enquiry. Please try again or message us on WhatsApp."; msg.style.display = ""; btn.disabled = false; btn.textContent = "Send Enquiry"; }
-      if (db) db.from("enquiries").insert([payload]).then(function (res) { if (res.error) err(); else done(); });
+      if (db) {
+        db.from("enquiries").insert([payload])
+          .then(function (res) { if (res.error) err(); else done(); })
+          .catch(function () { err(); });
+      }
       else {
         try { var list = JSON.parse(localStorage.getItem("anaxx_preview_enquiries") || "[]"); list.push(Object.assign({ id: "preview-" + Date.now(), status: "new", created_at: new Date().toISOString() }, payload)); localStorage.setItem("anaxx_preview_enquiries", JSON.stringify(list)); } catch (e) {}
         setTimeout(done, 600);
