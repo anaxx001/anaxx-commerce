@@ -75,7 +75,7 @@ window.ANAXX_SEED = {
   sections: [
     { type: "hero", title: "Your business deserves its own space online.", subtitle: "Custom online storefronts for small and medium-sized businesses.", layout: "centered", style_variant: "charcoal", is_visible: true, sort_order: 1 },
     { type: "services", title: "What we do", subtitle: "A storefront built and deployed, a working catalogue, WhatsApp ordering, and someone to keep it running.", layout: "grid-3", style_variant: "ivory", is_visible: true, sort_order: 2 },
-    { type: "portfolio", title: "See before you decide", subtitle: "Live demonstration storefronts, one per template tier. Every card is marked as a demo because that is exactly what it is.", layout: "grid-2", style_variant: "charcoal", is_visible: true, sort_order: 3 },
+    { type: "portfolio", title: "See before you decide", subtitle: "Browse live and upcoming demonstration storefronts. Every card is clearly marked as a demo.", layout: "grid-2", style_variant: "charcoal", is_visible: true, sort_order: 3 },
     { type: "how_it_works", title: "How it works", subtitle: "From first enquiry to launch — a clear, guided path.", layout: "steps", style_variant: "ivory", is_visible: true, sort_order: 4 },
     { type: "pricing", title: "Pricing", subtitle: "Two simple packages. Final quotes are tailored to your catalogue and needs.", layout: "cards-3", style_variant: "sand", is_visible: true, sort_order: 5 },
     { type: "about", title: "YOUR BUSINESS DESERVES ITS OWN SPACE ONLINE.", subtitle: "A founder-led digital commerce studio.", layout: "split", style_variant: "ivory", is_visible: true, sort_order: 6 },
