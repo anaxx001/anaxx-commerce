@@ -192,8 +192,8 @@
   function switchView(view) {
     currentView = view;
     var navKey = view === "store-detail" ? "stores" : view;
-    $$$(".nav-btn[data-view]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-view") === navKey); });
-    $$$(".view").forEach(function (v) { v.style.display = v.id === "view-" + view ? "" : "none"; });
+    $(".nav-btn[data-view]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-view") === navKey); });
+    $(".view").forEach(function (v) { v.style.display = v.id === "view-" + view ? "" : "none"; });
     $("#view-title").textContent = view === "store-detail" ? "Store" : view.charAt(0).toUpperCase() + view.slice(1).replace("-", " ");
     $("#sidebar").classList.remove("open");
     if (view === "dashboard") renderDashboard();
@@ -424,7 +424,7 @@
     el.innerHTML = cache.sections.map(function (s, i) {
       return "<tr><td><strong>" + esc(s.title || s.type) + '</strong><br><span class="hint">' + esc(s.type) + " · " + esc(s.layout) + " · " + esc(s.style_variant) + "</span></td><td>" + statusBadge(s.status) + (s.is_visible ? "" : ' <span class="badge badge-hidden">hidden</span>') + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="toggle" data-i="' + i + '">' + (s.is_visible ? "Hide" : "Show") + '</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
     }).join("");
-    $$$("button[data-act]", el).forEach(function (b) {
+    $("button[data-act]", el).forEach(function (b) {
       b.addEventListener("click", async function () {
         var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), s = cache.sections[i];
         if (act === "up") return moveRow(cache.sections, i, -1, "sections");
@@ -473,7 +473,7 @@
     el.innerHTML = cache.services.map(function (s, i) {
       return "<tr><td><strong>" + esc(s.title) + '</strong><br><span class="hint">' + esc((s.description || "").slice(0, 90)) + "</span></td><td>" + statusBadge(s.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
     }).join("");
-    $$$("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
+    $("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
       var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), s = cache.services[i];
       if (act === "up") return moveRow(cache.services, i, -1, "services");
       if (act === "down") return moveRow(cache.services, i, 1, "services");
@@ -507,7 +507,7 @@
     el.innerHTML = cache.portfolio.map(function (p, i) {
       return "<tr><td>" + (p.image_url ? '<img class="thumb" src="' + esc(p.image_url) + '" alt=""> ' : "") + "<strong>" + esc(p.title) + "</strong>" + (p.is_demo ? ' <span class="badge badge-draft">DEMO</span>' : "") + '<br><span class="hint">' + esc(p.category || "") + "</span></td><td>" + statusBadge(p.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
     }).join("");
-    $$$("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
+    $("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
       var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), p = cache.portfolio[i];
       if (act === "up") return moveRow(cache.portfolio, i, -1, "portfolio_projects");
       if (act === "down") return moveRow(cache.portfolio, i, 1, "portfolio_projects");
@@ -540,7 +540,7 @@
     el.innerHTML = cache.pricing.map(function (p, i) {
       return "<tr><td><strong>" + esc(p.name) + '</strong> — ' + esc(p.price) + '<br><span class="hint">' + esc(p.description || "") + "</span></td><td>" + statusBadge(p.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
     }).join("");
-    $$$("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
+    $("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
       var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), p = cache.pricing[i];
       if (act === "up") return moveRow(cache.pricing, i, -1, "pricing_packages");
       if (act === "down") return moveRow(cache.pricing, i, 1, "pricing_packages");
@@ -571,7 +571,7 @@
     el.innerHTML = cache.faqs.map(function (f, i) {
       return "<tr><td><strong>" + esc(f.question) + '</strong><br><span class="hint">' + esc((f.answer || "").slice(0, 100)) + "</span></td><td>" + statusBadge(f.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
     }).join("");
-    $$$("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
+    $("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
       var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), f = cache.faqs[i];
       if (act === "up") return moveRow(cache.faqs, i, -1, "faqs");
       if (act === "down") return moveRow(cache.faqs, i, 1, "faqs");
@@ -598,7 +598,7 @@
     el.innerHTML = cache.testimonials.map(function (t, i) {
       return "<tr><td><strong>" + esc(t.name) + '</strong> — ' + esc(t.role || "") + '<br><span class="hint">“' + esc((t.quote || "").slice(0, 100)) + '”</span></td><td>' + statusBadge(t.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
     }).join("");
-    $$$("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
+    $("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
       var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), t = cache.testimonials[i];
       if (act === "up") return moveRow(cache.testimonials, i, -1, "testimonials");
       if (act === "down") return moveRow(cache.testimonials, i, 1, "testimonials");
@@ -625,7 +625,7 @@
     navEl.innerHTML = cache.nav.length ? cache.nav.map(function (n, i) {
       return "<tr><td><strong>" + esc(n.label) + '</strong> → ' + esc(n.url) + "</td><td>" + statusBadge(n.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
     }).join("") : '<tr><td colspan="3">No navigation items.</td></tr>';
-    $$$("button[data-act]", navEl).forEach(function (b) { b.addEventListener("click", async function () {
+    $("button[data-act]", navEl).forEach(function (b) { b.addEventListener("click", async function () {
       var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), n = cache.nav[i];
       if (act === "up") return moveRow(cache.nav, i, -1, "nav_items");
       if (act === "down") return moveRow(cache.nav, i, 1, "nav_items");
@@ -637,7 +637,7 @@
     socEl.innerHTML = cache.socials.length ? cache.socials.map(function (s, i) {
       return "<tr><td><strong>" + esc(s.platform) + '</strong> → ' + esc(s.url) + "</td><td>" + statusBadge(s.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
     }).join("") : '<tr><td colspan="3">No social links.</td></tr>';
-    $$$("button[data-act]", socEl).forEach(function (b) { b.addEventListener("click", async function () {
+    $("button[data-act]", socEl).forEach(function (b) { b.addEventListener("click", async function () {
       var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), s = cache.socials[i];
       if (act === "up") return moveRow(cache.socials, i, -1, "social_links");
       if (act === "down") return moveRow(cache.socials, i, 1, "social_links");
@@ -678,8 +678,8 @@
     el.innerHTML = items.map(function (e) {
       return "<tr><td><strong>" + esc(e.name) + '</strong><br><span class="hint">' + esc(e.email || "") + " " + esc(e.phone || "") + "</span></td><td>" + esc((e.message || "").slice(0, 80)) + '</td><td><span class="badge badge-' + esc(e.status) + '">' + esc(e.status) + '</span></td><td>' + esc(new Date(e.created_at).toLocaleString()) + '</td><td><div class="row-actions"><button class="btn btn-outline btn-sm" data-view="' + e.id + '">Open</button><button class="btn btn-danger btn-sm" data-del="' + e.id + '">Delete</button></div></td></tr>';
     }).join("");
-    $$$("button[data-view]", el).forEach(function (b) { b.addEventListener("click", function () { enquiryDetail(b.getAttribute("data-view")); }); });
-    $$$("button[data-del]", el).forEach(function (b) { b.addEventListener("click", function () {
+    $("button[data-view]", el).forEach(function (b) { b.addEventListener("click", function () { enquiryDetail(b.getAttribute("data-view")); }); });
+    $("button[data-del]", el).forEach(function (b) { b.addEventListener("click", function () {
       confirmDelete("Delete this enquiry permanently?", async function () { await deleteRow("enquiries", b.getAttribute("data-del")); await loadAll(); renderEnquiries(); toast("Enquiry deleted."); });
     }); });
   }
@@ -827,13 +827,13 @@
         "</tr>";
     }).join("");
 
-    $$$("button[data-open]", el).forEach(function (b) {
+    $("button[data-open]", el).forEach(function (b) {
       b.addEventListener("click", function () { intakeDetail(b.getAttribute("data-open")); });
     });
-    $$$("button[data-del]", el).forEach(function (b) {
+    $("button[data-del]", el).forEach(function (b) {
       b.addEventListener("click", function () { deleteIntake(b.getAttribute("data-del"), b); });
     });
-    $$$("select[data-status-for]", el).forEach(function (sel) {
+    $("select[data-status-for]", el).forEach(function (sel) {
       sel.addEventListener("change", async function () {
         var prev = (cache.intakes.filter(function (x) { return x.id === sel.getAttribute("data-status-for"); })[0] || {}).status;
         sel.disabled = true;
@@ -997,13 +997,13 @@
         "</tr>";
     }).join("");
 
-    $$$("button[data-app-open]", el).forEach(function (b) {
+    $("button[data-app-open]", el).forEach(function (b) {
       b.addEventListener("click", function () { applicationDetail(b.getAttribute("data-app-open")); });
     });
-    $$$("button[data-app-del]", el).forEach(function (b) {
+    $("button[data-app-del]", el).forEach(function (b) {
       b.addEventListener("click", function () { deleteApplication(b.getAttribute("data-app-del"), b); });
     });
-    $$$("select[data-app-status]", el).forEach(function (sel) {
+    $("select[data-app-status]", el).forEach(function (sel) {
       sel.addEventListener("change", async function () {
         var id = sel.getAttribute("data-app-status");
         var row = cache.applications.filter(function (x) { return x.id === id; })[0] || {};
@@ -1264,7 +1264,7 @@
       /* site_settings revisions use entity_id "all" and ARE restorable */
       return "<tr><td>" + esc(r.entity_type) + " · " + esc(String(r.entity_id).slice(0, 8)) + "</td><td>" + esc(r.note || "") + "</td><td>" + esc(new Date(r.created_at).toLocaleString()) + '</td><td>' + (canRestore ? '<button class="btn btn-outline btn-sm" data-restore="' + r.id + '">Restore</button>' : '<span class="hint">—</span>') + "</td></tr>";
     }).join("");
-    $$$("button[data-restore]", el).forEach(function (b) {
+    $("button[data-restore]", el).forEach(function (b) {
       b.addEventListener("click", function () {
         var rev = cache.revisions.find(function (x) { return x.id === b.getAttribute("data-restore"); });
         if (!rev) return;
@@ -1426,12 +1426,12 @@
         var inUse = findInUse(url);
         return '<div class="media-item"><img src="' + esc(url) + '" alt="' + esc(f.name) + '" loading="lazy"><div class="meta"><div class="name">' + esc(f.name.split("/").pop()) + '</div><div class="hint">' + esc(f.name) + "</div>" + (inUse.length ? '<div class="in-use">⚠ In use: ' + esc(inUse.join(", ")) + "</div>" : "") + '</div><div class="actions"><button class="btn btn-outline btn-sm" data-copy="' + esc(url) + '">Copy URL</button><button class="btn btn-ghost btn-sm" data-replace="' + esc(f.name) + '">Replace</button><button class="btn btn-danger btn-sm" data-delmedia="' + esc(f.name) + '">Delete</button></div></div>';
       }).join("");
-      $$$("button[data-copy]", grid).forEach(function (b) { b.addEventListener("click", function () {
+      $("button[data-copy]", grid).forEach(function (b) { b.addEventListener("click", function () {
         var url = b.getAttribute("data-copy");
         if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast("URL copied."); });
         else { window.prompt("Copy this URL:", url); }
       }); });
-      $$$("button[data-replace]", grid).forEach(function (b) { b.addEventListener("click", function () {
+      $("button[data-replace]", grid).forEach(function (b) { b.addEventListener("click", function () {
         var path = b.getAttribute("data-replace");
         var input = document.createElement("input"); input.type = "file"; input.accept = "image/*";
         input.onchange = async function () {
@@ -1447,7 +1447,7 @@
         };
         input.click();
       }); });
-      $$$("button[data-delmedia]", grid).forEach(function (b) { b.addEventListener("click", function () {
+      $("button[data-delmedia]", grid).forEach(function (b) { b.addEventListener("click", function () {
         var path = b.getAttribute("data-delmedia");
         var url = mediaUrl(path);
         var inUse = findInUse(url);
@@ -2257,7 +2257,7 @@
     var addBtn = $("#vendor-add-btn");
     if (addBtn) addBtn.addEventListener("click", function () { vendorAccessForm(s, rows); });
 
-    $$$("button[data-vact]", body).forEach(function (b) {
+    $("button[data-vact]", body).forEach(function (b) {
       b.addEventListener("click", async function () {
         var m = rows[+b.getAttribute("data-i")];
         if (!m) return;
@@ -2374,7 +2374,7 @@
         '<button class="btn btn-ghost btn-sm" data-pact="edit" data-i="' + i + '">Edit</button>' +
         '<button class="btn btn-danger btn-sm" data-pact="del" data-i="' + i + '">Delete</button></div></td></tr>';
     }).join("");
-    $$$("button[data-pact]", el).forEach(function (b) {
+    $("button[data-pact]", el).forEach(function (b) {
       b.addEventListener("click", async function () {
         var i = +b.getAttribute("data-i"), act = b.getAttribute("data-pact"), p = cache.storeProducts[i];
         if (!p) return;
@@ -2519,7 +2519,7 @@
             return '<button type="button" class="chip-btn" data-cat-use="' + i + '">' + esc(x.name) + '<span class="cat-count">' + x.count + "</span></button>";
           }).join("") + "</div></div>"
         : '<div class="empty">No categories yet. Add the first one below, then pick it on a product.</div>';
-      $$$("button[data-cat-use]", body).forEach(function (b) {
+      $("button[data-cat-use]", body).forEach(function (b) {
         b.addEventListener("click", async function () {
           b.disabled = true;
           try {
@@ -2546,7 +2546,7 @@
         "</span></div>";
     }).join("") + "</div>";
 
-    $$$("button[data-cact]", body).forEach(function (b) {
+    $("button[data-cact]", body).forEach(function (b) {
       b.addEventListener("click", async function () {
         var i = +b.getAttribute("data-i"), act = b.getAttribute("data-cact"), c = cache.storeCategories[i];
         if (!c) return;
@@ -4269,7 +4269,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    $$$(".nav-btn[data-view]").forEach(function (b) { b.addEventListener("click", function () { switchView(b.getAttribute("data-view")); }); });
+    $(".nav-btn[data-view]").forEach(function (b) { b.addEventListener("click", function () { switchView(b.getAttribute("data-view")); }); });
     $("#mobile-toggle").addEventListener("click", function () { $("#sidebar").classList.toggle("open"); });
     $("#modal-close").addEventListener("click", closeModal);
     $("#modal").addEventListener("click", function (e) { if (e.target === this) closeModal(); });
@@ -4356,7 +4356,7 @@
       this.value = "";
     });
     /* Design presets + restore */
-    $$$(".preset-btn[data-preset]").forEach(function (b) {
+    $(".preset-btn[data-preset]").forEach(function (b) {
       b.addEventListener("click", function () {
         var p = DESIGN_PRESETS[b.getAttribute("data-preset")]; if (!p) return;
         $("#set-brand-primary").value = p.brand_primary; $("#set-brand-primary-hex").value = p.brand_primary;
