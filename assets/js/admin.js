@@ -1543,26 +1543,20 @@
   var storesState = { ready: false, error: "", activeId: null };
   cache.stores = []; cache.storeProducts = []; cache.storeMembers = [];
 
-  /* Public storefront base — only used when the admin is opened from a
-     non-http context (e.g. straight off disk); on the deployed site every
-     link stays on the current origin. */
-  var STORE_PUBLIC_BASE = "https://anaxx-commerce.pages.dev";
+  /* The shared storefront runtime is a separate deployment from the marketing
+     site. New stores are database-backed at /s/<slug>; no per-store site build. */
   var STORE_RUNTIME_BASE = "https://anaxx-storefront-preview.pages.dev";
-  /* Built-in /store renderer link. Fallback used by Copy link / Open when a
-     store has no live_url of its own — this is not the preview URL. */
   function storePreviewUrl(slug, productId) {
-    var u = STORE_PUBLIC_BASE + "/store.html?s=" + encodeURIComponent(slug || "");
+    var u = runtimeLiveUrl(slug);
     if (productId) u += "#p-" + encodeURIComponent(productId);
     return u;
   }
-  /* Where a store actually lives. The owner builds each storefront himself as
-     a separate static site and registers its address here, so live_url wins.
-     The built-in /store renderer is only a fallback for stores without one. */
+  /* A saved external live_url still wins. Missing legacy URLs fall back to the
+     shared runtime rather than the retired static /store.html renderer. */
   function storeOpenUrl(s) {
     if (!s) return "";
     var live = (s.live_url || "").trim();
-    if (live) return live;
-    return storePreviewUrl(s.slug, null);
+    return live || runtimeLiveUrl(s.slug);
   }
   /* The canonical public address of a store the shared runtime serves. This is
      what gets written to stores.live_url on create, and rewritten when the slug
@@ -1642,10 +1636,8 @@
     if (!n) return 0;
     return (cache.stores || []).filter(function (x) { return String(x.name || "").trim().toLowerCase() === n; }).length;
   }
-  /* A store whose live_url is not its own runtime address: either a hand-kept
-     site or, worse, another store's. me-big-men shipped live pointing at
-     velora-hair-starter, which looked fine in the list and sent visitors to the
-     wrong brand. Returns a reason string when the link needs a look. */
+  /* Flag a runtime URL that points at a different store slug, so the owner
+     can correct a cross-store link before sharing it. */
   function liveUrlMismatch(s) {
     var live = String((s && s.live_url) || "").trim();
     if (!live) return "";

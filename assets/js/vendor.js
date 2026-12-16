@@ -54,9 +54,9 @@
   }
 
   var STOCK_STATES = ["in_stock", "low_stock", "sold_out"];
-  var SITE_BASE = "https://anaxx-commerce.pages.dev";
-  /* The store's real address. Anaxx builds each storefront himself and
-     registers its live URL, so that wins; the built-in page is a fallback. */
+  var STORE_RUNTIME_BASE = "https://anaxx-storefront-preview.pages.dev";
+  /* The shared runtime resolves every store from its slug. A saved external
+     live URL wins; missing legacy URLs use the current runtime route. */
   function storeLink(s) {
     if (!s) return "";
     var live = (s.live_url || "").trim();
@@ -64,10 +64,8 @@
     return storeUrl(s.slug);
   }
   function storeUrl(slug) {
-    var base = (window.location.protocol === "http:" || window.location.protocol === "https:") && /pages\.dev$|anaxx/i.test(window.location.hostname)
-      ? window.location.origin
-      : SITE_BASE;
-    return base + "/store?s=" + encodeURIComponent(slug || "");
+    var base = (window.STOREFRONT_RUNTIME_ORIGIN || STORE_RUNTIME_BASE).replace(/\/+$/, "");
+    return base + "/s/" + encodeURIComponent(slug || "");
   }
 
   var db = null;
