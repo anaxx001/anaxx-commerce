@@ -1135,7 +1135,7 @@
     $("#set-button-style").value = s.button_style || d.button_style;
     $("#set-heading-font").value = s.heading_font || d.heading_font;
     $("#set-body-font").value = s.body_font || d.body_font;
-    $("#set-border-radius").value = s.border_radius || d.border_radius;
+    $("#set-border-radius").value = s.border_radius == null || s.border_radius === "" ? d.border_radius : s.border_radius;
   }
   async function saveSettings() {
     var radiusInput = String($("#set-border-radius").value || "").trim();
