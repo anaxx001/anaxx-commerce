@@ -514,8 +514,11 @@
           return toast(p.is_visible ? "Product hidden from your storefront." : "Product is showing on your storefront.");
         }
         if (act === "del") {
-          if (!window.confirm("Delete \u201c" + p.name + "\u201d? This cannot be undone.")) return;
+          var approved = await confirmInPortal("Delete product?", "Delete “" + p.name + "”? This cannot be undone.", "Delete product");
+          if (!approved) return;
+          b.disabled = true;
           var d = await db.from("store_products").delete().eq("id", p.id);
+          b.disabled = false;
           if (d.error) return toast("Could not delete: " + d.error.message);
           await loadProducts();
           return toast("Product deleted.");
@@ -664,12 +667,13 @@
         if (act === "rename") return renameCategory(c);
         if (act === "del") {
           var used = catCount(c.name);
-          if (!window.confirm(
-            "Delete the category \u201c" + c.name + "\u201d?\n\n" +
+          var approved = await confirmInPortal("Delete category?", "Delete “" + c.name + "”? " +
             (used ? plural(used, "product uses", "products use") + " this spelling. " : "") +
-            "No product is deleted. They keep their category text and stay on your shop; they just stop having this chip."
-          )) return;
+            "No product is deleted. Products keep their category text and stay on your shop; they just stop having this chip.", "Delete category");
+          if (!approved) return;
+          b.disabled = true;
           var d = await db.from("store_categories").delete().eq("id", c.id);
+          b.disabled = false;
           if (d.error) return toast("Could not delete: " + d.error.message);
           await loadCategories();
           return toast(used ? "Category deleted. " + plural(used, "product", "products") + " kept their text." : "Category deleted.");
@@ -780,7 +784,30 @@
     $("#modal-body").innerHTML = html;
     $("#modal").classList.add("open");
   }
-  function closeModal() { $("#modal").classList.remove("open"); }
+  var pendingConfirmResolve = null;
+  function closeModal() {
+    $("#modal").classList.remove("open");
+    if (pendingConfirmResolve) {
+      var resolve = pendingConfirmResolve;
+      pendingConfirmResolve = null;
+      resolve(false);
+    }
+  }
+  function confirmInPortal(title, message, confirmLabel) {
+    return new Promise(function (resolve) {
+      pendingConfirmResolve = resolve;
+      openModal(title, '<div class="confirm-copy">' + esc(message) + '</div>' +
+        '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="vp-confirm-cancel">Cancel</button>' +
+        '<button type="button" class="btn btn-danger" id="vp-confirm-yes">' + esc(confirmLabel || "Delete") + '</button></div>');
+      $("#vp-confirm-cancel").addEventListener("click", closeModal);
+      $("#vp-confirm-yes").addEventListener("click", function () {
+        var done = pendingConfirmResolve;
+        pendingConfirmResolve = null;
+        $("#modal").classList.remove("open");
+        if (done) done(true);
+      });
+    });
+  }
 
   /* ---------- product gallery (up to 5 images) ----------
      Lives in the vendor's own store folder only: uploadImage() below always
