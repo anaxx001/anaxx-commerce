@@ -2272,7 +2272,7 @@
     if (cache.storeCategoriesMissing) {
       if (cap) cap.textContent = "";
       if (form) form.hidden = true;
-      body.innerHTML = '<div class="empty">Categories are not set up in this database yet. Run <code>database/migration_011_store_categories.sql</code> in Supabase, then reload. Until then each product keeps the category typed on it.</div>';
+      body.innerHTML = '<div class="empty">The store-category list could not be loaded. Check the live schema, connection and admin permissions. Until access is restored, each product keeps the category typed on it.</div>';
       return;
     }
     if (form) form.hidden = false;
