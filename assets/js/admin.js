@@ -255,7 +255,14 @@
   function closeModal() { $("#modal").classList.remove("open"); }
   function confirmDelete(msg, onYes) {
     if (!window.confirm(msg)) return;
-    onYes();
+    try {
+      var result = onYes();
+      if (result && typeof result.then === "function") {
+        result.catch(function (err) { toast("Couldn't complete the deletion: " + ((err && err.message) || err)); });
+      }
+    } catch (err) {
+      toast("Couldn't complete the deletion: " + ((err && err.message) || err));
+    }
   }
   async function saveRow(table, row) {
     /* .select() on purpose: an UPDATE that RLS refuses (or that matches no row)
@@ -271,7 +278,11 @@
     }
     var r2 = await db.from(table).insert([row]).select().single(); if (r2.error) throw r2.error; return r2.data;
   }
-  async function deleteRow(table, id) { var r = await db.from(table).delete().eq("id", id); if (r.error) throw r.error; }
+  async function deleteRow(table, id) {
+    var r = await db.from(table).delete().eq("id", id).select("id");
+    if (r.error) throw r.error;
+    if (!r.data || !r.data.length) throw new Error("No record was deleted. It may already be gone or the database denied the operation.");
+  }
   async function moveRow(list, idx, dir, table) {
     var target = idx + dir; if (target < 0 || target >= list.length) return;
     var a = list[idx], b = list[target];
@@ -614,8 +625,18 @@
       "<p><strong>Name:</strong> " + esc(e.name) + "</p><p><strong>Email:</strong> " + esc(e.email || "—") + "</p><p><strong>Phone:</strong> " + esc(e.phone || "—") + "</p><p><strong>Business type:</strong> " + esc(e.business_type || "—") + "</p><p><strong>Received:</strong> " + esc(new Date(e.created_at).toLocaleString()) + "</p><div class='field'><label>Message</label><p style='background:var(--ivory);padding:14px;border-radius:10px'>" + esc(e.message || "") + "</p></div><div class='field'><label>Status</label><select id='en-status'><option value='new'" + (e.status === "new" ? " selected" : "") + ">New</option><option value='contacted'" + (e.status === "contacted" ? " selected" : "") + ">Contacted</option><option value='resolved'" + (e.status === "resolved" ? " selected" : "") + ">Resolved</option></select></div><div class='modal-actions'><button class='btn btn-ghost' id='en-close'>Close</button><button class='btn btn-primary' id='en-save'>Save status</button></div>");
     $("#en-close").addEventListener("click", closeModal);
     $("#en-save").addEventListener("click", async function () {
-      await db.from("enquiries").update({ status: $("#en-status").value }).eq("id", e.id);
-      closeModal(); await loadAll(); renderEnquiries(); toast("Status updated.");
+      var btn = $("#en-save");
+      btn.disabled = true;
+      try {
+        var res = await db.from("enquiries").update({ status: $("#en-status").value }).eq("id", e.id).select("id");
+        if (res.error) throw res.error;
+        if (!res.data || !res.data.length) throw new Error("No enquiry was updated. It may have been removed or the database denied the operation.");
+        closeModal(); await loadAll(); renderEnquiries(); toast("Status updated.");
+      } catch (err) {
+        toast("Couldn't update the enquiry: " + ((err && err.message) || err));
+      } finally {
+        btn.disabled = false;
+      }
     });
   }
 
