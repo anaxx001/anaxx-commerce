@@ -129,14 +129,32 @@
     var heroSub = $("#hero-subtitle"); if (heroSub) heroSub.textContent = s.hero_subtitle || "";
     var p1 = $("#hero-primary-cta"); if (p1) { p1.textContent = s.hero_primary_cta_label || "Explore Our Services"; p1.setAttribute("href", s.hero_primary_cta_url || "#services"); }
     var p2 = $("#hero-secondary-cta"); if (p2) { p2.textContent = s.hero_secondary_cta_label || "View Our Work"; p2.setAttribute("href", s.hero_secondary_cta_url || "#portfolio"); }
-    /* Hero visual: admin-uploaded image replaces the mock when set.
-       Falls back to the illustrative mock if the image fails to load. */
-    var heroImg = $("#hero-image"), heroMock = $("#hero-mock");
-    if (heroImg && heroMock) {
+    /* A saved hero image replaces the device showcase. If it fails to load,
+       restore the real storefront screenshots rather than leaving an empty stage. */
+    var heroImg = $("#hero-image"), deviceShowcase = $(".device-showcase");
+    var showcaseCaption = $("#hero-showcase-caption");
+    if (heroImg && deviceShowcase) {
+      var showDeviceShowcase = function () {
+        heroImg.style.display = "none";
+        deviceShowcase.style.display = "";
+        if (showcaseCaption) showcaseCaption.style.display = "";
+      };
       if (s.hero_image_url) {
-        heroImg.onerror = function () { heroImg.style.display = "none"; heroMock.style.display = ""; };
-        heroImg.src = s.hero_image_url; heroImg.style.display = ""; heroMock.style.display = "none";
-      } else { heroImg.style.display = "none"; heroMock.style.display = ""; }
+        heroImg.onload = function () {
+          heroImg.style.display = "";
+          deviceShowcase.style.display = "none";
+          if (showcaseCaption) showcaseCaption.style.display = "none";
+        };
+        heroImg.onerror = showDeviceShowcase;
+        heroImg.src = s.hero_image_url;
+        if (heroImg.complete && heroImg.naturalWidth > 0) {
+          heroImg.style.display = "";
+          deviceShowcase.style.display = "none";
+          if (showcaseCaption) showcaseCaption.style.display = "none";
+        }
+      } else {
+        showDeviceShowcase();
+      }
     }
     var aboutTitle = $("#about-title"); if (aboutTitle) aboutTitle.textContent = s.about_title || "";
     var aboutBody = $("#about-body");
