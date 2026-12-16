@@ -518,6 +518,7 @@
           if (!approved) return;
           b.disabled = true;
           var d = await db.from("store_products").delete().eq("id", p.id);
+          b.disabled = false;
           if (d.error) return toast("Could not delete: " + d.error.message);
           await loadProducts();
           return toast("Product deleted.");
@@ -672,6 +673,7 @@
           if (!approved) return;
           b.disabled = true;
           var d = await db.from("store_categories").delete().eq("id", c.id);
+          b.disabled = false;
           if (d.error) return toast("Could not delete: " + d.error.message);
           await loadCategories();
           return toast(used ? "Category deleted. " + plural(used, "product", "products") + " kept their text." : "Category deleted.");
