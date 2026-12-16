@@ -62,4 +62,4 @@ if (syntaxFailures.length || brokenLinks.length) {
   console.error(JSON.stringify({ syntaxFailures, brokenLinks }, null, 2));
   process.exit(1);
 }
-console.log(\`Site integrity passed: \${jsFiles.length} JavaScript files checked; \${htmlFiles.length} HTML pages and their local links checked.\`);
+console.log('Site integrity passed: ' + jsFiles.length + ' JavaScript files checked; ' + htmlFiles.length + ' HTML pages and their local links checked.');
