@@ -3421,7 +3421,13 @@
       ];
     }
     if (templateId === "wig") {
-      return [{ key: "about", label: "About page copy", multiline: true }];
+      return [
+        { key: "copy_heroTitle", label: "Hero heading", multiline: true },
+        { key: "copy_heroSub", label: "Hero description", multiline: true },
+        { key: "copy_announce", label: "Announcement bar", multiline: false },
+        { key: "copy_aboutTitle", label: "About heading", multiline: false },
+        { key: "copy_aboutBody", label: "About paragraphs (blank line between)", multiline: true }
+      ];
     }
     return [];
   }
