@@ -1818,6 +1818,35 @@
     });
   }
 
+  function storeThemeDetails(themeRaw) {
+    var theme = {};
+    var raw = typeof themeRaw === "string" ? themeRaw : "";
+    if (themeRaw && typeof themeRaw === "object") theme = themeRaw;
+    else if (raw.trim().charAt(0) === "{") {
+      try { theme = JSON.parse(raw); } catch (e) { theme = {}; }
+    }
+    var preset = typeof theme.preset === "string" ? theme.preset : "";
+    var template = typeof theme.template === "string" ? theme.template : "";
+    var hero = typeof theme.hero_image_url === "string" ? theme.hero_image_url.trim() : "";
+    var keys = Object.keys(theme);
+    var label = [preset, template].filter(Boolean).join(" · ") || (keys.length ? "Saved settings" : "No custom theme");
+    var pretty = keys.length ? JSON.stringify(theme, null, 2) : (raw || "No theme settings saved.");
+    return '<details class="store-theme-details">' +
+      '<summary>Theme settings <span>' + esc(label) + '</span>' +
+        '<span class="store-theme-details__flag' + (hero ? " is-on" : "") + '">' +
+          (hero ? "Hero image uploaded" : "No hero image") + '</span></summary>' +
+      '<div class="store-theme-details__body">' +
+        '<p class="store-theme-details__hero">' +
+          (hero
+            ? '<img class="store-hero-thumb" src="' + esc(hero) + '" alt="" loading="lazy" decoding="async">'
+            : '') +
+          '<span>' + (hero ? 'A hero image is uploaded for this store.' : 'No hero image uploaded. The template uses its own default artwork.') + '</span>' +
+        '</p>' +
+        '<details class="store-theme-details__raw"><summary>View saved theme data</summary><pre>' + esc(pretty) + '</pre></details>' +
+      '</div>' +
+    '</details>';
+  }
+
   async function renderStoreDetail() {
     var s = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
     if (!s) { switchView("stores"); return; }
@@ -1825,13 +1854,16 @@
     var meta = [];
     meta.push("<span>slug <code>" + esc(s.slug) + "</code></span>");
     meta.push("<span>" + esc(s.currency || "NGN") + "</span>");
-    meta.push("<span>theme " + esc(s.theme || "navy-amber") + "</span>");
+    /* Theme JSON and uploaded-image URLs are deliberately kept out of the
+       always-visible metadata row. The compact disclosure below exposes them
+       only when the owner asks to inspect the saved configuration. */
     if (s.whatsapp_number) meta.push("<span>WhatsApp " + esc(s.whatsapp_number) + "</span>");
     if (s.owner_email) meta.push("<span>" + esc(s.owner_email) + "</span>");
     $("#store-summary").innerHTML =
       (s.logo_url ? '<img class="store-logo" src="' + esc(s.logo_url) + '" alt="">' : "") +
       '<div class="store-summary-txt"><strong>' + esc(s.name) + "</strong>" +
       (s.tagline ? '<span class="hint">' + esc(s.tagline) + "</span>" : "") +
+      storeThemeDetails(s.theme) +
       '<div class="store-meta">' + meta.join("") + "</div></div>";
     updateStoreWhatsAppWarning(s, [], false);
 
