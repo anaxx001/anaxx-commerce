@@ -1407,7 +1407,7 @@
     mediaStoreRefs.forEach(function (s) {
       if (s.logo_url === url) hits.push("Store logo: " + s.name);
       var theme = themeObject(s.theme);
-      if (theme && theme.hero_image_url === url) hits.push("Store hero: " + s.name);
+      if (theme && [theme.hero_image_url, theme.hero_image_left_url, theme.hero_image_center_url, theme.hero_image_right_url].indexOf(url) !== -1) hits.push("Store hero: " + s.name);
     });
     mediaProductRefs.forEach(function (p) {
       var images = Array.isArray(p.images) ? p.images : [];
@@ -2127,7 +2127,7 @@
     }
     var preset = typeof theme.preset === "string" ? theme.preset : "";
     var template = typeof theme.template === "string" ? theme.template : "";
-    var hero = typeof theme.hero_image_url === "string" ? theme.hero_image_url.trim() : "";
+    var hero = [theme.hero_image_center_url, theme.hero_image_url, theme.hero_image_left_url, theme.hero_image_right_url].filter(function (v) { return typeof v === "string" && v.trim(); })[0] || "";
     var keys = Object.keys(theme);
     var label = [preset, template].filter(Boolean).join(" · ") || (keys.length ? "Saved settings" : "No custom theme");
     var pretty = keys.length ? JSON.stringify(theme, null, 2) : (raw || "No theme settings saved.");
@@ -3785,10 +3785,28 @@
   function withHeroImage(theme, url) {
     var v = String(url == null ? "" : url).trim(), current = heroFromTheme(theme);
     if (v === current) return theme;
-    if (v && !/^(https?:\/\/|\/)/i.test(v)) throw new Error("The hero image must be an https:// URL or a path starting with /.");
+    if (v && !/^(https?:\/\/|\/(?!\/))/i.test(v)) throw new Error("The hero image must be an https:// URL or a path starting with /.");
     var o = themeObject(theme), out = {};
     if (o) Object.keys(o).forEach(function (k) { out[k] = o[k]; });
     if (v) out.hero_image_url = v; else delete out.hero_image_url;
+    return Object.keys(out).length ? out : null;
+  }
+  function heroImagesFromTheme(theme) {
+    var o = themeObject(theme) || {};
+    return {
+      left: typeof o.hero_image_left_url === "string" ? o.hero_image_left_url : "",
+      center: typeof o.hero_image_center_url === "string" ? o.hero_image_center_url : "",
+      right: typeof o.hero_image_right_url === "string" ? o.hero_image_right_url : ""
+    };
+  }
+  function withHeroImages(theme, images) {
+    var out = Object.assign({}, themeObject(theme) || {});
+    ["left", "center", "right"].forEach(function (side) {
+      var key = "hero_image_" + side + "_url";
+      var value = String(images[side] || "").trim();
+      if (value && !/^(https?:\/\/|\/(?!\/))/i.test(value)) throw new Error("Each hero image must be an https:// URL or a path starting with /.");
+      if (value) out[key] = value; else delete out[key];
+    });
     return Object.keys(out).length ? out : null;
   }
   function withWordmarkImage(theme, url) {
@@ -4087,12 +4105,14 @@
       '<div class="field"><label for="st-logo">Logo (upload or paste a URL)</label><input id="st-logo" value="' + esc(s.logo_url || "") + '" placeholder="https://…"><input type="file" id="st-logo-file" accept="image/*" style="margin-top:8px">' +
       '<div class="img-preview" id="st-logo-preview" hidden><img alt="Logo preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
       '<span class="hint">Shown as a circle in the storefront header. Leave it blank and no logo is displayed.</span></div>' +
-      '<div class="field"><label for="st-hero">Hero image (upload or paste a URL)</label>' +
-      '<input id="st-hero" value="' + esc(heroFromTheme(s.theme)) + '" placeholder="https://… (blank = automatic)">' +
-      '<input type="file" id="st-hero-file" accept="image/*" style="margin-top:8px">' +
-      '<div class="img-preview wide" id="st-hero-preview" hidden><img alt="Hero image preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
-      '<span class="hint">The picture behind the headline on the storefront. Blank keeps the automatic pick (the store&rsquo;s first product photo). Saved inside the store&rsquo;s theme, so it never touches the design colours.</span></div>' +
-      '<div class="field" id="st-hero-position-wrap"><label for="st-hero-position">Hero image focus</label><select id="st-hero-position">' + HERO_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (heroPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") + '</select><span class="hint">Adjusts the crop for Wig Growth. Centre is the default.</span></div>' +
+      '<div class="panel" id="st-hero-triptych"><div class="panel-head"><h3>Hero images</h3></div><p class="hint">Add three photographs. Desktop displays Left, Centre and Right together; mobile displays only the Centre image.</p>' +
+      ["left","center","right"].map(function (side) {
+        var urls = heroImagesFromTheme(s.theme);
+        var label = side === "left" ? "Left image" : side === "center" ? "Centre image (also used on mobile)" : "Right image";
+        return '<div class="field"><label for="st-hero-' + side + '">' + label + ' URL</label><input id="st-hero-' + side + '" value="' + esc(urls[side]) + '" placeholder="https://…">' +
+          '<input type="file" id="st-hero-' + side + '-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px">' +
+          '<div class="img-preview wide" id="st-hero-' + side + '-preview" hidden><img alt="' + label + ' preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div></div>';
+      }).join("") + '</div>' +
       '<div class="two-col">' +
       '<div class="field"><label for="st-currency">Currency</label>' + presetSelect("st-currency", STORE_CURRENCIES, s.currency, "—") + "</div>" +
       '<div class="field"><label for="st-wa">WhatsApp number for orders</label><input id="st-wa" value="' + esc(s.whatsapp_number || "") + '" inputmode="tel" placeholder="Store WhatsApp number" aria-describedby="st-wa-error">' +
@@ -4123,7 +4143,23 @@
     /* Previews open with whatever the store already has saved, so an existing
        logo or hero is visible before anything is touched. */
     wirePreview("#st-logo", "#st-logo-file", "#st-logo-preview");
-    wirePreview("#st-hero", "#st-hero-file", "#st-hero-preview");
+    ["left", "center", "right"].forEach(function (side) {
+      var urlInput = $("#st-hero-" + side);
+      var fileInput = $("#st-hero-" + side + "-file");
+      var preview = "#st-hero-" + side + "-preview";
+      if (!urlInput || !fileInput) return;
+      setPreview(preview, urlInput.value, urlInput.value ? "Currently saved." : "");
+      fileInput.addEventListener("change", function () {
+        var picked = fileInput.files && fileInput.files[0];
+        if (!picked) return;
+        if (!/^image\/(jpeg|png|webp|avif)$/.test(picked.type) || picked.size > 12 * 1024 * 1024) {
+          toast("Choose a JPG, PNG, WebP or AVIF hero image no larger than 12 MB.");
+          fileInput.value = "";
+          return;
+        }
+        setPreview(preview, URL.createObjectURL(picked), "Preview only — Save settings to upload.");
+      });
+    });
     var wordmarkFileInput = $("#st-wordmark-file");
     if (wordmarkFileInput) {
       var savedWordmark = wordmarkImageFromTheme(s.theme);
@@ -4139,22 +4175,20 @@
         setPreview("#st-wordmark-preview", URL.createObjectURL(file), "Preview only — Save settings to upload.");
       });
     }
-    var savedHero = heroFromTheme(s.theme);
     setPreview("#st-logo-preview", /^https?:\/\//i.test(s.logo_url || "") ? s.logo_url : "", "");
-    setPreview("#st-hero-preview", /^https?:\/\//i.test(savedHero) ? savedHero : "", "");
     /* Template and tier move together in settings too. syncTierLock() is called
        once here so a store that already carries the wig marker opens with the
        tier locked, not just after the admin touches the select. */
     syncTierLock("st-template", "st-tier");
-    function syncHeroPosition() {
-      var wrap = $("#st-hero-position-wrap");
-      if (wrap) wrap.style.display = $("#st-template").value === "wig" ? "" : "none";
+    function syncHeroGallery() {
+      var gallery = $("#st-hero-triptych");
+      if (gallery) gallery.style.display = $("#st-template").value === "wig" ? "" : "none";
     }
-    syncHeroPosition();
+    syncHeroGallery();
     var copyDrafts = {};
     var copyTemplate = currentTemplateId(s.theme);
     $("#st-template").addEventListener("change", function () {
-      syncHeroPosition();
+      syncHeroGallery();
       syncTierLock("st-template", "st-tier");
       copyDrafts[copyTemplate] = readDesignCopy(copyTemplate);
       copyTemplate = this.value;
@@ -4209,14 +4243,24 @@
           try { logo = await uploadImage(f, "stores/" + s.slug); setPreview("#st-logo-preview", logo, "Uploaded.", "done"); }
           catch (eUp) { setPreview("#st-logo-preview", URL.createObjectURL(f), (eUp.message || "Upload failed") + " — the file was not uploaded.", "err"); throw eUp; }
         }
-        /* The hero image follows the same upload-then-store path as the logo,
-           but it lands in theme.hero_image_url rather than a column. */
-        var hero = $("#st-hero") ? $("#st-hero").value.trim() : "";
-        var heroFile = $("#st-hero-file") ? $("#st-hero-file").files[0] : null;
-        if (heroFile) {
-          setPreview("#st-hero-preview", URL.createObjectURL(heroFile), "Uploading…", "busy");
-          try { hero = await uploadImage(heroFile, "stores/" + s.slug); setPreview("#st-hero-preview", hero, "Uploaded.", "done"); }
-          catch (eUp) { setPreview("#st-hero-preview", URL.createObjectURL(heroFile), (eUp.message || "Upload failed") + " — the file was not uploaded.", "err"); throw eUp; }
+        var heroImages = heroImagesFromTheme(s.theme);
+        for (var heroSide of ["left", "center", "right"]) {
+          var heroUrlInput = $("#st-hero-" + heroSide);
+          var heroFileInput = $("#st-hero-" + heroSide + "-file");
+          if (heroUrlInput) heroImages[heroSide] = heroUrlInput.value.trim();
+          var selectedHeroFile = heroFileInput && heroFileInput.files[0];
+          if (selectedHeroFile) {
+            if (!/^image\/(jpeg|png|webp|avif)$/.test(selectedHeroFile.type) || selectedHeroFile.size > 12 * 1024 * 1024) throw new Error("Choose a JPG, PNG, WebP or AVIF hero image no larger than 12 MB.");
+            var sidePreview = "#st-hero-" + heroSide + "-preview";
+            setPreview(sidePreview, URL.createObjectURL(selectedHeroFile), "Uploading…", "busy");
+            try {
+              heroImages[heroSide] = await uploadImage(selectedHeroFile, "stores/" + s.slug + "/hero");
+              setPreview(sidePreview, heroImages[heroSide], "Uploaded.", "done");
+            } catch (sideError) {
+              setPreview(sidePreview, URL.createObjectURL(selectedHeroFile), (sideError.message || "Upload failed") + " — file not uploaded.", "err");
+              throw sideError;
+            }
+          }
         }
         var wordmarkImage = wordmarkImageFromTheme(s.theme);
         var wordmarkFile = $("#st-wordmark-file") && $("#st-wordmark-file").files[0];
@@ -4245,14 +4289,14 @@
              alike, and is stripped the moment the store leaves the template.
              themeColumn() then serialises it: stores.theme is a text column, so
              an object theme must go out as JSON text, never as a bare string. */
-          theme: themeColumn(withWordmarkImage(withHeroPosition(withHeroImage(
+          theme: themeColumn(withWordmarkImage(withHeroImages(
             withDesignCopy(
               withTemplate(themeValue("st"), $("#st-template").value),
               $("#st-template").value,
               readDesignCopy($("#st-template").value)
             ),
-            hero
-          ), $("#st-hero-position").value), wordmarkImage)),
+            heroImages
+          ), wordmarkImage)),
           pickup_line: textOrNull("st-pickup-line"),
           pickup_note: textOrNull("st-pickup-note")
         };
