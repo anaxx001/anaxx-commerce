@@ -3560,6 +3560,8 @@
         var tplId = $("#sc-template").value || null;
         var tpl = tplId ? templateSpec(tplId) : null;
         theme = withTemplate(theme, tplId);
+        /* Fresh client stores start with no demo copy. The runtime keeps the template structure and functional UI while leaving brand voice fields empty until the vendor supplies them. */
+        theme.blankCopy = true;
 
         var row = {
           name: name,
