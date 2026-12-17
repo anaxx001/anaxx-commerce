@@ -3804,7 +3804,7 @@
     ["left", "center", "right"].forEach(function (side) {
       var key = "hero_image_" + side + "_url";
       var value = String(images[side] || "").trim();
-      if (value && !/^(https?:\\/\\/|\\/)/i.test(value)) throw new Error("Each hero image must be an https:// URL or a path starting with /.");
+      if (value && !/^(https?:\/\/|\/)/i.test(value)) throw new Error("Each hero image must be an https:// URL or a path starting with /.");
       if (value) out[key] = value; else delete out[key];
     });
     return Object.keys(out).length ? out : null;
@@ -4159,7 +4159,7 @@
       fileInput.addEventListener("change", function () {
         var picked = fileInput.files && fileInput.files[0];
         if (!picked) return;
-        if (!/^image\\/(jpeg|png|webp|avif)$/.test(picked.type) || picked.size > 12 * 1024 * 1024) {
+        if (!/^image\/(jpeg|png|webp|avif)$/.test(picked.type) || picked.size > 12 * 1024 * 1024) {
           toast("Choose a JPG, PNG, WebP or AVIF hero image no larger than 12 MB.");
           fileInput.value = "";
           return;
@@ -4271,7 +4271,7 @@
           if (heroUrlInput) heroImages[heroSide] = heroUrlInput.value.trim();
           var selectedHeroFile = heroFileInput && heroFileInput.files[0];
           if (selectedHeroFile) {
-            if (!/^image\\/(jpeg|png|webp|avif)$/.test(selectedHeroFile.type) || selectedHeroFile.size > 12 * 1024 * 1024) throw new Error("Choose a JPG, PNG, WebP or AVIF hero image no larger than 12 MB.");
+            if (!/^image\/(jpeg|png|webp|avif)$/.test(selectedHeroFile.type) || selectedHeroFile.size > 12 * 1024 * 1024) throw new Error("Choose a JPG, PNG, WebP or AVIF hero image no larger than 12 MB.");
             var sidePreview = "#st-hero-" + heroSide + "-preview";
             setPreview(sidePreview, URL.createObjectURL(selectedHeroFile), "Uploading…", "busy");
             try {
