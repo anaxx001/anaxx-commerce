@@ -1144,7 +1144,7 @@
     if (marker === "skin-starter" || marker === "skin_growth_starter") return { container:"copy", fields:SKIN_STARTER_COPY_FIELDS, kind:"skin" };
     if (marker === "skin-growth" || marker === "skin") return { container:"copy", fields:SKIN_GROWTH_COPY_FIELDS, kind:"skin" };
     if (marker === "wig" && tier === "growth") return { container:"copy", fields:WIG_GROWTH_COPY_FIELDS, kind:"wig-growth" };
-    if (marker === "wig" && tier === "starter") {
+    if ((marker === "wig-starter" || marker === "wigstarter") && tier === "starter") {
       var fields = WIG_STARTER_COPY_KEYS.map(function(k){return [k,copyLabel(k)];});
       ["lace-front-wigs","glueless-wigs","hd-lace-wigs","human-hair-bundles","closures-frontals","hair-accessories"].forEach(function(id){
         ["name","shortName","caption","description"].forEach(function(part){var k="category."+id+"."+part;fields.push([k,copyLabel(k)]);});
