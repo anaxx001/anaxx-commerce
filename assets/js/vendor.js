@@ -1107,6 +1107,15 @@
     ["bagEyebrow","Cart eyebrow"],["bagTitle","Cart heading"],["bagEmptyTitle","Empty cart heading"],
     ["bagEmptyText","Empty cart message"],["bagNote","Cart note"],["bagCta","Cart button"]
   ];
+  var WIG_GROWTH_COPY_FIELDS = [
+    ["heroTitle","Hero headline"],["heroSub","Hero paragraph"],["tagline","Brand tagline"],
+    ["aboutTitle","About heading"],["aboutBody","About section text"],["announce","Announcement bar"],
+    ["footerBlurb","Footer description"],["contactLine","Contact message"],["heroEyebrow","Hero eyebrow"],
+    ["heroButton","Hero button"],["featuredTitle","Featured products heading"],["wordmark","Header wordmark"],
+    ["wordmarkAccent","Header descriptor"],["benefit1","Benefit 1"],["benefit2","Benefit 2"],
+    ["benefit3","Benefit 3"],["benefit4","Benefit 4"],["email","Contact email"],
+    ["hours","Business hours"],["location","Business location"]
+  ];
   var WIG_STARTER_COPY_KEYS = [
     "site.tagline","site.description","hero.eyebrow","hero.support","hero.imageAlt","hero.cta.primary","hero.cta.secondary",
     "editorial.eyebrow","editorial.heading","editorial.body.1","editorial.body.2","editorial.imageAlt","editorial.caption",
@@ -1134,6 +1143,7 @@
     var tier = String(state.store && state.store.tier || "").toLowerCase();
     if (marker === "skin-starter" || marker === "skin_growth_starter") return { container:"copy", fields:SKIN_STARTER_COPY_FIELDS, kind:"skin" };
     if (marker === "skin-growth" || marker === "skin") return { container:"copy", fields:SKIN_GROWTH_COPY_FIELDS, kind:"skin" };
+    if (marker === "wig" && tier === "growth") return { container:"copy", fields:WIG_GROWTH_COPY_FIELDS, kind:"wig-growth" };
     if (marker === "wig" && tier === "starter") {
       var fields = WIG_STARTER_COPY_KEYS.map(function(k){return [k,copyLabel(k)];});
       ["lace-front-wigs","glueless-wigs","hd-lace-wigs","human-hair-bundles","closures-frontals","hair-accessories"].forEach(function(id){
