@@ -366,13 +366,22 @@
     if (file.type === "image/gif" || file.type === "image/svg+xml") {
       throw new Error("This GIF or SVG is larger than the 5 MB storage limit. Choose a smaller file.");
     }
-    if (typeof createImageBitmap !== "function") {
-      throw new Error("This browser cannot compress the selected photo. Choose a smaller image under 5 MB.");
-    }
-    var bitmap;
-    try { bitmap = await createImageBitmap(file); }
-    catch (err) { throw new Error("This photo could not be opened for compression. Try saving it as JPG or PNG first."); }
+    var bitmap = null, objectUrl = "";
     try {
+      if (typeof createImageBitmap === "function") {
+        try { bitmap = await createImageBitmap(file); } catch (err) { bitmap = null; }
+      }
+      // Older mobile browsers may not implement createImageBitmap. Fall back
+      // to an image element so oversized category photos can still compress.
+      if (!bitmap) {
+        objectUrl = URL.createObjectURL(file);
+        bitmap = await new Promise(function (resolve, reject) {
+          var image = new Image();
+          image.onload = function () { resolve(image); };
+          image.onerror = function () { reject(new Error("This photo could not be opened for compression. Try saving it as JPG or PNG first.")); };
+          image.src = objectUrl;
+        });
+      }
       var maxSide = 2200;
       var scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
       var canvas = document.createElement("canvas");
@@ -391,7 +400,7 @@
         }
         var blob = await new Promise(function (resolve) { canvas.toBlob(resolve, "image/webp", quality); });
         if (!blob) throw new Error("The browser could not compress this image.");
-        var base = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]/g, "_") || "store-image";
+        var base = file.name.replace(/\\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]/g, "_") || "store-image";
         return new File([blob], base + ".webp", { type: "image/webp", lastModified: Date.now() });
       }
       var compressed = await encode(0.84, null);
@@ -399,7 +408,8 @@
       if (compressed.size > limit) throw new Error("This photo is still over 5 MB after compression. Choose a smaller image.");
       return compressed;
     } finally {
-      if (bitmap && bitmap.close) bitmap.close();
+      if (bitmap && typeof bitmap.close === "function") bitmap.close();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     }
   }
 
