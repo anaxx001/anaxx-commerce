@@ -408,7 +408,8 @@
     var allowed = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"];
     if (allowed.indexOf(file.type) === -1) throw new Error("Only image files (JPG, PNG, WebP, GIF, SVG) are allowed.");
     var ready = await compressStoreImage(file);
-    var path = (folder || "uploads") + "/" + Date.now() + "-" + ready.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    var uploadId = (window.crypto && typeof window.crypto.randomUUID === "function") ? window.crypto.randomUUID() : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    var path = (folder || "uploads") + "/" + Date.now() + "-" + uploadId + "-" + ready.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     var res = await db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").upload(path, ready, { upsert: false, contentType: ready.type, cacheControl: "3600" });
     if (res.error) throw res.error;
     var pub = db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").getPublicUrl(path);
