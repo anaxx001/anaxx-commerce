@@ -755,18 +755,34 @@ td img.thumb{display:inline-block}
 
 .toast{
   position:fixed;left:50%;bottom:24px;z-index:120;
-  transform:translate(-50%,16px);
-  max-width:min(560px,calc(100vw - 32px));
-  padding:13px 22px;
-  border-radius:999px;
-  background:var(--charcoal);
-  color:#FBF4E4;
-  font-size:.88rem;font-weight:700;text-align:center;
-  box-shadow:var(--shadow-lg);
+  display:flex;align-items:center;gap:11px;
+  width:max-content;max-width:min(520px,calc(100vw - 28px));
+  min-height:52px;padding:11px 19px 11px 14px;
+  border:1px solid rgba(201,169,106,.42);
+  border-radius:16px;
+  background:linear-gradient(145deg,#29261f,#171612);
+  color:#F8F1E2;
+  font-size:.86rem;font-weight:650;line-height:1.4;
+  text-align:left;overflow-wrap:anywhere;
+  box-shadow:0 16px 42px rgba(18,15,10,.28),inset 0 1px 0 rgba(255,255,255,.08);
   opacity:0;pointer-events:none;
-  transition:opacity .26s ease,transform .3s var(--ease);
+  transform:translate(-50%,14px) scale(.985);
+  transition:opacity .22s ease,transform .28s var(--ease);
 }
-.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast::before{
+  content:"";display:block;flex:0 0 8px;width:8px;height:8px;
+  border-radius:50%;background:var(--bronze-2);
+  box-shadow:0 0 0 4px rgba(201,169,106,.13),0 0 12px rgba(201,169,106,.28);
+}
+.toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+html[data-theme="dark"] .toast{
+  background:linear-gradient(145deg,#F5EFE0,#E9DFC9);
+  border-color:rgba(166,124,68,.42);color:#211F1A;
+  box-shadow:0 16px 42px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.8);
+}
+html[data-theme="dark"] .toast::before{
+  background:#98703A;box-shadow:0 0 0 4px rgba(152,112,58,.14);
+}
 
 /* ============================================================
    14. Responsive — mobile first reality (390px) up to desktop
