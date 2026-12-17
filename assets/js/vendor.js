@@ -435,7 +435,7 @@
     var url = storeLink(s);
     var linkInput = $("#vendor-link-input");
     if (linkInput) linkInput.value = url;
-    var copyBtn = $("#vendor-copy-btn");
+    var copyBtn = $("#vendor-copy-link-btn");
     if (copyBtn) copyBtn.onclick = function () { copyText(url, copyBtn); };
     var prev = $("#vendor-preview-btn");
     if (prev) {
@@ -450,7 +450,7 @@
     }
     var brandBtn = $("#vendor-brand-btn");
     if (brandBtn) brandBtn.onclick = function () { brandForm(); };
-    var voiceBtn = $("#vendor-copy-btn");
+    var voiceBtn = $("#vendor-brand-voice-btn");
     if (voiceBtn) voiceBtn.onclick = function () { brandVoiceForm(); };
 
     var pwMail = $("#pw-email");
