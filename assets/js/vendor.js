@@ -949,7 +949,7 @@
     p = p || {
       name: "", description: "", price: "", price_was: "", currency: s.currency || "NGN",
       category: "", image_url: "", stock_status: "in_stock", is_visible: true,
-      sort_order: (state.products.length + 1) * 10
+      is_featured: false, is_new: false, sort_order: (state.products.length + 1) * 10
     };
     openModal(isNew ? "Add product" : "Edit product",
       '<form id="vp-form"><div id="vp-alert" class="alert" style="display:none"></div>' +
@@ -968,6 +968,9 @@
         '<div class="field"><label for="vp-sort">Sort order</label><input id="vp-sort" type="number" step="1" inputmode="numeric" value="' + esc(p.sort_order || 0) + '"><span class="hint">Lower numbers show first.</span></div>' +
       "</div>" +
       '<div class="field"><label class="vp-check"><input type="checkbox" id="vp-visible"' + (p.is_visible === false ? "" : " checked") + "> Show on my storefront</label></div>" +
+      '<div class="two-col"><div class="field"><label class="vp-check"><input type="checkbox" id="vp-featured"' + (p.is_featured ? " checked" : "") + '> Show in Bestsellers</label></div>' +
+      '<div class="field"><label class="vp-check"><input type="checkbox" id="vp-new"' + (p.is_new ? " checked" : "") + '> Show in New Arrivals</label></div></div>' +
+      '<p class="hint">Choose which homepage sections this product appears in. Bestsellers displays up to 8 products; New Arrivals displays up to 3.</p>' +
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="vp-cancel">Cancel</button><button class="btn btn-primary">Save product</button></div>' +
       "</form>");
 
@@ -997,6 +1000,8 @@
           images: galleryImages.length ? galleryImages : null,
           stock_status: $("#vp-stock").value,
           is_visible: $("#vp-visible").checked,
+          is_featured: $("#vp-featured").checked,
+          is_new: $("#vp-new").checked,
           sort_order: Number($("#vp-sort").value) || 0
         };
         if (!row.name) throw new Error("A product name is required.");
