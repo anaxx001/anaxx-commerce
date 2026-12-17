@@ -2603,7 +2603,7 @@
         "</span></div>";
     }).join("") + "</div>";
 
-    $("input[data-cat-image]", body).forEach(function (input) {
+    $$("input[data-cat-image]", body).forEach(function (input) {
       input.addEventListener("change", async function () {
         var file = input.files && input.files[0], category = cache.storeCategories[+input.getAttribute("data-cat-image")];
         if (!file || !category) return;
@@ -2619,7 +2619,7 @@
         } catch (err) { toast("Could not save category image: " + (err.message || "unknown error")); input.disabled = false; }
       });
     });
-    $("button[data-cact]", body).forEach(function (b) {
+    $$("button[data-cact]", body).forEach(function (b) {
       b.addEventListener("click", async function () {
         var i = +b.getAttribute("data-i"), act = b.getAttribute("data-cact"), c = cache.storeCategories[i];
         if (!c) return;
