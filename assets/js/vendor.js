@@ -289,7 +289,7 @@
        yet. A row matched by both is kept once. */
     var uid = state.user.id;
     var mail = String(state.user.email || "").trim();
-    var SEL = "id,store_id,role,email,user_id,stores(id,name,slug,status,currency,logo_url,tagline,whatsapp_number,live_url,theme)";
+    var SEL = "id,store_id,role,email,user_id,stores(id,name,slug,status,currency,logo_url,tagline,whatsapp_number,live_url,theme,tier)";
     var rows = [];
     var firstErr = null;
 
@@ -1156,9 +1156,10 @@
       return '<section class="brand-copy-group"><h3>'+esc(copyLabel(group))+'</h3>'+groups[group].map(function(field){
         var value=saved[field.key]; if(value==null && spec.kind==="skin") value=t["copy_"+field.key]||"";
         var long=/body|description|paragraph|support|text|note|intro|delivery/i.test(field.key);
-        return '<div class="field"><label for="copy-'+esc(field.key.replace(/[^a-z0-9]+/gi,"-"))+'">'+esc(field.label)+'</label>'+
-          (long?'<textarea rows="3"':'<input type="text"')+' id="copy-'+esc(field.key.replace(/[^a-z0-9]+/gi,"-"))+'" data-copy-key="'+esc(field.key)+'" maxlength="3000" placeholder="Leave blank until you are ready to add your wording">'+
-          (long?esc(value||"")+'</textarea>':esc(value||"")+'></div>');
+        var fieldId="copy-"+field.key.replace(/[^a-z0-9]+/gi,"-");
+        return '<div class="field"><label for="'+esc(fieldId)+'">'+esc(field.label)+'</label>'+
+          (long?'<textarea rows="3" id="'+esc(fieldId)+'" data-copy-key="'+esc(field.key)+'" maxlength="3000" placeholder="Leave blank until you are ready to add your wording">'+esc(value||"")+'</textarea>':
+          '<input type="text" id="'+esc(fieldId)+'" data-copy-key="'+esc(field.key)+'" maxlength="3000" placeholder="Leave blank until you are ready to add your wording" value="'+esc(value||"")+'">')+'</div>';
       }).join("")+'</section>';
     }).join("");
     openModal("Brand voice & storefront content",
