@@ -1175,7 +1175,7 @@
       try{
         var r=await db.rpc("vendor_update_store_content",{p_store_id:s.id,p_details:{},p_copy_container:spec.container,p_copy:copy});
         if(r.error)throw r.error;
-        if(spec.kind==="wig"){t.starterCopy=Object.assign({},saved,copy);}else{t.copy=Object.assign({},saved,copy);}
+        if(spec.kind==="wig"){t.starterCopy=JSON.stringify(Object.assign({},saved,copy));}else{t.copy=JSON.stringify(Object.assign({},saved,copy));}
         s.theme=JSON.stringify(t);closeModal();toast("Brand voice saved. Refresh your storefront to see the changes.");
       }catch(err){stuckAlert("brand-voice-alert","Could not save brand voice: "+((err&&err.message)||"unknown error"),false);btn.disabled=false;btn.textContent="Save brand voice";}
     });
