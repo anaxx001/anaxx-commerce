@@ -4385,7 +4385,7 @@
     var isNew = !p;
     var store = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
     if (!store) { switchView("stores"); return; }
-    p = p || { name: "", description: "", price: "", price_was: "", currency: store.currency || "NGN", category: "", image_url: "", stock_status: "in_stock", is_visible: true, sort_order: (cache.storeProducts.length + 1) * 10 };
+    p = p || { name: "", description: "", price: "", price_was: "", currency: store.currency || "NGN", category: "", image_url: "", stock_status: "in_stock", is_visible: true, is_featured: false, is_new: false, sort_order: (cache.storeProducts.length + 1) * 10 };
     var nextSort = p.sort_order || (cache.storeProducts.length + 1) * 10;
     openModal(isNew ? "Add product" : "Edit product",
       '<form id="product-form"><div id="product-alert" class="alert" style="display:none"></div>' +
@@ -4398,6 +4398,9 @@
       galleryFieldHtml("prg") +
       '<div class="two-col"><div class="field"><label>Stock</label><select id="pr-stock">' + STOCK_STATES.map(function (t) { return '<option value="' + t + '"' + (t === p.stock_status ? " selected" : "") + ">" + t.replace(/_/g, " ") + "</option>"; }).join("") + "</select></div>" +
       '<div class="field"><label><input type="checkbox" id="pr-visible"' + (p.is_visible ? " checked" : "") + "> Visible on the storefront</label></div></div>" +
+      '<div class="two-col"><div class="field"><label><input type="checkbox" id="pr-featured"' + (p.is_featured ? " checked" : "") + '> Show in Bestsellers</label></div>' +
+      '<div class="field"><label><input type="checkbox" id="pr-new"' + (p.is_new ? " checked" : "") + '> Show in New Arrivals</label></div></div>' +
+      '<p class="hint">Choose homepage placement. Bestsellers displays up to 8 products; New Arrivals displays up to 3.</p>' +
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="pr-cancel">Cancel</button><button class="btn btn-primary">Save product</button></div></form>');
 
     $("#pr-cancel").addEventListener("click", closeModal);
@@ -4425,6 +4428,8 @@
           images: galleryImages.length ? galleryImages : null,
           stock_status: $("#pr-stock").value,
           is_visible: $("#pr-visible").checked,
+          is_featured: $("#pr-featured").checked,
+          is_new: $("#pr-new").checked,
           sort_order: Number($("#pr-sort").value) || 0
         };
         if (!row.name) throw new Error("A product name is required.");
