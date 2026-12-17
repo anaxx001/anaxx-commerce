@@ -1027,8 +1027,8 @@
   }
 
   /* ---------- store details (brand fields) ----------
-     The vendor may change how her store presents itself, never its name,
-     status or link. RLS allows UPDATE only on her own store row. */
+     The vendor may change approved business details and storefront wording, never
+     the store name, status, link or theme. Writes go through a narrow RPC. */
   function brandForm() {
     var s = state.store;
     if (!s) return;
@@ -1108,7 +1108,7 @@
     ["bagEmptyText","Empty cart message"],["bagNote","Cart note"],["bagCta","Cart button"]
   ];
   var WIG_GROWTH_COPY_FIELDS = [
-    ["heroTitle","Hero headline"],["heroSub","Hero paragraph"],["tagline","Brand tagline"],
+    ["heroTitle","Hero headline"],["heroSub","Hero paragraph"],
     ["aboutTitle","About heading"],["aboutBody","About section text"],["announce","Announcement bar"],
     ["footerBlurb","Footer description"],["contactLine","Contact message"],["heroEyebrow","Hero eyebrow"],
     ["heroButton","Hero button"],["featuredTitle","Featured products heading"],["wordmark","Header wordmark"],
