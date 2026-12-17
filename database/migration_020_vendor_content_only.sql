@@ -94,4 +94,4 @@ as $fn$
 $fn$;
 
 revoke all on function public.vendor_update_store_content(uuid,jsonb,text,jsonb) from public, anon;
-grant execute on function public.vendor_update_store_content(uuid,jsonb,text,jsonb) to authenticated, service_role;
+grant execute on function public.vendor_update_store_content(uuid,jsonb,text,jsonb) to authenticated;
