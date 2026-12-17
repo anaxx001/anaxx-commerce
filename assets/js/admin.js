@@ -426,6 +426,18 @@
     return pub.data.publicUrl;
   }
 
+  async function uploadOriginalStoreImage(file, folder) {
+    if (!file) return "";
+    if (["image/svg+xml", "image/png"].indexOf(file.type) === -1) throw new Error("Only SVG or PNG wordmarks are supported.");
+    if (file.size > 5 * 1024 * 1024) throw new Error("The wordmark must be 5 MB or smaller.");
+    var id = (window.crypto && typeof window.crypto.randomUUID === "function") ? window.crypto.randomUUID() : Math.random().toString(36).slice(2);
+    var path = folder + "/" + Date.now() + "-" + id + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    var storage = db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media");
+    var res = await storage.upload(path, file, { upsert: false, contentType: file.type, cacheControl: "3600" });
+    if (res.error) throw res.error;
+    return storage.getPublicUrl(path).data.publicUrl;
+  }
+
   /* ---------- Image previews ----------
      A picked file previews from a local blob at once, so the logo and the hero
      can be seen before anything is uploaded. Nothing leaves the browser until
@@ -3771,20 +3783,26 @@
     return o && typeof o.hero_image_url === "string" ? o.hero_image_url : "";
   }
   function withHeroImage(theme, url) {
-    var v = String(url == null ? "" : url).trim();
-    var current = heroFromTheme(theme);
-    /* Nothing typed, nothing stored, or the same value typed again: hand back
-       the row's own value so an untouched save stays byte for byte. */
+    var v = String(url == null ? "" : url).trim(), current = heroFromTheme(theme);
     if (v === current) return theme;
-    if (v && !/^(https?:\/\/|\/)/i.test(v)) {
-      throw new Error("The hero image must be an https:// URL or a path starting with /.");
-    }
-    var o = themeObject(theme);
-    var out = {};
+    if (v && !/^(https?:\/\/|\/)/i.test(v)) throw new Error("The hero image must be an https:// URL or a path starting with /.");
+    var o = themeObject(theme), out = {};
     if (o) Object.keys(o).forEach(function (k) { out[k] = o[k]; });
     if (v) out.hero_image_url = v; else delete out.hero_image_url;
-    if (!Object.keys(out).length) return null;
-    return out;
+    return Object.keys(out).length ? out : null;
+  }
+  function withWordmarkImage(theme, url) {
+    var v = String(url == null ? "" : url).trim(), o = themeObject(theme) || {};
+    var current = typeof o.wordmark_image_url === "string" ? o.wordmark_image_url : "";
+    if (v === current) return theme;
+    if (v && !/^https:\/\//i.test(v)) throw new Error("The wordmark image must use an https:// URL.");
+    var out = Object.assign({}, o);
+    if (v) out.wordmark_image_url = v; else delete out.wordmark_image_url;
+    return Object.keys(out).length ? out : null;
+  }
+  function wordmarkImageFromTheme(theme) {
+    var o = themeObject(theme) || {};
+    return typeof o.wordmark_image_url === "string" ? o.wordmark_image_url : "";
   }
 
   var HERO_POSITIONS = [
@@ -4074,6 +4092,10 @@
       paletteBlock("st", s.theme) +
       '<div class="panel"><div class="panel-head"><h3>Storefront content</h3></div>' +
       '<div id="st-copy-controls">' + designCopyBlock(currentTemplateId(s.theme), s.theme, {}) + "</div>" +
+      (currentTemplateId(s.theme) === "wig-starter" ?
+        '<div class="field"><label for="st-wordmark-file">Uploaded wordmark (SVG or transparent PNG)</label><input type="file" id="st-wordmark-file" accept=".svg,.png,image/svg+xml,image/png" style="margin-top:8px">' +
+        '<div class="img-preview" id="st-wordmark-preview" hidden><img alt="Wordmark preview" style="object-fit:contain;background:#f4f1eb;padding:12px"></div>' +
+        '<span class="hint">SVG is preferred for crisp scaling. Transparent PNG is also supported. The image replaces the text wordmark in the storefront header. Leave no new file selected to keep the current one.</span></div>' : "") +
       '<span class="hint">Only fields supported by the selected template are shown. Blank fields use the template’s default copy. These edits change copy, not the approved layout.</span></div>' +
       '<div class="field"><label for="st-slug">URL slug (public address)</label>' +
       '<div class="store-link-controls"><input id="st-slug" value="' + esc(s.slug) + '" readonly spellcheck="false" aria-label="URL slug"><button type="button" class="btn btn-outline btn-sm" id="st-slug-change">Change slug</button></div>' +
@@ -4088,6 +4110,21 @@
        logo or hero is visible before anything is touched. */
     wirePreview("#st-logo", "#st-logo-file", "#st-logo-preview");
     wirePreview("#st-hero", "#st-hero-file", "#st-hero-preview");
+    var wordmarkFileInput = $("#st-wordmark-file");
+    if (wordmarkFileInput) {
+      var savedWordmark = wordmarkImageFromTheme(s.theme);
+      setPreview("#st-wordmark-preview", savedWordmark, "Currently saved wordmark.");
+      wordmarkFileInput.addEventListener("change", function () {
+        var file = wordmarkFileInput.files && wordmarkFileInput.files[0];
+        if (!file) return;
+        if (["image/svg+xml", "image/png"].indexOf(file.type) === -1 || file.size > 5 * 1024 * 1024) {
+          toast("Choose an SVG or PNG wordmark no larger than 5 MB.");
+          wordmarkFileInput.value = "";
+          return;
+        }
+        setPreview("#st-wordmark-preview", URL.createObjectURL(file), "Preview only — Save settings to upload.");
+      });
+    }
     var savedHero = heroFromTheme(s.theme);
     setPreview("#st-logo-preview", /^https?:\/\//i.test(s.logo_url || "") ? s.logo_url : "", "");
     setPreview("#st-hero-preview", /^https?:\/\//i.test(savedHero) ? savedHero : "", "");
@@ -4167,6 +4204,21 @@
           try { hero = await uploadImage(heroFile, "stores/" + s.slug); setPreview("#st-hero-preview", hero, "Uploaded.", "done"); }
           catch (eUp) { setPreview("#st-hero-preview", URL.createObjectURL(heroFile), (eUp.message || "Upload failed") + " — the file was not uploaded.", "err"); throw eUp; }
         }
+        var wordmarkImage = wordmarkImageFromTheme(s.theme);
+        var wordmarkFile = $("#st-wordmark-file") && $("#st-wordmark-file").files[0];
+        if (wordmarkFile) {
+          if (["image/svg+xml", "image/png"].indexOf(wordmarkFile.type) === -1 || wordmarkFile.size > 5 * 1024 * 1024) throw new Error("Choose an SVG or PNG wordmark no larger than 5 MB.");
+          var ext = wordmarkFile.type === "image/svg+xml" ? "svg" : "png";
+          var wordmarkUpload = new File([wordmarkFile], "wordmark-" + Date.now() + "." + ext, { type: wordmarkFile.type, lastModified: Date.now() });
+          setPreview("#st-wordmark-preview", URL.createObjectURL(wordmarkFile), "Uploading…", "busy");
+          try {
+            wordmarkImage = await uploadOriginalStoreImage(wordmarkUpload, "stores/" + s.slug + "/brand");
+            setPreview("#st-wordmark-preview", wordmarkImage, "Uploaded.", "done");
+          } catch (wordmarkError) {
+            setPreview("#st-wordmark-preview", URL.createObjectURL(wordmarkFile), (wordmarkError.message || "Upload failed") + " — file not saved.", "err");
+            throw wordmarkError;
+          }
+        }
         var row = {
           name: name,
           tagline: $("#st-tagline").value.trim() || null,
@@ -4179,14 +4231,14 @@
              alike, and is stripped the moment the store leaves the template.
              themeColumn() then serialises it: stores.theme is a text column, so
              an object theme must go out as JSON text, never as a bare string. */
-          theme: themeColumn(withHeroPosition(withHeroImage(
+          theme: themeColumn(withWordmarkImage(withHeroPosition(withHeroImage(
             withDesignCopy(
               withTemplate(themeValue("st"), $("#st-template").value),
               $("#st-template").value,
               readDesignCopy($("#st-template").value)
             ),
             hero
-          ), $("#st-hero-position").value)),
+          ), $("#st-hero-position").value), wordmarkImage)),
           pickup_line: textOrNull("st-pickup-line"),
           pickup_note: textOrNull("st-pickup-note")
         };
