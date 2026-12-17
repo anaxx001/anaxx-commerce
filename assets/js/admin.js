@@ -4095,7 +4095,7 @@
       paletteBlock("st", s.theme) +
       '<div class="panel"><div class="panel-head"><h3>Storefront content</h3></div>' +
       '<div id="st-copy-controls">' + designCopyBlock(currentTemplateId(s.theme), s.theme, {}) + "</div>" +
-      (currentTemplateId(s.theme) === "wig-starter" ?
+      (["wig-starter", "wig"].indexOf(currentTemplateId(s.theme)) !== -1 ?
         '<div class="field"><label for="st-wordmark-file">Uploaded wordmark (SVG or transparent PNG)</label><input type="file" id="st-wordmark-file" accept=".svg,.png,image/svg+xml,image/png" style="margin-top:8px">' +
         '<div class="img-preview" id="st-wordmark-preview" hidden><img alt="Wordmark preview" style="object-fit:contain;background:#f4f1eb;padding:12px"></div>' +
         '<span class="hint">SVG is preferred for crisp scaling. Transparent PNG is also supported. The image replaces the text wordmark in the storefront header. Leave no new file selected to keep the current one.</span></div>' : "") +
