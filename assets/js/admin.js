@@ -2494,7 +2494,7 @@
   async function loadStoreCategories(storeId) {
     cache.storeCategories = [];
     cache.storeCategoriesMissing = false;
-    var res = await db.from("store_categories").select("id,name,display_order")
+    var res = await db.from("store_categories").select("id,name,display_order,image_url")
       .eq("store_id", storeId)
       .order("display_order", { ascending: true })
       .order("name", { ascending: true });
@@ -2579,9 +2579,12 @@
     body.innerHTML = '<div class="cat-list">' + rows.map(function (c, i) {
       var n = catCount(c.name);
       return '<div class="cat-row">' +
+        (c.image_url ? '<img src="' + esc(c.image_url) + '" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px">' : '<span class="cat-image-empty" aria-hidden="true">No image</span>') +
         '<span class="cat-name">' + esc(c.name) + "</span>" +
         '<span class="cat-count">' + (n ? plural(n, "product", "products") : "no products") + "</span>" +
         '<span class="cat-actions">' +
+          '<label class="btn btn-outline btn-sm">Upload image<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-cat-image="' + i + '" style="display:none"></label>' +
+          (c.image_url ? '<button type="button" class="btn btn-ghost btn-sm" data-cact="clear-image" data-i="' + i + '">Remove image</button>' : '') +
           '<button type="button" class="btn btn-ghost cat-move" data-cact="up" data-i="' + i + '"' + (i === 0 ? " disabled" : "") + ' aria-label="Move ' + esc(c.name) + ' up">&uarr;</button>' +
           '<button type="button" class="btn btn-ghost cat-move" data-cact="down" data-i="' + i + '"' + (i === rows.length - 1 ? " disabled" : "") + ' aria-label="Move ' + esc(c.name) + ' down">&darr;</button>' +
           '<button type="button" class="btn btn-outline btn-sm" data-cact="rename" data-i="' + i + '">Rename</button>' +
@@ -2589,11 +2592,32 @@
         "</span></div>";
     }).join("") + "</div>";
 
-    $$("button[data-cact]", body).forEach(function (b) {
+    $("input[data-cat-image]", body).forEach(function (input) {
+      input.addEventListener("change", async function () {
+        var file = input.files && input.files[0], category = cache.storeCategories[+input.getAttribute("data-cat-image")];
+        if (!file || !category) return;
+        input.disabled = true;
+        try {
+          var url = await uploadImage(file, "categories");
+          var saved = await db.from("store_categories").update({ image_url: url }).eq("id", category.id).select("id");
+          if (saved.error) throw saved.error;
+          if (!saved.data || !saved.data.length) throw new Error("The category update was not confirmed.");
+          await loadStoreCategories(store.id);
+          renderCategories();
+          toast("Category image saved.");
+        } catch (err) { toast("Could not save category image: " + (err.message || "unknown error")); input.disabled = false; }
+      });
+    });
+    $("button[data-cact]", body).forEach(function (b) {
       b.addEventListener("click", async function () {
         var i = +b.getAttribute("data-i"), act = b.getAttribute("data-cact"), c = cache.storeCategories[i];
         if (!c) return;
         if (act === "up" || act === "down") return moveCategory(store.id, i, act === "up" ? -1 : 1);
+        if (act === "clear-image") {
+          var cleared = await db.from("store_categories").update({ image_url: null }).eq("id", c.id).select("id");
+          if (cleared.error) return toast("Could not remove image: " + cleared.error.message);
+          await loadStoreCategories(store.id); renderCategories(); return toast("Category image removed.");
+        }
         if (act === "rename") return renameCategory(store.id, c);
         if (act === "del") return deleteCategory(store.id, c);
       });
