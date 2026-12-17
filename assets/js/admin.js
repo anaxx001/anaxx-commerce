@@ -3928,7 +3928,8 @@
     }
     if (templateId === "wig-starter") {
       var keys = WIG_STARTER_COPY_KEYS.slice();
-      ["hero.headline.1","hero.headline.2","hero.headline.3"].forEach(function (k) { keys.push(k); });
+      var headlineInsertAt = keys.indexOf("hero.eyebrow") + 1;
+      keys.splice(headlineInsertAt, 0, "hero.headline.1", "hero.headline.2", "hero.headline.3");
       ["brand.wordmark","Wordmark","Brand identity",false],
       ["brand.wordmarkAccent","Wordmark accent / descriptor","Brand identity",false],
       ["footer.address.line2","footer.address.country","footer.social.instagram","footer.social.tiktok"].forEach(function (k) { keys.push(k); });
