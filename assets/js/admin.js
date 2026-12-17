@@ -1407,7 +1407,7 @@
     mediaStoreRefs.forEach(function (s) {
       if (s.logo_url === url) hits.push("Store logo: " + s.name);
       var theme = themeObject(s.theme);
-      if (theme && theme.hero_image_url === url) hits.push("Store hero: " + s.name);
+      if (theme && [theme.hero_image_url, theme.hero_image_left_url, theme.hero_image_center_url, theme.hero_image_right_url].indexOf(url) !== -1) hits.push("Store hero: " + s.name);
     });
     mediaProductRefs.forEach(function (p) {
       var images = Array.isArray(p.images) ? p.images : [];
@@ -2127,7 +2127,7 @@
     }
     var preset = typeof theme.preset === "string" ? theme.preset : "";
     var template = typeof theme.template === "string" ? theme.template : "";
-    var hero = typeof theme.hero_image_url === "string" ? theme.hero_image_url.trim() : "";
+    var hero = [theme.hero_image_center_url, theme.hero_image_url, theme.hero_image_left_url, theme.hero_image_right_url].filter(function (v) { return typeof v === "string" && v.trim(); })[0] || "";
     var keys = Object.keys(theme);
     var label = [preset, template].filter(Boolean).join(" · ") || (keys.length ? "Saved settings" : "No custom theme");
     var pretty = keys.length ? JSON.stringify(theme, null, 2) : (raw || "No theme settings saved.");
@@ -3785,7 +3785,7 @@
   function withHeroImage(theme, url) {
     var v = String(url == null ? "" : url).trim(), current = heroFromTheme(theme);
     if (v === current) return theme;
-    if (v && !/^(https?:\/\/|\/)/i.test(v)) throw new Error("The hero image must be an https:// URL or a path starting with /.");
+    if (v && !/^(https?:\/\/|\/(?!\/))/i.test(v)) throw new Error("The hero image must be an https:// URL or a path starting with /.");
     var o = themeObject(theme), out = {};
     if (o) Object.keys(o).forEach(function (k) { out[k] = o[k]; });
     if (v) out.hero_image_url = v; else delete out.hero_image_url;
@@ -3804,7 +3804,7 @@
     ["left", "center", "right"].forEach(function (side) {
       var key = "hero_image_" + side + "_url";
       var value = String(images[side] || "").trim();
-      if (value && !/^(https?:\/\/|\/)/i.test(value)) throw new Error("Each hero image must be an https:// URL or a path starting with /.");
+      if (value && !/^(https?:\/\/|\/(?!\/))/i.test(value)) throw new Error("Each hero image must be an https:// URL or a path starting with /.");
       if (value) out[key] = value; else delete out[key];
     });
     return Object.keys(out).length ? out : null;
