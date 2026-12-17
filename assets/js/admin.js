@@ -3960,9 +3960,13 @@
         { key: "copy_contactLine", label: "Contact introduction", group:"Contact & footer", multiline: true },
         { key: "copy_footerBlurb", label: "Footer description", group:"Contact & footer", multiline: true },
         { key: "copy_benefit1", label: "Benefit 1", group:"Trust points", multiline: false },
+        { key: "benefit1_enabled", label: "Show benefit 1", group:"Trust points", checkbox: true },
         { key: "copy_benefit2", label: "Benefit 2", group:"Trust points", multiline: false },
+        { key: "benefit2_enabled", label: "Show benefit 2", group:"Trust points", checkbox: true },
         { key: "copy_benefit3", label: "Benefit 3", group:"Trust points", multiline: false },
+        { key: "benefit3_enabled", label: "Show benefit 3", group:"Trust points", checkbox: true },
         { key: "copy_benefit4", label: "Benefit 4", group:"Trust points", multiline: false },
+        { key: "benefit4_enabled", label: "Show benefit 4", group:"Trust points", checkbox: true },
         { key: "copy_email", label: "Contact email", group:"Contact & footer", multiline: false },
         { key: "copy_hours", label: "Opening hours", group:"Contact & footer", multiline: false },
         { key: "copy_location", label: "Store location", group:"Contact & footer", multiline: false }
@@ -3980,7 +3984,7 @@
       }
       return overrides && typeof overrides[key] === "string" ? overrides[key] : "";
     }
-    return typeof raw[key] === "string" ? raw[key] : "";
+    return typeof raw[key] === "string" || typeof raw[key] === "boolean" ? raw[key] : "";
   }
 
   function designCopyBlock(templateId, theme, drafts) {
@@ -4000,9 +4004,12 @@
           ? draft[spec.key]
           : designCopyValue(theme, templateId, spec.key);
         var id = "st-copy-" + spec.key.replace(/[^a-z0-9]+/gi, "-");
-        var control = spec.multiline
-          ? '<textarea id="' + id + '" data-copy-key="' + esc(spec.key) + '" rows="' + (spec.array ? "4" : "3") + '">' + esc(value) + '</textarea>'
-          : '<input id="' + id + '" data-copy-key="' + esc(spec.key) + '" value="' + esc(value) + '">';
+        if (spec.checkbox && value === "") value = true;
+        var control = spec.checkbox
+          ? '<input type="checkbox" id="' + id + '" data-copy-key="' + esc(spec.key) + '"' + (value !== false ? " checked" : "") + '>'
+          : spec.multiline
+            ? '<textarea id="' + id + '" data-copy-key="' + esc(spec.key) + '" rows="' + (spec.array ? "4" : "3") + '">' + esc(value) + '</textarea>'
+            : '<input id="' + id + '" data-copy-key="' + esc(spec.key) + '" value="' + esc(value) + '">';
         var hint = spec.array ? '<span class="hint">Enter one item per line; each line becomes one rotating message or headline line.</span>' : "";
         return '<div class="field"><label for="' + id + '">' + esc(spec.label) + '</label>' + control + hint + '</div>';
       }).join("");
@@ -4016,7 +4023,7 @@
     var arrayKeys = WIG_STARTER_ARRAY_KEYS;
     document.querySelectorAll("#st-copy-controls [data-copy-key]").forEach(function (input) {
       var key = input.getAttribute("data-copy-key");
-      var value = input.value;
+      var value = input.type === "checkbox" ? input.checked : input.value;
       if (arrayKeys.indexOf(key) !== -1) value = value.split(/\r?\n/).map(function (v) { return v.trim(); }).filter(Boolean).join(" | ");
       values[key] = value;
     });
@@ -4043,6 +4050,10 @@
       else delete out.starterCopy;
     } else {
       specs.forEach(function (spec) {
+        if (spec.checkbox) {
+          out[spec.key] = values[spec.key] !== false;
+          return;
+        }
         var value = String(values[spec.key] || "").trim();
         if (value) out[spec.key] = value;
         else delete out[spec.key];
