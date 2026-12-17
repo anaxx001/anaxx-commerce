@@ -3442,7 +3442,7 @@
         '<div class="link-preview" id="sc-live-url">—</div>' +
         '<span class="hint">Filled in automatically from the slug. The runtime serves it with no build and no deploy.</span></div>' +
 
-      '<p class="hint">A new store is always created as a <strong>draft</strong>. Nothing goes public until you publish it from the Stores list — this form does not deploy anything.</p>' +
+      '<p class="hint">A new store is always created as a <strong>draft</strong>. Its template features remain intact, but it starts without demo products, sample brand copy or campaign imagery. Vendors can add their own content later. Nothing goes public until you publish it from the Stores list.</p>' +
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="sc-cancel">Cancel</button><button class="btn btn-primary">Create store</button></div></form>');
 
     $("#sc-cancel").addEventListener("click", closeModal);
