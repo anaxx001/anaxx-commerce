@@ -1201,8 +1201,10 @@
     if (allowed.indexOf(file.type) === -1) throw new Error("Only image files (JPG, PNG, WebP, GIF, SVG) are allowed.");
     if (file.size > 5 * 1024 * 1024) throw new Error("Image must be under 5 MB.");
     var bucket = (window.ANAXX_CONFIG && window.ANAXX_CONFIG.STORAGE_BUCKET) || "media";
-    // everything a vendor uploads lands under stores/ — the only folder she can write to
-    var path = "stores/" + (state.store ? state.store.slug : "vendor") + "/" + Date.now() + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    // Vendor-owned uploads use a separate namespace from admin-managed store assets.
+    // Unique IDs prevent simultaneous admin/vendor uploads from colliding on the same object path.
+    var uploadId = (window.crypto && typeof window.crypto.randomUUID === "function") ? window.crypto.randomUUID() : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    var path = "stores/" + (state.store ? state.store.slug : "vendor") + "/vendor/" + Date.now() + "-" + uploadId + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     var res = await db.storage.from(bucket).upload(path, file, { upsert: false, contentType: file.type });
     if (res.error) throw res.error;
     var pub = db.storage.from(bucket).getPublicUrl(path);
