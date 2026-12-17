@@ -289,7 +289,7 @@
        yet. A row matched by both is kept once. */
     var uid = state.user.id;
     var mail = String(state.user.email || "").trim();
-    var SEL = "id,store_id,role,email,user_id,stores(id,name,slug,status,currency,logo_url,tagline,whatsapp_number,live_url)";
+    var SEL = "id,store_id,role,email,user_id,stores(id,name,slug,status,currency,logo_url,tagline,whatsapp_number,live_url,theme)";
     var rows = [];
     var firstErr = null;
 
@@ -450,6 +450,8 @@
     }
     var brandBtn = $("#vendor-brand-btn");
     if (brandBtn) brandBtn.onclick = function () { brandForm(); };
+    var voiceBtn = $("#vendor-copy-btn");
+    if (voiceBtn) voiceBtn.onclick = function () { brandVoiceForm(); };
 
     var pwMail = $("#pw-email");
     if (pwMail) pwMail.textContent = state.user.email || "";
@@ -1060,7 +1062,7 @@
           logo_url: logo || null,
           currency: $("#bd-currency").value
         };
-        var r = await db.from("stores").update(row).eq("id", s.id);
+        var r = await db.rpc("vendor_update_store_content", { p_store_id: s.id, p_details: row, p_copy_container: null, p_copy: {} });
         if (r.error) throw r.error;
         for (var k in row) s[k] = row[k];
         closeModal();
@@ -1070,6 +1072,111 @@
         stuckAlert("brand-alert", "Could not save: " + ((err && err.message) || "unknown error"), false);
         btn.disabled = false; btn.textContent = "Save details";
       }
+    });
+  }
+
+
+  /* ---------- brand voice / storefront copy ---------- */
+  function vendorTheme() {
+    var raw = state.store && state.store.theme;
+    if (raw && typeof raw === "object") return raw;
+    if (typeof raw === "string" && raw.trim().charAt(0) === "{") {
+      try { return JSON.parse(raw); } catch (e) {}
+    }
+    return {};
+  }
+
+  var SKIN_GROWTH_COPY_FIELDS = [
+    ["announcement","Announcement bar"],["heroEyebrow","Hero eyebrow"],["heroHeadline","Hero headline"],
+    ["heroSubtext","Hero paragraph"],["floatingTitle","Hero floating card title"],["floatingText","Hero floating card text"],
+    ["floatingLabel","Hero floating card label"],["promoEyebrow","Promotion eyebrow"],["promoHeading","Promotion heading"],
+    ["promoText","Promotion paragraph"],["storyEyebrow","Brand story eyebrow"],["storyHeading","Brand story heading"],
+    ["storyParagraph1","Brand story paragraph 1"],["storyParagraph2","Brand story paragraph 2"],
+    ["newsletterHeading","Newsletter heading"],["newsletterText","Newsletter paragraph"],["newsletterEyebrow","Newsletter eyebrow"],
+    ["newsletterSuccessNote","Newsletter success message"],["newsletterPrivacyNote","Newsletter privacy note"],
+    ["orderNote","Footer order note"],["whatsappNote","WhatsApp note"],["heroPrimaryCta","Hero primary button"],
+    ["heroSecondaryCta","Hero secondary button"],["storyCta","Story button"],["promoCta","Promotion button"]
+  ];
+  var SKIN_STARTER_COPY_FIELDS = [
+    ["announcement","Announcement bar"],["heroEyebrow","Hero eyebrow"],["heroHeadline","Hero headline"],
+    ["heroSubtext","Hero paragraph"],["heroPrimaryCta","Hero button"],["heroImageAlt","Hero image description"],
+    ["benefit1Title","Benefit 1 title"],["benefit1Text","Benefit 1 text"],["benefit2Title","Benefit 2 title"],
+    ["benefit2Text","Benefit 2 text"],["benefit3Title","Benefit 3 title"],["benefit3Text","Benefit 3 text"],
+    ["featuredEyebrow","Featured section eyebrow"],["featuredTitle","Featured section heading"],["featuredDesc","Featured section text"],
+    ["collectionEyebrow","Collection eyebrow"],["collectionTitle","Collection heading"],["collectionDesc","Collection description"],
+    ["bagEyebrow","Cart eyebrow"],["bagTitle","Cart heading"],["bagEmptyTitle","Empty cart heading"],
+    ["bagEmptyText","Empty cart message"],["bagNote","Cart note"],["bagCta","Cart button"]
+  ];
+  var WIG_STARTER_COPY_KEYS = [
+    "site.tagline","site.description","hero.eyebrow","hero.support","hero.imageAlt","hero.cta.primary","hero.cta.secondary",
+    "editorial.eyebrow","editorial.heading","editorial.body.1","editorial.body.2","editorial.imageAlt","editorial.caption",
+    "promo.eyebrow","promo.heading","promo.body","promo.cta.label","reassurance.1.body","reassurance.2.body",
+    "reassurance.3.body","reassurance.4.body","footer.email","footer.address.line1","footer.hours","footer.note",
+    "about.hero.prefix","about.hero.emphasis","about.eyebrow","about.heading","about.body.1","about.body.2","about.body.3",
+    "about.media.alt","collections.support","collections.imageAlt","collections.intro","collections.newArrivals.body",
+    "collections.standards.1.title","collections.standards.1.body","collections.standards.2.title","collections.standards.2.body",
+    "collections.standards.3.title","collections.standards.3.body","collections.help.heading","collections.help.body",
+    "contact.hero.prefix","contact.hero.emphasis","contact.support","contact.whatsapp.body","contact.studio.body",
+    "contact.ordering.body","contact.recommend.body","shop.eyebrow","shop.heading","shop.description","home.categories.eyebrow",
+    "home.categories.heading","home.bestsellers.eyebrow","home.bestsellers.heading","home.bestsellers.body",
+    "home.styles.eyebrow","home.styles.heading","home.styles.body","home.new.eyebrow","home.new.heading",
+    "home.help.eyebrow","home.help.heading","whatsapp.float","whatsapp.floatLabel","whatsapp.contactQuestion",
+    "whatsapp.askRecommendation","whatsapp.productQuestion","checkout.intro","marquee.label","social.instagram.label",
+    "social.tiktok.label","cart.empty","cart.deliveryNote","footer.address.line2","footer.address.country",
+    "footer.social.instagram","footer.social.tiktok","hero.headline","announcement","trust"
+  ];
+  function copyLabel(key) {
+    return String(key).replace(/\./g," ").replace(/([a-z])([A-Z])/g,"$1 $2").replace(/\b\w/g,function(x){return x.toUpperCase();});
+  }
+  function brandVoiceSpec() {
+    var t = vendorTheme();
+    var marker = String(t.template || "").toLowerCase();
+    var tier = String(state.store && state.store.tier || "").toLowerCase();
+    if (marker === "skin-starter" || marker === "skin_growth_starter") return { container:"copy", fields:SKIN_STARTER_COPY_FIELDS, kind:"skin" };
+    if (marker === "skin-growth" || marker === "skin") return { container:"copy", fields:SKIN_GROWTH_COPY_FIELDS, kind:"skin" };
+    if (marker === "wig" && tier === "starter") {
+      var fields = WIG_STARTER_COPY_KEYS.map(function(k){return [k,copyLabel(k)];});
+      ["lace-front-wigs","glueless-wigs","hd-lace-wigs","human-hair-bundles","closures-frontals","hair-accessories"].forEach(function(id){
+        ["name","shortName","caption","description"].forEach(function(part){var k="category."+id+"."+part;fields.push([k,copyLabel(k)]);});
+      });
+      ["hero.headline.1","hero.headline.2","hero.headline.3","announcement.1","announcement.2","announcement.3","trust.1","trust.2","trust.3","trust.4"].forEach(function(k){fields.push([k,copyLabel(k)]);});
+      return { container:"starterCopy", fields:fields, kind:"wig" };
+    }
+    return null;
+  }
+  function brandVoiceForm() {
+    var s=state.store, spec=brandVoiceSpec();
+    if(!s) return;
+    if(!spec) return toast("Brand voice editing for this template is being prepared. Contact Anaxx to update its copy for now.");
+    var t=vendorTheme(), saved=spec.kind==="wig"?(t.starterCopy||{}):(t.copy||{});
+    if(typeof saved==="string"){try{saved=JSON.parse(saved);}catch(e){saved={};}}
+    var groups={}, fields=spec.fields;
+    fields.forEach(function(pair){var key=pair[0],label=pair[1];var group=key.split(".")[0];(groups[group]||(groups[group]=[])).push({key:key,label:label});});
+    var body=Object.keys(groups).map(function(group){
+      return '<section class="brand-copy-group"><h3>'+esc(copyLabel(group))+'</h3>'+groups[group].map(function(field){
+        var value=saved[field.key]; if(value==null && spec.kind==="skin") value=t["copy_"+field.key]||"";
+        var long=/body|description|paragraph|support|text|note|intro|delivery/i.test(field.key);
+        return '<div class="field"><label for="copy-'+esc(field.key.replace(/[^a-z0-9]+/gi,"-"))+'">'+esc(field.label)+'</label>'+
+          (long?'<textarea rows="3"':'<input type="text"')+' id="copy-'+esc(field.key.replace(/[^a-z0-9]+/gi,"-"))+'" data-copy-key="'+esc(field.key)+'" maxlength="3000" placeholder="Leave blank until you are ready to add your wording">'+
+          (long?esc(value||"")+'</textarea>':esc(value||"")+'></div>');
+      }).join("")+'</section>';
+    }).join("");
+    openModal("Brand voice & storefront content",
+      '<form id="brand-voice-form"><div id="brand-voice-alert" class="alert" style="display:none"></div>'+
+      '<p class="hint" style="margin-top:0">Edit the words customers see on your storefront. Leave any field blank if you do not want to provide that wording yet. Theme colours, fonts and layout are controlled by Anaxx.</p>'+
+      body+'<div class="modal-actions"><button type="button" class="btn btn-ghost" id="bvc-cancel">Cancel</button>'+
+      '<button class="btn btn-primary">Save brand voice</button></div></form>');
+    $("#bvc-cancel").addEventListener("click",closeModal);
+    $("#brand-voice-form").addEventListener("submit",async function(e){
+      e.preventDefault(); clearAlert("brand-voice-alert");
+      var btn=$("#brand-voice-form").querySelector(".btn-primary");btn.disabled=true;btn.textContent="Saving…";
+      var copy={}; $("[data-copy-key]",$("#brand-voice-form")).forEach(function(el){copy[el.getAttribute("data-copy-key")]=el.value;});
+      try{
+        var r=await db.rpc("vendor_update_store_content",{p_store_id:s.id,p_details:{},p_copy_container:spec.container,p_copy:copy});
+        if(r.error)throw r.error;
+        if(spec.kind==="wig"){t.starterCopy=Object.assign({},saved,copy);}else{t.copy=Object.assign({},saved,copy);}
+        s.theme=JSON.stringify(t);closeModal();toast("Brand voice saved. Refresh your storefront to see the changes.");
+      }catch(err){stuckAlert("brand-voice-alert","Could not save brand voice: "+((err&&err.message)||"unknown error"),false);btn.disabled=false;btn.textContent="Save brand voice";}
     });
   }
 
