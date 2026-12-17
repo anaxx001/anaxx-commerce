@@ -4116,7 +4116,7 @@
         var f = $("#st-logo-file").files[0];
         if (f) {
           setPreview("#st-logo-preview", URL.createObjectURL(f), "Uploading…", "busy");
-          try { logo = await uploadImage(f, "stores"); setPreview("#st-logo-preview", logo, "Uploaded.", "done"); }
+          try { logo = await uploadImage(f, "stores/" + s.slug); setPreview("#st-logo-preview", logo, "Uploaded.", "done"); }
           catch (eUp) { setPreview("#st-logo-preview", URL.createObjectURL(f), (eUp.message || "Upload failed") + " — the file was not uploaded.", "err"); throw eUp; }
         }
         /* The hero image follows the same upload-then-store path as the logo,
@@ -4125,7 +4125,7 @@
         var heroFile = $("#st-hero-file") ? $("#st-hero-file").files[0] : null;
         if (heroFile) {
           setPreview("#st-hero-preview", URL.createObjectURL(heroFile), "Uploading…", "busy");
-          try { hero = await uploadImage(heroFile, "stores"); setPreview("#st-hero-preview", hero, "Uploaded.", "done"); }
+          try { hero = await uploadImage(heroFile, "stores/" + s.slug); setPreview("#st-hero-preview", hero, "Uploaded.", "done"); }
           catch (eUp) { setPreview("#st-hero-preview", URL.createObjectURL(heroFile), (eUp.message || "Upload failed") + " — the file was not uploaded.", "err"); throw eUp; }
         }
         var row = {
