@@ -3928,6 +3928,7 @@
     }
     if (templateId === "wig-starter") {
       var keys = WIG_STARTER_COPY_KEYS.slice();
+      ["hero.headline.1","hero.headline.2","hero.headline.3"].forEach(function (k) { keys.push(k); });
       ["brand.wordmark","Wordmark","Brand identity",false],
       ["brand.wordmarkAccent","Wordmark accent / descriptor","Brand identity",false],
       ["footer.address.line2","footer.address.country","footer.social.instagram","footer.social.tiktok"].forEach(function (k) { keys.push(k); });
@@ -3938,7 +3939,8 @@
       return keys.map(function (key) {
         var isArray = WIG_STARTER_ARRAY_KEYS.indexOf(key) !== -1;
         var longText = isArray || /(?:description|support|body|intro|note|prefix|emphasis|caption|Alt|heading|tagline|hours)$/i.test(key);
-        return { key:key, label:copyLabel(key), group:copyGroup(key), multiline:longText, array:isArray };
+        var headlineLabels = {"hero.headline.1":"Hero heading — line 1","hero.headline.2":"Hero heading — line 2","hero.headline.3":"Hero heading — line 3"};
+        return { key:key, label:headlineLabels[key] || copyLabel(key), group: key.indexOf("hero.headline.") === 0 ? "Hero" : copyGroup(key), multiline:longText, array:isArray };
       });
     }
     if (templateId === "wig") {
