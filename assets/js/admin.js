@@ -4105,12 +4105,7 @@
       '<div class="field"><label for="st-logo">Logo (upload or paste a URL)</label><input id="st-logo" value="' + esc(s.logo_url || "") + '" placeholder="https://…"><input type="file" id="st-logo-file" accept="image/*" style="margin-top:8px">' +
       '<div class="img-preview" id="st-logo-preview" hidden><img alt="Logo preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
       '<span class="hint">Shown as a circle in the storefront header. Leave it blank and no logo is displayed.</span></div>' +
-      '<div class="field"><label for="st-hero">Hero image (upload or paste a URL)</label>' +
-      '<input id="st-hero" value="' + esc(heroFromTheme(s.theme)) + '" placeholder="https://… (blank = automatic)">' +
-      '<input type="file" id="st-hero-file" accept="image/*" style="margin-top:8px">' +
-      '<div class="img-preview wide" id="st-hero-preview" hidden><img alt="Hero image preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
-      '<span class="hint">The picture behind the headline on the storefront. Blank keeps the automatic pick (the store&rsquo;s first product photo). Saved inside the store&rsquo;s theme, so it never touches the design colours.</span></div>' +
-      '<div class="panel" id="st-hero-triptych"><div class="panel-head"><h3>Three-image desktop hero</h3></div><p class="hint">Upload three separate hero photographs. All three appear together on desktop; only the centre image appears on mobile. Existing single-image hero settings remain as the fallback.</p>' +
+      '<div class="panel" id="st-hero-triptych"><div class="panel-head"><h3>Hero images</h3></div><p class="hint">Add three photographs. Desktop displays Left, Centre and Right together; mobile displays only the Centre image.</p>' +
       ["left","center","right"].map(function (side) {
         var urls = heroImagesFromTheme(s.theme);
         var label = side === "left" ? "Left image" : side === "center" ? "Centre image (also used on mobile)" : "Right image";
@@ -4118,7 +4113,6 @@
           '<input type="file" id="st-hero-' + side + '-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px">' +
           '<div class="img-preview wide" id="st-hero-' + side + '-preview" hidden><img alt="' + label + ' preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div></div>';
       }).join("") + '</div>' +
-      '<div class="field" id="st-hero-position-wrap"><label for="st-hero-position">Hero image focus</label><select id="st-hero-position">' + HERO_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (heroPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") + '</select><span class="hint">Adjusts the crop for Wig Growth. Centre is the default.</span></div>' +
       '<div class="two-col">' +
       '<div class="field"><label for="st-currency">Currency</label>' + presetSelect("st-currency", STORE_CURRENCIES, s.currency, "—") + "</div>" +
       '<div class="field"><label for="st-wa">WhatsApp number for orders</label><input id="st-wa" value="' + esc(s.whatsapp_number || "") + '" inputmode="tel" placeholder="Store WhatsApp number" aria-describedby="st-wa-error">' +
@@ -4149,7 +4143,6 @@
     /* Previews open with whatever the store already has saved, so an existing
        logo or hero is visible before anything is touched. */
     wirePreview("#st-logo", "#st-logo-file", "#st-logo-preview");
-    wirePreview("#st-hero", "#st-hero-file", "#st-hero-preview");
     ["left", "center", "right"].forEach(function (side) {
       var urlInput = $("#st-hero-" + side);
       var fileInput = $("#st-hero-" + side + "-file");
@@ -4182,25 +4175,20 @@
         setPreview("#st-wordmark-preview", URL.createObjectURL(file), "Preview only — Save settings to upload.");
       });
     }
-    var savedHero = heroFromTheme(s.theme);
     setPreview("#st-logo-preview", /^https?:\/\//i.test(s.logo_url || "") ? s.logo_url : "", "");
-    setPreview("#st-hero-preview", /^https?:\/\//i.test(savedHero) ? savedHero : "", "");
     /* Template and tier move together in settings too. syncTierLock() is called
        once here so a store that already carries the wig marker opens with the
        tier locked, not just after the admin touches the select. */
     syncTierLock("st-template", "st-tier");
-    function syncHeroPosition() {
-      var isWig = $("#st-template").value === "wig";
-      var wrap = $("#st-hero-position-wrap");
+    function syncHeroGallery() {
       var gallery = $("#st-hero-triptych");
-      if (wrap) wrap.style.display = isWig ? "" : "none";
-      if (gallery) gallery.style.display = isWig ? "" : "none";
+      if (gallery) gallery.style.display = $("#st-template").value === "wig" ? "" : "none";
     }
-    syncHeroPosition();
+    syncHeroGallery();
     var copyDrafts = {};
     var copyTemplate = currentTemplateId(s.theme);
     $("#st-template").addEventListener("change", function () {
-      syncHeroPosition();
+      syncHeroGallery();
       syncTierLock("st-template", "st-tier");
       copyDrafts[copyTemplate] = readDesignCopy(copyTemplate);
       copyTemplate = this.value;
@@ -4255,15 +4243,6 @@
           try { logo = await uploadImage(f, "stores/" + s.slug); setPreview("#st-logo-preview", logo, "Uploaded.", "done"); }
           catch (eUp) { setPreview("#st-logo-preview", URL.createObjectURL(f), (eUp.message || "Upload failed") + " — the file was not uploaded.", "err"); throw eUp; }
         }
-        /* The hero image follows the same upload-then-store path as the logo,
-           but it lands in theme.hero_image_url rather than a column. */
-        var hero = $("#st-hero") ? $("#st-hero").value.trim() : "";
-        var heroFile = $("#st-hero-file") ? $("#st-hero-file").files[0] : null;
-        if (heroFile) {
-          setPreview("#st-hero-preview", URL.createObjectURL(heroFile), "Uploading…", "busy");
-          try { hero = await uploadImage(heroFile, "stores/" + s.slug); setPreview("#st-hero-preview", hero, "Uploaded.", "done"); }
-          catch (eUp) { setPreview("#st-hero-preview", URL.createObjectURL(heroFile), (eUp.message || "Upload failed") + " — the file was not uploaded.", "err"); throw eUp; }
-        }
         var heroImages = heroImagesFromTheme(s.theme);
         for (var heroSide of ["left", "center", "right"]) {
           var heroUrlInput = $("#st-hero-" + heroSide);
@@ -4310,14 +4289,14 @@
              alike, and is stripped the moment the store leaves the template.
              themeColumn() then serialises it: stores.theme is a text column, so
              an object theme must go out as JSON text, never as a bare string. */
-          theme: themeColumn(withWordmarkImage(withHeroImages(withHeroPosition(withHeroImage(
+          theme: themeColumn(withWordmarkImage(withHeroImages(
             withDesignCopy(
               withTemplate(themeValue("st"), $("#st-template").value),
               $("#st-template").value,
               readDesignCopy($("#st-template").value)
             ),
-            hero
-          ), $("#st-hero-position").value), heroImages), wordmarkImage)),
+            heroImages
+          ), wordmarkImage)),
           pickup_line: textOrNull("st-pickup-line"),
           pickup_note: textOrNull("st-pickup-note")
         };
