@@ -810,8 +810,8 @@
   }
 
   /* ---------- product gallery (up to 5 images) ----------
-     Lives in the vendor's own store folder only: uploadImage() below always
-     writes under stores/<her-slug>/. images[0] is primary and is mirrored into
+     Vendor uploads live under stores/<her-slug>/vendor/ to stay separate from
+     admin-managed store assets. images[0] is primary and is mirrored into
      image_url so the storefront cards keep working. */
   var MAX_PRODUCT_IMAGES = 5;
 
@@ -1197,6 +1197,7 @@
   }
 
   async function uploadImage(file) {
+    if (!state.store || !state.store.slug) throw new Error("Select a store before uploading images.");
     var allowed = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"];
     if (allowed.indexOf(file.type) === -1) throw new Error("Only image files (JPG, PNG, WebP, GIF, SVG) are allowed.");
     if (file.size > 5 * 1024 * 1024) throw new Error("Image must be under 5 MB.");
@@ -1204,7 +1205,7 @@
     // Vendor-owned uploads use a separate namespace from admin-managed store assets.
     // Unique IDs prevent simultaneous admin/vendor uploads from colliding on the same object path.
     var uploadId = (window.crypto && typeof window.crypto.randomUUID === "function") ? window.crypto.randomUUID() : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
-    var path = "stores/" + (state.store ? state.store.slug : "vendor") + "/vendor/" + Date.now() + "-" + uploadId + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    var path = "stores/" + state.store.slug + "/vendor/" + Date.now() + "-" + uploadId + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     var res = await db.storage.from(bucket).upload(path, file, { upsert: false, contentType: file.type });
     if (res.error) throw res.error;
     var pub = db.storage.from(bucket).getPublicUrl(path);
