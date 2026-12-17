@@ -2598,7 +2598,7 @@
         if (!file || !category) return;
         input.disabled = true;
         try {
-          var url = await uploadImage(file, "categories");
+          var url = await uploadImage(file, "stores/" + (store.slug || "store") + "/categories");
           var saved = await db.from("store_categories").update({ image_url: url }).eq("id", category.id).select("id");
           if (saved.error) throw saved.error;
           if (!saved.data || !saved.data.length) throw new Error("The category update was not confirmed.");
