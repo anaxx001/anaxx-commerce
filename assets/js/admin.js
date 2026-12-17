@@ -431,7 +431,7 @@
     if (["image/svg+xml", "image/png"].indexOf(file.type) === -1) throw new Error("Only SVG or PNG wordmarks are supported.");
     if (file.size > 5 * 1024 * 1024) throw new Error("The wordmark must be 5 MB or smaller.");
     var id = (window.crypto && typeof window.crypto.randomUUID === "function") ? window.crypto.randomUUID() : Math.random().toString(36).slice(2);
-    var path = folder + "/" + Date.now() + "-" + id + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    var path = folder + "/wordmark-" + Date.now() + "-" + id + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     var storage = db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media");
     var res = await storage.upload(path, file, { upsert: false, contentType: file.type, cacheControl: "3600" });
     if (res.error) throw res.error;
