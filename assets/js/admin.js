@@ -4150,7 +4150,7 @@
       singleHeroFile.addEventListener("change", function () {
         var picked = singleHeroFile.files && singleHeroFile.files[0];
         if (!picked) return;
-        if (!/^image\\/(jpeg|png|webp|avif)$/.test(picked.type) || picked.size > 12 * 1024 * 1024) {
+        if (!/^image\/(jpeg|png|webp|avif)$/.test(picked.type) || picked.size > 12 * 1024 * 1024) {
           toast("Choose a JPG, PNG, WebP or AVIF hero image no larger than 12 MB.");
           singleHeroFile.value = "";
           return;
@@ -4268,7 +4268,7 @@
           singleHeroImage = singleHeroUrlInput.value.trim();
           var selectedSingleHeroFile = singleHeroFileInput && singleHeroFileInput.files[0];
           if (selectedSingleHeroFile) {
-            if (!/^image\\/(jpeg|png|webp|avif)$/.test(selectedSingleHeroFile.type) || selectedSingleHeroFile.size > 12 * 1024 * 1024) throw new Error("Choose a JPG, PNG, WebP or AVIF hero image no larger than 12 MB.");
+            if (!/^image\/(jpeg|png|webp|avif)$/.test(selectedSingleHeroFile.type) || selectedSingleHeroFile.size > 12 * 1024 * 1024) throw new Error("Choose a JPG, PNG, WebP or AVIF hero image no larger than 12 MB.");
             setPreview("#st-hero-single-preview", URL.createObjectURL(selectedSingleHeroFile), "Uploading…", "busy");
             try {
               singleHeroImage = await uploadImage(selectedSingleHeroFile, "stores/" + s.slug + "/hero");
