@@ -3782,7 +3782,7 @@
     var o = themeObject(raw) || {};
     /* Older Growth stores may still carry the three-image settings. Prefer
        the centre image so the existing mobile hero remains the chosen image. */
-    var candidates = [o.hero_image_url, o.hero_image_center_url, o.hero_image_left_url, o.hero_image_right_url];
+    var candidates = [o.hero_image_center_url, o.hero_image_url, o.hero_image_left_url, o.hero_image_right_url];
     for (var i = 0; i < candidates.length; i++) {
       if (typeof candidates[i] === "string" && candidates[i].trim()) return candidates[i];
     }
