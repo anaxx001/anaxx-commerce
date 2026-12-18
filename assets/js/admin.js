@@ -413,11 +413,13 @@
     }
   }
 
-  async function uploadImage(file, folder) {
+  async function uploadImage(file, folder, preserveOriginal) {
     if (!file) return "";
-    var allowed = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"];
-    if (allowed.indexOf(file.type) === -1) throw new Error("Only image files (JPG, PNG, WebP, GIF, SVG) are allowed.");
-    var ready = await compressStoreImage(file);
+    var allowed = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif", "image/svg+xml"];
+    if (allowed.indexOf(file.type) === -1) throw new Error("Only image files (JPG, PNG, WebP, AVIF, GIF, SVG) are allowed.");
+    /* Desktop banners opt out of resizing so their approved 16:9 dimensions
+       survive upload. Every existing caller keeps the original compression. */
+    var ready = preserveOriginal === true ? file : await compressStoreImage(file);
     var uploadId = (window.crypto && typeof window.crypto.randomUUID === "function") ? window.crypto.randomUUID() : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
     var path = (folder || "uploads") + "/" + Date.now() + "-" + uploadId + "-" + ready.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     var res = await db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media").upload(path, ready, { upsert: false, contentType: ready.type, cacheControl: "3600" });
@@ -442,7 +444,7 @@
      A picked file previews from a local blob at once, so the logo and the hero
      can be seen before anything is uploaded. Nothing leaves the browser until
      the form is submitted; the submit handler then reports the real upload. */
-  var PREVIEW_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"];
+  var PREVIEW_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif", "image/svg+xml"];
 
   function setPreview(boxId, url, note, state) {
     var box = $(boxId); if (!box) return;
@@ -463,6 +465,56 @@
     return "";
   }
 
+  function heroFileIssue(file) {
+    if (!file) return "";
+    if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type) || file.size > 12 * 1024 * 1024) {
+      return "Choose a JPG, PNG, WebP or AVIF hero image no larger than 12 MB.";
+    }
+    return "";
+  }
+
+  function heroDesktopRatioIssue(width, height) {
+    var w = Number(width), h = Number(height);
+    if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
+      return "The desktop banner dimensions could not be read. Choose a 16:9 JPG, PNG, WebP or AVIF image.";
+    }
+    /* Allow one-pixel export rounding, but not a portrait or 4:3 photograph. */
+    if (Math.abs(w / h - 16 / 9) > 0.002) {
+      return "The desktop banner must be 16:9 (for example 1920×1080 or 2560×1440). The selected image is " + w + "×" + h + ".";
+    }
+    return "";
+  }
+
+  function heroDesktopFileIssue(file, width, height) {
+    var issue = heroFileIssue(file);
+    if (issue) return issue;
+    return width == null && height == null ? "" : heroDesktopRatioIssue(width, height);
+  }
+
+  async function storeImageDimensions(file) {
+    if (typeof createImageBitmap === "function") {
+      try {
+        var bitmap = await createImageBitmap(file);
+        var size = { width: bitmap.width, height: bitmap.height };
+        if (typeof bitmap.close === "function") bitmap.close();
+        return size;
+      } catch (err) {
+        /* Fall through to an Image for browsers without this codec. */
+      }
+    }
+    var objectUrl = URL.createObjectURL(file);
+    try {
+      return await new Promise(function (resolve, reject) {
+        var image = new Image();
+        image.onload = function () { resolve({ width: image.naturalWidth, height: image.naturalHeight }); };
+        image.onerror = function () { reject(new Error("The desktop banner could not be opened. Choose a valid 16:9 image.")); };
+        image.src = objectUrl;
+      });
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+
   function wirePreview(inputId, fileId, boxId) {
     var input = $(inputId), file = $(fileId);
     if (input) input.addEventListener("input", function () {
@@ -475,7 +527,43 @@
       if (!f) return;
       var issue = previewFileIssue(f);
       if (issue) { toast("Error: " + issue); file.value = ""; setPreview(boxId, input ? input.value.trim() : "", ""); return; }
+      if (boxId === "#st-hero-preview" && heroFileIssue(f)) {
+        toast(heroFileIssue(f)); file.value = ""; setPreview(boxId, input ? input.value.trim() : "", ""); return;
+      }
       setPreview(boxId, URL.createObjectURL(f), f.size > 5 * 1024 * 1024 ? "Large photo — it will be compressed to fit the 5 MB limit when saved." : "Not uploaded yet — Save settings to upload this file.", "");
+    });
+  }
+
+  function wireDesktopBannerPreview(inputId, fileId, boxId) {
+    var input = $(inputId), file = $(fileId);
+    var savedPreview = function () {
+      var value = input ? input.value.trim() : "";
+      setPreview(boxId, /^(https:\/\/|\/(?!\/))/i.test(value) ? value : "", "Preview only — Save settings to apply changes.");
+    };
+    if (input) input.addEventListener("input", function () {
+      /* Typing a URL is an explicit choice to use it instead of a picked file. */
+      if (file) file.value = "";
+      savedPreview();
+    });
+    if (!file) return;
+    file.addEventListener("change", async function () {
+      var picked = file.files && file.files[0];
+      if (!picked) return;
+      var issue = heroDesktopFileIssue(picked);
+      if (issue) { toast(issue); file.value = ""; savedPreview(); return; }
+      var localUrl = URL.createObjectURL(picked);
+      setPreview(boxId, localUrl, "Checking 16:9 dimensions…", "busy");
+      try {
+        var dimensions = await storeImageDimensions(picked);
+        issue = heroDesktopRatioIssue(dimensions.width, dimensions.height);
+        if (issue) {
+          toast(issue); file.value = ""; savedPreview(); return;
+        }
+        setPreview(boxId, localUrl, dimensions.width + "×" + dimensions.height + " · Not uploaded yet — Save settings to upload this file.", "");
+      } catch (err) {
+        toast(err.message || "The desktop banner could not be read.");
+        file.value = ""; savedPreview();
+      }
     });
   }
 
@@ -1407,7 +1495,7 @@
     mediaStoreRefs.forEach(function (s) {
       if (s.logo_url === url) hits.push("Store logo: " + s.name);
       var theme = themeObject(s.theme);
-      if (theme && [theme.hero_image_url, theme.hero_image_left_url, theme.hero_image_center_url, theme.hero_image_right_url].indexOf(url) !== -1) hits.push("Store hero: " + s.name);
+      if (theme && [theme.hero_image_url, theme.hero_image_left_url, theme.hero_image_center_url, theme.hero_image_right_url, theme.hero_desktop_image_url].indexOf(url) !== -1) hits.push("Store hero: " + s.name);
     });
     mediaProductRefs.forEach(function (p) {
       var images = Array.isArray(p.images) ? p.images : [];
@@ -3053,7 +3141,7 @@
   /* Keys that are not colours: they ride on the theme object beside the design
      (the wig marker, a chosen hero, future flags) and must never be read as
      "this store has custom colours". */
-  var THEME_NON_COLOUR_KEYS = ["preset", "template", "hero_image_url", "vertical", "design", "wig_master"];
+  var THEME_NON_COLOUR_KEYS = ["preset", "template", "hero_image_url", "hero_image_position", "hero_desktop_image_url", "hero_desktop_image_position", "vertical", "design", "wig_master"];
   function themeHasColourKeys(o) {
     return Object.keys(o || {}).some(function (k) {
       if (THEME_NON_COLOUR_KEYS.indexOf(k) !== -1) return false;
@@ -3779,34 +3867,23 @@
     return { preset: str };
   }
   function heroFromTheme(raw) {
-    var o = themeObject(raw);
-    return o && typeof o.hero_image_url === "string" ? o.hero_image_url : "";
+    var o = themeObject(raw) || {};
+    /* Older Growth stores may still carry the three-image settings. Prefer
+       the centre image so the existing mobile hero remains the chosen image. */
+    var candidates = [o.hero_image_center_url, o.hero_image_url, o.hero_image_left_url, o.hero_image_right_url];
+    for (var i = 0; i < candidates.length; i++) {
+      if (typeof candidates[i] === "string" && candidates[i].trim()) return candidates[i];
+    }
+    return "";
   }
   function withHeroImage(theme, url) {
-    var v = String(url == null ? "" : url).trim(), current = heroFromTheme(theme);
-    if (v === current) return theme;
+    var v = String(url == null ? "" : url).trim();
     if (v && !/^(https?:\/\/|\/(?!\/))/i.test(v)) throw new Error("The hero image must be an https:// URL or a path starting with /.");
     var o = themeObject(theme), out = {};
-    if (o) Object.keys(o).forEach(function (k) { out[k] = o[k]; });
-    if (v) out.hero_image_url = v; else delete out.hero_image_url;
-    return Object.keys(out).length ? out : null;
-  }
-  function heroImagesFromTheme(theme) {
-    var o = themeObject(theme) || {};
-    return {
-      left: typeof o.hero_image_left_url === "string" ? o.hero_image_left_url : "",
-      center: typeof o.hero_image_center_url === "string" ? o.hero_image_center_url : "",
-      right: typeof o.hero_image_right_url === "string" ? o.hero_image_right_url : ""
-    };
-  }
-  function withHeroImages(theme, images) {
-    var out = Object.assign({}, themeObject(theme) || {});
-    ["left", "center", "right"].forEach(function (side) {
-      var key = "hero_image_" + side + "_url";
-      var value = String(images[side] || "").trim();
-      if (value && !/^(https?:\/\/|\/(?!\/))/i.test(value)) throw new Error("Each hero image must be an https:// URL or a path starting with /.");
-      if (value) out[key] = value; else delete out[key];
+    if (o) Object.keys(o).forEach(function (k) {
+      if (k !== "hero_image_left_url" && k !== "hero_image_center_url" && k !== "hero_image_right_url") out[k] = o[k];
     });
+    if (v) out.hero_image_url = v; else delete out.hero_image_url;
     return Object.keys(out).length ? out : null;
   }
   function withWordmarkImage(theme, url) {
@@ -3845,6 +3922,43 @@
     var out = {};
     if (o) Object.keys(o).forEach(function (k) { out[k] = o[k]; });
     out.hero_image_position = value;
+    return out;
+  }
+
+  /* Optional wide-desktop art direction. These keys are deliberately separate
+     from hero_image_url / hero_image_position: clearing a banner must never
+     clear the transparent portrait used on mobile and as the fallback. */
+  function heroDesktopFromTheme(theme) {
+    var o = themeObject(theme) || {};
+    return typeof o.hero_desktop_image_url === "string" ? o.hero_desktop_image_url : "";
+  }
+  function withHeroDesktopImage(theme, url) {
+    var v = String(url == null ? "" : url).trim();
+    if (v && (!/^(https:\/\/|\/(?!\/))/i.test(v) || /[\\\s]/.test(v))) {
+      throw new Error("The desktop banner image must be an https:// URL or a path starting with /, without spaces.");
+    }
+    var o = themeObject(theme), out = {};
+    if (o) Object.keys(o).forEach(function (k) { out[k] = o[k]; });
+    if (v) out.hero_desktop_image_url = v;
+    else {
+      delete out.hero_desktop_image_url;
+      delete out.hero_desktop_image_position;
+    }
+    return Object.keys(out).length ? out : null;
+  }
+  function heroDesktopPositionFromTheme(theme) {
+    var o = themeObject(theme) || {};
+    var v = String(o.hero_desktop_image_position || "50% 50%");
+    return HERO_POSITIONS.some(function (p) { return p[0] === v; }) ? v : "50% 50%";
+  }
+  function withHeroDesktopPosition(theme, position) {
+    var o = themeObject(theme) || {};
+    if (typeof o.hero_desktop_image_url !== "string" || !o.hero_desktop_image_url.trim()) return theme;
+    var value = String(position || "50% 50%");
+    if (!HERO_POSITIONS.some(function (p) { return p[0] === value; })) value = "50% 50%";
+    if (o.hero_desktop_image_position === value || (!o.hero_desktop_image_position && value === "50% 50%")) return theme;
+    var out = Object.assign({}, o);
+    out.hero_desktop_image_position = value;
     return out;
   }
 
@@ -4105,15 +4219,19 @@
       '<div class="field"><label for="st-logo">Logo (upload or paste a URL)</label><input id="st-logo" value="' + esc(s.logo_url || "") + '" placeholder="https://…"><input type="file" id="st-logo-file" accept="image/*" style="margin-top:8px">' +
       '<div class="img-preview" id="st-logo-preview" hidden><img alt="Logo preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
       '<span class="hint">Shown as a circle in the storefront header. Leave it blank and no logo is displayed.</span></div>' +
-      '<div class="panel" id="st-hero-single"><div class="panel-head"><h3>Hero image</h3></div><p class="hint">Upload one main hero photograph for Wig Starter, or paste an image URL.</p><div class="field"><label for="st-hero-single-url">Hero image URL</label><input id="st-hero-single-url" value="' + esc(heroFromTheme(s.theme)) + '" placeholder="https://…"><input type="file" id="st-hero-single-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px"><div class="img-preview wide" id="st-hero-single-preview" hidden><img alt="Hero image preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div></div></div>' +
-      '<div class="panel" id="st-hero-triptych"><div class="panel-head"><h3>Hero images</h3></div><p class="hint">Add three photographs. Desktop displays Left, Centre and Right together; mobile displays only the Centre image.</p>' +
-      ["left","center","right"].map(function (side) {
-        var urls = heroImagesFromTheme(s.theme);
-        var label = side === "left" ? "Left image" : side === "center" ? "Centre image (also used on mobile)" : "Right image";
-        return '<div class="field"><label for="st-hero-' + side + '">' + label + ' URL</label><input id="st-hero-' + side + '" value="' + esc(urls[side]) + '" placeholder="https://…">' +
-          '<input type="file" id="st-hero-' + side + '-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px">' +
-          '<div class="img-preview wide" id="st-hero-' + side + '-preview" hidden><img alt="' + label + ' preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div></div>';
-      }).join("") + '</div>' +
+      '<div class="field"><label for="st-hero">Hero image (upload or paste a URL)</label>' +
+      '<input id="st-hero" value="' + esc(heroFromTheme(s.theme)) + '" placeholder="https://… (blank = automatic)">' +
+      '<input type="file" id="st-hero-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px">' +
+      '<div class="img-preview wide" id="st-hero-preview" hidden><img alt="Hero image preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
+      '<span class="hint">For Wig Growth, this remains the mobile and fallback image. Blank keeps the automatic pick (the store’s first product photo).</span></div>' +
+      '<div class="field" id="st-hero-position-wrap"><label for="st-hero-position">Hero image focus</label><select id="st-hero-position">' + HERO_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (heroPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") + '</select><span class="hint">Adjusts the crop for Wig Growth. Centre is the default.</span></div>' +
+      '<div class="field" id="st-hero-desktop-wrap"><label for="st-hero-desktop">Desktop banner — 16:9 (optional)</label>' +
+      '<input id="st-hero-desktop" value="' + esc(heroDesktopFromTheme(s.theme)) + '" placeholder="https://… (blank = use main hero)">' +
+      '<input type="file" id="st-hero-desktop-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px">' +
+      '<button type="button" class="btn btn-outline btn-sm" id="st-hero-desktop-clear" style="margin-top:8px">Clear desktop banner</button>' +
+      '<div class="img-preview wide" id="st-hero-desktop-preview" hidden><img alt="Desktop banner preview" style="aspect-ratio:16/9;height:auto;object-fit:contain;background:#f4f1eb"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
+      '<span class="hint">Shown only on Wig Growth at 1200px and wider. Upload exactly 16:9 — recommended 1920×1080 or 2560×1440. JPG, PNG, WebP or AVIF, up to 12 MB. Blank keeps the main image on desktop and mobile. Clearing this field never removes the main image.</span></div>' +
+      '<div class="field" id="st-hero-desktop-position-wrap"><label for="st-hero-desktop-position">Desktop banner focus</label><select id="st-hero-desktop-position">' + HERO_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (heroDesktopPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") + '</select><span class="hint">Used only if a pasted banner needs cropping to 16:9. Exact 16:9 uploads show in full; Centre is recommended.</span></div>' +
       '<div class="two-col">' +
       '<div class="field"><label for="st-currency">Currency</label>' + presetSelect("st-currency", STORE_CURRENCIES, s.currency, "—") + "</div>" +
       '<div class="field"><label for="st-wa">WhatsApp number for orders</label><input id="st-wa" value="' + esc(s.whatsapp_number || "") + '" inputmode="tel" placeholder="Store WhatsApp number" aria-describedby="st-wa-error">' +
@@ -4144,36 +4262,15 @@
     /* Previews open with whatever the store already has saved, so an existing
        logo or hero is visible before anything is touched. */
     wirePreview("#st-logo", "#st-logo-file", "#st-logo-preview");
-    var singleHeroUrl = $("#st-hero-single-url"), singleHeroFile = $("#st-hero-single-file");
-    if (singleHeroUrl && singleHeroFile) {
-      setPreview("#st-hero-single-preview", singleHeroUrl.value, singleHeroUrl.value ? "Currently saved." : "");
-      singleHeroFile.addEventListener("change", function () {
-        var picked = singleHeroFile.files && singleHeroFile.files[0];
-        if (!picked) return;
-        if (!/^image\/(jpeg|png|webp|avif)$/.test(picked.type) || picked.size > 12 * 1024 * 1024) {
-          toast("Choose a JPG, PNG, WebP or AVIF hero image no larger than 12 MB.");
-          singleHeroFile.value = "";
-          return;
-        }
-        setPreview("#st-hero-single-preview", URL.createObjectURL(picked), "Preview only — Save settings to upload.");
-      });
-    }
-    ["left", "center", "right"].forEach(function (side) {
-      var urlInput = $("#st-hero-" + side);
-      var fileInput = $("#st-hero-" + side + "-file");
-      var preview = "#st-hero-" + side + "-preview";
-      if (!urlInput || !fileInput) return;
-      setPreview(preview, urlInput.value, urlInput.value ? "Currently saved." : "");
-      fileInput.addEventListener("change", function () {
-        var picked = fileInput.files && fileInput.files[0];
-        if (!picked) return;
-        if (!/^image\/(jpeg|png|webp|avif)$/.test(picked.type) || picked.size > 12 * 1024 * 1024) {
-          toast("Choose a JPG, PNG, WebP or AVIF hero image no larger than 12 MB.");
-          fileInput.value = "";
-          return;
-        }
-        setPreview(preview, URL.createObjectURL(picked), "Preview only — Save settings to upload.");
-      });
+    wirePreview("#st-hero", "#st-hero-file", "#st-hero-preview");
+    wireDesktopBannerPreview("#st-hero-desktop", "#st-hero-desktop-file", "#st-hero-desktop-preview");
+    var savedDesktopHero = heroDesktopFromTheme(s.theme);
+    setPreview("#st-hero-desktop-preview", /^(https:\/\/|\/(?!\/))/i.test(savedDesktopHero) ? savedDesktopHero : "", savedDesktopHero ? "Currently saved desktop banner." : "");
+    $("#st-hero-desktop-clear").addEventListener("click", function () {
+      $("#st-hero-desktop").value = "";
+      $("#st-hero-desktop-file").value = "";
+      setPreview("#st-hero-desktop-preview", "", "");
+      $("#st-hero-desktop").focus();
     });
     var wordmarkFileInput = $("#st-wordmark-file");
     if (wordmarkFileInput) {
@@ -4195,17 +4292,17 @@
        once here so a store that already carries the wig marker opens with the
        tier locked, not just after the admin touches the select. */
     syncTierLock("st-template", "st-tier");
-    function syncHeroGallery() {
-      var template = $("#st-template").value;
-      var single = $("#st-hero-single"), gallery = $("#st-hero-triptych");
-      if (single) single.style.display = template === "wig-starter" ? "" : "none";
-      if (gallery) gallery.style.display = template === "wig" ? "" : "none";
+    function syncHeroPosition() {
+      ["#st-hero-position-wrap", "#st-hero-desktop-wrap", "#st-hero-desktop-position-wrap"].forEach(function (id) {
+        var wrap = $(id);
+        if (wrap) wrap.style.display = $("#st-template").value === "wig" ? "" : "none";
+      });
     }
-    syncHeroGallery();
+    syncHeroPosition();
     var copyDrafts = {};
     var copyTemplate = currentTemplateId(s.theme);
     $("#st-template").addEventListener("change", function () {
-      syncHeroGallery();
+      syncHeroPosition();
       syncTierLock("st-template", "st-tier");
       copyDrafts[copyTemplate] = readDesignCopy(copyTemplate);
       copyTemplate = this.value;
@@ -4260,42 +4357,38 @@
           try { logo = await uploadImage(f, "stores/" + s.slug); setPreview("#st-logo-preview", logo, "Uploaded.", "done"); }
           catch (eUp) { setPreview("#st-logo-preview", URL.createObjectURL(f), (eUp.message || "Upload failed") + " — the file was not uploaded.", "err"); throw eUp; }
         }
-        var selectedTemplate = $("#st-template").value;
-        var singleHeroImage = heroFromTheme(s.theme);
-        var singleHeroUrlInput = $("#st-hero-single-url");
-        var singleHeroFileInput = $("#st-hero-single-file");
-        if (selectedTemplate === "wig-starter" && singleHeroUrlInput) {
-          singleHeroImage = singleHeroUrlInput.value.trim();
-          var selectedSingleHeroFile = singleHeroFileInput && singleHeroFileInput.files[0];
-          if (selectedSingleHeroFile) {
-            if (!/^image\/(jpeg|png|webp|avif)$/.test(selectedSingleHeroFile.type) || selectedSingleHeroFile.size > 12 * 1024 * 1024) throw new Error("Choose a JPG, PNG, WebP or AVIF hero image no larger than 12 MB.");
-            setPreview("#st-hero-single-preview", URL.createObjectURL(selectedSingleHeroFile), "Uploading…", "busy");
-            try {
-              singleHeroImage = await uploadImage(selectedSingleHeroFile, "stores/" + s.slug + "/hero");
-              setPreview("#st-hero-single-preview", singleHeroImage, "Uploaded.", "done");
-            } catch (singleHeroError) {
-              setPreview("#st-hero-single-preview", URL.createObjectURL(selectedSingleHeroFile), (singleHeroError.message || "Upload failed") + " — file not uploaded.", "err");
-              throw singleHeroError;
-            }
+        /* Keep the original single-image upload path and storage location. */
+        var hero = $("#st-hero") ? $("#st-hero").value.trim() : "";
+        var heroFile = $("#st-hero-file") ? $("#st-hero-file").files[0] : null;
+        if (heroFile) {
+          var heroIssue = heroFileIssue(heroFile);
+          if (heroIssue) throw new Error(heroIssue);
+          setPreview("#st-hero-preview", URL.createObjectURL(heroFile), "Uploading…", "busy");
+          try {
+            hero = await uploadImage(heroFile, "stores/" + s.slug + "/hero");
+            setPreview("#st-hero-preview", hero, "Uploaded.", "done");
+          } catch (heroError) {
+            setPreview("#st-hero-preview", URL.createObjectURL(heroFile), (heroError.message || "Upload failed") + " — file not uploaded.", "err");
+            throw heroError;
           }
         }
-        var heroImages = heroImagesFromTheme(s.theme);
-        for (var heroSide of ["left", "center", "right"]) {
-          var heroUrlInput = $("#st-hero-" + heroSide);
-          var heroFileInput = $("#st-hero-" + heroSide + "-file");
-          if (heroUrlInput) heroImages[heroSide] = heroUrlInput.value.trim();
-          var selectedHeroFile = heroFileInput && heroFileInput.files[0];
-          if (selectedHeroFile) {
-            if (!/^image\/(jpeg|png|webp|avif)$/.test(selectedHeroFile.type) || selectedHeroFile.size > 12 * 1024 * 1024) throw new Error("Choose a JPG, PNG, WebP or AVIF hero image no larger than 12 MB.");
-            var sidePreview = "#st-hero-" + heroSide + "-preview";
-            setPreview(sidePreview, URL.createObjectURL(selectedHeroFile), "Uploading…", "busy");
-            try {
-              heroImages[heroSide] = await uploadImage(selectedHeroFile, "stores/" + s.slug + "/hero");
-              setPreview(sidePreview, heroImages[heroSide], "Uploaded.", "done");
-            } catch (sideError) {
-              setPreview(sidePreview, URL.createObjectURL(selectedHeroFile), (sideError.message || "Upload failed") + " — file not uploaded.", "err");
-              throw sideError;
-            }
+        var desktopHero = $("#st-hero-desktop") ? $("#st-hero-desktop").value.trim() : "";
+        var desktopFile = $("#st-hero-desktop-file") ? $("#st-hero-desktop-file").files[0] : null;
+        if (desktopFile) {
+          var desktopIssue = heroDesktopFileIssue(desktopFile);
+          if (desktopIssue) throw new Error(desktopIssue);
+          var desktopDimensions = await storeImageDimensions(desktopFile);
+          desktopIssue = heroDesktopFileIssue(desktopFile, desktopDimensions.width, desktopDimensions.height);
+          if (desktopIssue) throw new Error(desktopIssue);
+          setPreview("#st-hero-desktop-preview", URL.createObjectURL(desktopFile), "Uploading…", "busy");
+          try {
+            /* No resizing or re-encoding: 1920×1080 and 2560×1440 stay exact. */
+            desktopHero = await uploadImage(desktopFile, "stores/" + s.slug + "/hero", true);
+            $("#st-hero-desktop").value = desktopHero;
+            setPreview("#st-hero-desktop-preview", desktopHero, "Uploaded.", "done");
+          } catch (desktopError) {
+            setPreview("#st-hero-desktop-preview", URL.createObjectURL(desktopFile), (desktopError.message || "Upload failed") + " — file not uploaded.", "err");
+            throw desktopError;
           }
         }
         var wordmarkImage = wordmarkImageFromTheme(s.theme);
@@ -4313,6 +4406,13 @@
             throw wordmarkError;
           }
         }
+        var nextTheme = withTemplate(themeValue("st"), $("#st-template").value);
+        nextTheme = withDesignCopy(nextTheme, $("#st-template").value, readDesignCopy($("#st-template").value));
+        nextTheme = withHeroImage(nextTheme, hero);
+        nextTheme = withHeroPosition(nextTheme, $("#st-hero-position").value);
+        nextTheme = withHeroDesktopImage(nextTheme, desktopHero);
+        nextTheme = withHeroDesktopPosition(nextTheme, $("#st-hero-desktop-position").value);
+        nextTheme = withWordmarkImage(nextTheme, wordmarkImage);
         var row = {
           name: name,
           tagline: $("#st-tagline").value.trim() || null,
@@ -4320,23 +4420,9 @@
           currency: $("#st-currency").value || null,
           whatsapp_number: whatsapp,
           tier: templateTierFor(templateSpec($("#st-template").value), $("#st-tier").value) || null,
-          /* withTemplate() preserves the template marker before copy, hero and crop settings are merged, so
-             the marker survives a colour-preset change and an untouched save
-             alike, and is stripped the moment the store leaves the template.
-             themeColumn() then serialises it: stores.theme is a text column, so
-             an object theme must go out as JSON text, never as a bare string. */
-          theme: (function () {
-            var template = $("#st-template").value;
-            var baseTheme = withDesignCopy(
-              withTemplate(themeValue("st"), template),
-              template,
-              readDesignCopy(template)
-            );
-            var heroTheme = template === "wig-starter"
-              ? withHeroImage(baseTheme, singleHeroImage)
-              : withHeroImages(baseTheme, heroImages);
-            return themeColumn(withWordmarkImage(heroTheme, wordmarkImage));
-          })(),
+          /* The template marker, copy, main hero and optional desktop banner are
+             merged before themeColumn() serialises the text column as JSON. */
+          theme: themeColumn(nextTheme),
           pickup_line: textOrNull("st-pickup-line"),
           pickup_note: textOrNull("st-pickup-note")
         };
