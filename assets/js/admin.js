@@ -4105,6 +4105,7 @@
       '<div class="field"><label for="st-logo">Logo (upload or paste a URL)</label><input id="st-logo" value="' + esc(s.logo_url || "") + '" placeholder="https://…"><input type="file" id="st-logo-file" accept="image/*" style="margin-top:8px">' +
       '<div class="img-preview" id="st-logo-preview" hidden><img alt="Logo preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
       '<span class="hint">Shown as a circle in the storefront header. Leave it blank and no logo is displayed.</span></div>' +
+      '<div class="panel" id="st-hero-single"><div class="panel-head"><h3>Hero image</h3></div><p class="hint">Upload one main hero photograph for Wig Starter, or paste an image URL.</p><div class="field"><label for="st-hero-single-url">Hero image URL</label><input id="st-hero-single-url" value="' + esc(heroFromTheme(s.theme)) + '" placeholder="https://…"><input type="file" id="st-hero-single-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px"><div class="img-preview wide" id="st-hero-single-preview" hidden><img alt="Hero image preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div></div></div>' +
       '<div class="panel" id="st-hero-triptych"><div class="panel-head"><h3>Hero images</h3></div><p class="hint">Add three photographs. Desktop displays Left, Centre and Right together; mobile displays only the Centre image.</p>' +
       ["left","center","right"].map(function (side) {
         var urls = heroImagesFromTheme(s.theme);
@@ -4143,6 +4144,20 @@
     /* Previews open with whatever the store already has saved, so an existing
        logo or hero is visible before anything is touched. */
     wirePreview("#st-logo", "#st-logo-file", "#st-logo-preview");
+    var singleHeroUrl = $("#st-hero-single-url"), singleHeroFile = $("#st-hero-single-file");
+    if (singleHeroUrl && singleHeroFile) {
+      setPreview("#st-hero-single-preview", singleHeroUrl.value, singleHeroUrl.value ? "Currently saved." : "");
+      singleHeroFile.addEventListener("change", function () {
+        var picked = singleHeroFile.files && singleHeroFile.files[0];
+        if (!picked) return;
+        if (!/^image\\/(jpeg|png|webp|avif)$/.test(picked.type) || picked.size > 12 * 1024 * 1024) {
+          toast("Choose a JPG, PNG, WebP or AVIF hero image no larger than 12 MB.");
+          singleHeroFile.value = "";
+          return;
+        }
+        setPreview("#st-hero-single-preview", URL.createObjectURL(picked), "Preview only — Save settings to upload.");
+      });
+    }
     ["left", "center", "right"].forEach(function (side) {
       var urlInput = $("#st-hero-" + side);
       var fileInput = $("#st-hero-" + side + "-file");
@@ -4181,8 +4196,10 @@
        tier locked, not just after the admin touches the select. */
     syncTierLock("st-template", "st-tier");
     function syncHeroGallery() {
-      var gallery = $("#st-hero-triptych");
-      if (gallery) gallery.style.display = $("#st-template").value === "wig" ? "" : "none";
+      var template = $("#st-template").value;
+      var single = $("#st-hero-single"), gallery = $("#st-hero-triptych");
+      if (single) single.style.display = template === "wig-starter" ? "" : "none";
+      if (gallery) gallery.style.display = template === "wig" ? "" : "none";
     }
     syncHeroGallery();
     var copyDrafts = {};
@@ -4243,6 +4260,25 @@
           try { logo = await uploadImage(f, "stores/" + s.slug); setPreview("#st-logo-preview", logo, "Uploaded.", "done"); }
           catch (eUp) { setPreview("#st-logo-preview", URL.createObjectURL(f), (eUp.message || "Upload failed") + " — the file was not uploaded.", "err"); throw eUp; }
         }
+        var selectedTemplate = $("#st-template").value;
+        var singleHeroImage = heroFromTheme(s.theme);
+        var singleHeroUrlInput = $("#st-hero-single-url");
+        var singleHeroFileInput = $("#st-hero-single-file");
+        if (selectedTemplate === "wig-starter" && singleHeroUrlInput) {
+          singleHeroImage = singleHeroUrlInput.value.trim();
+          var selectedSingleHeroFile = singleHeroFileInput && singleHeroFileInput.files[0];
+          if (selectedSingleHeroFile) {
+            if (!/^image\\/(jpeg|png|webp|avif)$/.test(selectedSingleHeroFile.type) || selectedSingleHeroFile.size > 12 * 1024 * 1024) throw new Error("Choose a JPG, PNG, WebP or AVIF hero image no larger than 12 MB.");
+            setPreview("#st-hero-single-preview", URL.createObjectURL(selectedSingleHeroFile), "Uploading…", "busy");
+            try {
+              singleHeroImage = await uploadImage(selectedSingleHeroFile, "stores/" + s.slug + "/hero");
+              setPreview("#st-hero-single-preview", singleHeroImage, "Uploaded.", "done");
+            } catch (singleHeroError) {
+              setPreview("#st-hero-single-preview", URL.createObjectURL(selectedSingleHeroFile), (singleHeroError.message || "Upload failed") + " — file not uploaded.", "err");
+              throw singleHeroError;
+            }
+          }
+        }
         var heroImages = heroImagesFromTheme(s.theme);
         for (var heroSide of ["left", "center", "right"]) {
           var heroUrlInput = $("#st-hero-" + heroSide);
@@ -4289,14 +4325,18 @@
              alike, and is stripped the moment the store leaves the template.
              themeColumn() then serialises it: stores.theme is a text column, so
              an object theme must go out as JSON text, never as a bare string. */
-          theme: themeColumn(withWordmarkImage(withHeroImages(
-            withDesignCopy(
-              withTemplate(themeValue("st"), $("#st-template").value),
-              $("#st-template").value,
-              readDesignCopy($("#st-template").value)
-            ),
-            heroImages
-          ), wordmarkImage)),
+          theme: (function () {
+            var template = $("#st-template").value;
+            var baseTheme = withDesignCopy(
+              withTemplate(themeValue("st"), template),
+              template,
+              readDesignCopy(template)
+            );
+            var heroTheme = template === "wig-starter"
+              ? withHeroImage(baseTheme, singleHeroImage)
+              : withHeroImages(baseTheme, heroImages);
+            return themeColumn(withWordmarkImage(heroTheme, wordmarkImage));
+          })(),
           pickup_line: textOrNull("st-pickup-line"),
           pickup_note: textOrNull("st-pickup-note")
         };
