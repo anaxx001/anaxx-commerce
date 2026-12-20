@@ -4319,8 +4319,11 @@
       $("#st-hero-mobile").focus();
     });
     var savedDesktopHero = heroDesktopFromTheme(s.theme);
+    var desktopHeroCleared = false;
     setPreview("#st-hero-desktop-preview", /^(https:\/\/|\/(?!\/))/i.test(savedDesktopHero) ? savedDesktopHero : "", savedDesktopHero ? "Currently saved desktop banner." : "");
+    $("#st-hero-desktop").addEventListener("input", function () { desktopHeroCleared = false; });
     $("#st-hero-desktop-clear").addEventListener("click", function () {
+      desktopHeroCleared = true;
       $("#st-hero-desktop").value = "";
       $("#st-hero-desktop-file").value = "";
       setPreview("#st-hero-desktop-preview", "", "");
@@ -4442,6 +4445,10 @@
           }
         }
         var desktopHero = $("#st-hero-desktop") ? $("#st-hero-desktop").value.trim() : "";
+        /* A theme/palette change must not clear an existing banner just because
+           the URL input was blanked by a stale or partially rebuilt editor.
+           Only the explicit Clear desktop banner action may remove it. */
+        if (!desktopHero && !desktopHeroCleared) desktopHero = heroDesktopFromTheme(s.theme);
         var desktopFile = $("#st-hero-desktop-file") ? $("#st-hero-desktop-file").files[0] : null;
         if (desktopFile) {
           var desktopIssue = heroDesktopFileIssue(desktopFile);
