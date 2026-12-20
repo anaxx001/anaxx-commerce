@@ -3950,6 +3950,32 @@
     var o = themeObject(theme) || {};
     return typeof o.wordmark_image_url === "string" ? o.wordmark_image_url : "";
   }
+  function wordmarkPositionFromTheme(theme) {
+    var o = themeObject(theme) || {};
+    var value = String(o.wordmark_position || "left").toLowerCase();
+    return ["left", "center", "right"].indexOf(value) !== -1 ? value : "left";
+  }
+  function withWordmarkPosition(theme, position) {
+    var value = String(position || "left").toLowerCase();
+    if (["left", "center", "right"].indexOf(value) === -1) value = "left";
+    var out = Object.assign({}, themeObject(theme) || {});
+    out.wordmark_position = value;
+    return out;
+  }
+  function faviconFromTheme(theme) {
+    var o = themeObject(theme) || {};
+    return typeof o.favicon_url === "string" ? o.favicon_url : "";
+  }
+  function withFaviconImage(theme, url) {
+    var value = String(url == null ? "" : url).trim();
+    if (value && (!/^(https:\/\/|\/(?!\/))/i.test(value) || /[\\\s]/.test(value))) {
+      throw new Error("The favicon must be an https:// URL or a path starting with /, without spaces.");
+    }
+    var out = Object.assign({}, themeObject(theme) || {});
+    if (value) out.favicon_url = value;
+    else delete out.favicon_url;
+    return Object.keys(out).length ? out : null;
+  }
 
   var HERO_POSITIONS = [
     ["50% 50%", "Centre"],
@@ -4320,10 +4346,19 @@
       paletteBlock("st", s.theme) +
       '<div class="panel"><div class="panel-head"><h3>Storefront content</h3></div>' +
       '<div id="st-copy-controls">' + designCopyBlock(currentTemplateId(s.theme), s.theme, {}) + "</div>" +
-      (["wig-starter", "wig"].indexOf(currentTemplateId(s.theme)) !== -1 ?
+      (["wig-starter", "wig", "skin-growth", "skin-starter"].indexOf(currentTemplateId(s.theme)) !== -1 ?
         '<div class="field"><label for="st-wordmark-file">Uploaded wordmark (SVG or transparent PNG)</label><input type="file" id="st-wordmark-file" accept=".svg,.png,image/svg+xml,image/png" style="margin-top:8px">' +
         '<div class="img-preview" id="st-wordmark-preview" hidden><img alt="Wordmark preview" style="object-fit:contain;background:#f4f1eb;padding:12px"></div>' +
         '<span class="hint">SVG is preferred for crisp scaling. Transparent PNG is also supported. The image replaces the text wordmark in the storefront header. Leave no new file selected to keep the current one.</span></div>' : "") +
+      '<div class="field"><label for="st-wordmark-position">Wordmark position</label><select id="st-wordmark-position">' +
+        '<option value="left"' + (wordmarkPositionFromTheme(s.theme) === "left" ? " selected" : "") + '>Left</option>' +
+        '<option value="center"' + (wordmarkPositionFromTheme(s.theme) === "center" ? " selected" : "") + '>Center</option>' +
+        '<option value="right"' + (wordmarkPositionFromTheme(s.theme) === "right" ? " selected" : "") + '>Right</option>' +
+      '</select><span class="hint">Controls the uploaded wordmark position in the storefront header on supported templates.</span></div>' +
+      '<div class="field"><label for="st-favicon">Store favicon URL (optional)</label><input id="st-favicon" value="' + esc(faviconFromTheme(s.theme)) + '" placeholder="https://…">' +
+        '<input type="file" id="st-favicon-file" accept=".png,.svg,image/png,image/svg+xml" style="margin-top:8px">' +
+        '<div class="img-preview" id="st-favicon-preview" hidden><img alt="Favicon preview" style="width:40px;height:40px;object-fit:contain"></div>' +
+        '<span class="hint">PNG or SVG. This icon appears in browser tabs and bookmarks for this store only. A new upload uses a unique URL so browsers refresh the icon.</span></div>' +
       '<span class="hint">Only fields supported by the selected template are shown. Blank fields use the template’s default copy. These edits change copy, not the approved layout.</span></div>' +
       '<div class="field"><label for="st-slug">URL slug (public address)</label>' +
       '<div class="store-link-controls"><input id="st-slug" value="' + esc(s.slug) + '" readonly spellcheck="false" aria-label="URL slug"><button type="button" class="btn btn-outline btn-sm" id="st-slug-change">Change slug</button></div>' +
@@ -4337,6 +4372,8 @@
     /* Previews open with whatever the store already has saved, so an existing
        logo or hero is visible before anything is touched. */
     wirePreview("#st-logo", "#st-logo-file", "#st-logo-preview");
+    wirePreview("#st-favicon", "#st-favicon-file", "#st-favicon-preview");
+    setPreview("#st-favicon-preview", faviconFromTheme(s.theme), "Currently saved store favicon.");
     wirePreview("#st-hero", "#st-hero-file", "#st-hero-preview");
     wireDesktopBannerPreview("#st-hero-desktop", "#st-hero-desktop-file", "#st-hero-desktop-preview");
     wirePreview("#st-hero-mobile", "#st-hero-mobile-file", "#st-hero-mobile-preview");
@@ -4383,15 +4420,21 @@
        tier locked, not just after the admin touches the select. */
     syncTierLock("st-template", "st-tier");
     function syncHeroPosition() {
-      var isWigGrowth = $("#st-template").value === "wig";
-      /* Main hero crop is still specific to Wig Growth. The separate mobile
-         and desktop image controls are shared runtime features and must remain
-         available when a vendor changes to any supported template. */
+      var templateId = $("#st-template").value;
+      var isWigGrowth = templateId === "wig";
+      /* The desktop banner is shown only on templates whose wide hero layout
+         is wired to the independent desktop source. Mobile imagery remains
+         available as an independent art direction on every template. */
+      var supportsDesktopHero = ["wig", "skin-growth", "skin-starter"].indexOf(templateId) !== -1;
       var mainFocus = $("#st-hero-position-wrap");
       if (mainFocus) mainFocus.style.display = isWigGrowth ? "" : "none";
-      ["#st-hero-mobile-wrap", "#st-hero-desktop-wrap", "#st-hero-desktop-position-wrap"].forEach(function (id) {
+      ["#st-hero-mobile-wrap"].forEach(function (id) {
         var wrap = $(id);
         if (wrap) wrap.style.display = "";
+      });
+      ["#st-hero-desktop-wrap", "#st-hero-desktop-position-wrap"].forEach(function (id) {
+        var wrap = $(id);
+        if (wrap) wrap.style.display = supportsDesktopHero ? "" : "none";
       });
     }
     syncHeroPosition();
@@ -4523,6 +4566,21 @@
             throw wordmarkError;
           }
         }
+        var faviconImage = $("#st-favicon") ? $("#st-favicon").value.trim() : faviconFromTheme(s.theme);
+        var faviconFile = $("#st-favicon-file") && $("#st-favicon-file").files[0];
+        if (faviconFile) {
+          if (["image/png", "image/svg+xml"].indexOf(faviconFile.type) === -1 || faviconFile.size > 2 * 1024 * 1024) {
+            throw new Error("Choose a PNG or SVG favicon no larger than 2 MB.");
+          }
+          setPreview("#st-favicon-preview", URL.createObjectURL(faviconFile), "Uploading…", "busy");
+          try {
+            faviconImage = await uploadImage(faviconFile, "stores/" + s.slug + "/brand", true);
+            setPreview("#st-favicon-preview", faviconImage, "Uploaded.", "done");
+          } catch (faviconError) {
+            setPreview("#st-favicon-preview", URL.createObjectURL(faviconFile), (faviconError.message || "Upload failed") + " — file not uploaded.", "err");
+            throw faviconError;
+          }
+        }
         var nextTheme = withTemplate(themeValue("st"), $("#st-template").value);
         nextTheme = withDesignCopy(nextTheme, $("#st-template").value, readDesignCopy($("#st-template").value));
         nextTheme = withHeroImage(nextTheme, hero);
@@ -4531,6 +4589,8 @@
         nextTheme = withHeroDesktopImage(nextTheme, desktopHero);
         nextTheme = withHeroDesktopPosition(nextTheme, $("#st-hero-desktop-position").value);
         nextTheme = withWordmarkImage(nextTheme, wordmarkImage);
+        nextTheme = withWordmarkPosition(nextTheme, $("#st-wordmark-position").value);
+        nextTheme = withFaviconImage(nextTheme, faviconImage);
         var row = {
           name: name,
           tagline: $("#st-tagline").value.trim() || null,
