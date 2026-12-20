@@ -383,15 +383,29 @@ describe("responsive hero controls in new-store creation", () => {
     assert.match(source, /withHeroDesktopImage\(theme, desktopHeroUrl\)/);
     assert.match(source, /heroDesktopFileIssue\(desktopHeroFile, desktopDimensions\.width, desktopDimensions\.height\)/);
     assert.match(source, /uploadImage\(desktopHeroFile, "stores\/" \+ slug \+ "\/hero", true\)/);
-    assert.match(adminPage, /admin\.js\?v=dashboard7/);
+    assert.match(adminPage, /admin\.js\?v=dashboard8/);
   });
 });
 
 describe("responsive hero controls in the store editor", () => {
+  it("puts the independent responsive controls before the fallback hero field", () => {
+    const responsive = source.indexOf("Responsive hero images");
+    const fallback = source.indexOf("Main hero / fallback image (optional)");
+    assert.ok(responsive >= 0 && fallback > responsive);
+  });
   it("keeps desktop and mobile image fields visible for every template", () => {
     assert.match(source, /\["#st-hero-mobile-wrap", "#st-hero-desktop-wrap", "#st-hero-desktop-position-wrap"\]\.forEach/);
     assert.match(source, /if \(wrap\) wrap\.style\.display = "";/);
     assert.ok(source.includes('var isWigGrowth = $("#st-template").value === "wig";'));
+  });
+});
+
+describe("admin deployment cache policy", () => {
+  it("does not cache the admin HTML or admin JavaScript", () => {
+    const headers = readFileSync(join(__dirname, "../_headers"), "utf8");
+    assert.match(headers, /\\/admin\\s*\\n\\s*Cache-Control: no-store/);
+    assert.match(headers, /\\/admin\\/\\*\\s*\\n\\s*Cache-Control: no-store/);
+    assert.match(headers, /\\/assets\\/js\\/admin\\.js\\*\\s*\\n\\s*! Cache-Control\\s*\\n\\s*Cache-Control: no-store/);
   });
 });
 
