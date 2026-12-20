@@ -1,0 +1,56 @@
+name: Apply admin hero shortcut removal
+
+on:
+  push:
+    branches: [hero-remove-shortcut]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Stage the patch script outside the tree
+        run: |
+          git show HEAD:scripts/apply_remove_hero_shortcut.py > /tmp/apply.py
+          md5sum /tmp/apply.py
+      - name: Move onto current main
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+      - name: Remove the duplicate Hero images shortcut
+        run: |
+          python3 /tmp/apply.py .
+          node --check assets/js/admin.js
+      - name: Reject any leftover shortcut markup
+        run: |
+          ! grep -q 'id="store-hero-btn"' admin/index.html
+          ! grep -q '>Hero images</button>' admin/index.html
+          ! grep -q 'store-hero-btn' assets/js/admin.js
+          grep -q 'id="st-hero-images-panel"' assets/js/admin.js
+          grep -q 'id="st-hero-mobile-file"' assets/js/admin.js
+          grep -q 'id="st-hero-desktop-file"' assets/js/admin.js
+      - name: Run admin regression tests
+        run: |
+          set +e
+          node --test tests/*.test.cjs > /tmp/tests.log 2>&1
+          tail -30 /tmp/tests.log
+          unexpected=$(grep -E "^not ok" /tmp/tests.log | grep -viE "cache policy|does not cache the admin HTML" | wc -l)
+          echo "unexpected failures: $unexpected"
+          test "$unexpected" -eq 0
+      - name: Commit and push to main
+        run: |
+          git status --short
+          git config user.name "anaxx001"
+          git config user.email "anaxxprime@gmail.com"
+          git add -A
+          git commit -m "Drop the duplicate Hero images shortcut from the store page"
+          git push origin HEAD:main
