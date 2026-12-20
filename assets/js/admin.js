@@ -4286,12 +4286,7 @@
       '<div class="field"><label for="st-logo">Logo (upload or paste a URL)</label><input id="st-logo" value="' + esc(s.logo_url || "") + '" placeholder="https://…"><input type="file" id="st-logo-file" accept="image/*" style="margin-top:8px">' +
       '<div class="img-preview" id="st-logo-preview" hidden><img alt="Logo preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
       '<span class="hint">Shown as a circle in the storefront header. Leave it blank and no logo is displayed.</span></div>' +
-      '<div class="field"><label for="st-hero">Hero image (upload or paste a URL)</label>' +
-      '<input id="st-hero" value="' + esc(heroFromTheme(s.theme)) + '" placeholder="https://… (blank = automatic)">' +
-      '<input type="file" id="st-hero-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px">' +
-      '<div class="img-preview wide" id="st-hero-preview" hidden><img alt="Hero image preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
-      '<span class="hint">For Wig Growth, this remains the mobile and fallback image. Blank keeps the automatic pick (the store’s first product photo).</span></div>' +
-      '<div class="field" id="st-hero-position-wrap"><label for="st-hero-position">Hero image focus</label><select id="st-hero-position">' + HERO_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (heroPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") + '</select><span class="hint">Adjusts the crop for Wig Growth. Centre is the default.</span></div>' +
+      '<div class="panel"><div class="panel-head"><h3>Responsive hero images</h3><p class="hint">Set separate images for phones and desktop screens. These controls work across all supported wig and skincare templates.</p></div>' +
       '<div class="field" id="st-hero-mobile-wrap"><label for="st-hero-mobile">Mobile hero image (optional)</label>' +
       '<input id="st-hero-mobile" value="' + esc(heroMobileFromTheme(s.theme)) + '" placeholder="https://… (blank = use main hero)">' +
       '<input type="file" id="st-hero-mobile-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px">' +
@@ -4304,6 +4299,13 @@
       '<button type="button" class="btn btn-outline btn-sm" id="st-hero-desktop-clear" style="margin-top:8px">Clear desktop banner</button>' +
       '<div class="img-preview wide" id="st-hero-desktop-preview" hidden><img alt="Desktop banner preview" style="aspect-ratio:16/9;height:auto;object-fit:contain;background:#f4f1eb"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
       '<span class="hint">Used on wide screens (900px and wider). Upload exactly 16:9 — recommended 1920×1080 or 2560×1440. JPG, PNG, WebP or AVIF, up to 12 MB. Blank uses the main hero image. Clearing this field never removes the mobile or main image.</span></div>' +
+      '</div>' +
+      '<div class="field"><label for="st-hero">Main hero / fallback image (optional)</label>' +
+      '<input id="st-hero" value="' + esc(heroFromTheme(s.theme)) + '" placeholder="https://… (blank = automatic)">' +
+      '<input type="file" id="st-hero-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px">' +
+      '<div class="img-preview wide" id="st-hero-preview" hidden><img alt="Hero image preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
+      '<span class="hint">Used as the fallback when a separate mobile or desktop image is not set. Blank keeps the template’s automatic image.</span></div>' +
+      '<div class="field" id="st-hero-position-wrap"><label for="st-hero-position">Hero image focus</label><select id="st-hero-position">' + HERO_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (heroPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") + '</select><span class="hint">Adjusts the crop for Wig Growth. Centre is the default.</span></div>' +
       '<div class="field" id="st-hero-desktop-position-wrap"><label for="st-hero-desktop-position">Desktop banner focus</label><select id="st-hero-desktop-position">' + HERO_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (heroDesktopPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") + '</select><span class="hint">Used only if a pasted banner needs cropping to 16:9. Exact 16:9 uploads show in full; Centre is recommended.</span></div>' +
       '<div class="two-col">' +
       '<div class="field"><label for="st-currency">Currency</label>' + presetSelect("st-currency", STORE_CURRENCIES, s.currency, "—") + "</div>" +
