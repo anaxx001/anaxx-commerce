@@ -5,6 +5,7 @@ const { join } = require("node:path");
 const vm = require("node:vm");
 
 const source = readFileSync(join(__dirname, "../assets/js/admin.js"), "utf8");
+const adminPage = readFileSync(join(__dirname, "../admin/index.html"), "utf8");
 
 /** Extract a real top-level function without maintaining a copied implementation. */
 function declaration(name) {
@@ -373,6 +374,18 @@ describe("admin hero editor clear intent", () => {
 });
 
 
+
+describe("responsive hero controls in new-store creation", () => {
+  it("offers mobile and desktop uploads before a template-specific store is created", () => {
+    assert.match(source, /id="sc-hero-mobile-file"/);
+    assert.match(source, /id="sc-hero-desktop-file"/);
+    assert.match(source, /withHeroMobileImage\(theme, mobileHeroUrl\)/);
+    assert.match(source, /withHeroDesktopImage\(theme, desktopHeroUrl\)/);
+    assert.match(source, /heroDesktopFileIssue\(desktopHeroFile, desktopDimensions\.width, desktopDimensions\.height\)/);
+    assert.match(source, /uploadImage\(desktopHeroFile, "stores\/" \+ slug \+ "\/hero", true\)/);
+    assert.match(adminPage, /admin\.js\?v=dashboard7/);
+  });
+});
 
 describe("responsive hero controls in the store editor", () => {
   it("keeps desktop and mobile image fields visible for every template", () => {
