@@ -1495,7 +1495,7 @@
     mediaStoreRefs.forEach(function (s) {
       if (s.logo_url === url) hits.push("Store logo: " + s.name);
       var theme = themeObject(s.theme);
-      if (theme && [theme.hero_image_url, theme.hero_image_left_url, theme.hero_image_center_url, theme.hero_image_right_url, theme.hero_desktop_image_url].indexOf(url) !== -1) hits.push("Store hero: " + s.name);
+      if (theme && [theme.hero_image_url, theme.hero_image_left_url, theme.hero_image_center_url, theme.hero_image_right_url, theme.hero_desktop_image_url, theme.hero_mobile_image_url].indexOf(url) !== -1) hits.push("Store hero: " + s.name);
     });
     mediaProductRefs.forEach(function (p) {
       var images = Array.isArray(p.images) ? p.images : [];
@@ -3141,7 +3141,7 @@
   /* Keys that are not colours: they ride on the theme object beside the design
      (the wig marker, a chosen hero, future flags) and must never be read as
      "this store has custom colours". */
-  var THEME_NON_COLOUR_KEYS = ["preset", "template", "hero_image_url", "hero_image_position", "hero_desktop_image_url", "hero_desktop_image_position", "vertical", "design", "wig_master"];
+  var THEME_NON_COLOUR_KEYS = ["preset", "template", "hero_image_url", "hero_image_position", "hero_desktop_image_url", "hero_desktop_image_position", "hero_mobile_image_url", "vertical", "design", "wig_master"];
   function themeHasColourKeys(o) {
     return Object.keys(o || {}).some(function (k) {
       if (THEME_NON_COLOUR_KEYS.indexOf(k) !== -1) return false;
@@ -3928,6 +3928,22 @@
   /* Optional wide-desktop art direction. These keys are deliberately separate
      from hero_image_url / hero_image_position: clearing a banner must never
      clear the transparent portrait used on mobile and as the fallback. */
+  function heroMobileFromTheme(theme) {
+    var o = themeObject(theme) || {};
+    return typeof o.hero_mobile_image_url === "string" ? o.hero_mobile_image_url : "";
+  }
+  function withHeroMobileImage(theme, url) {
+    var v = String(url == null ? "" : url).trim();
+    if (v && (!/^(https:\/\/|\/(?!\/))/i.test(v) || /[\\\s]/.test(v))) {
+      throw new Error("The mobile hero image must be an https:// URL or a path starting with /, without spaces.");
+    }
+    var o = themeObject(theme), out = {};
+    if (o) Object.keys(o).forEach(function (k) { out[k] = o[k]; });
+    if (v) out.hero_mobile_image_url = v;
+    else delete out.hero_mobile_image_url;
+    return Object.keys(out).length ? out : null;
+  }
+
   function heroDesktopFromTheme(theme) {
     var o = themeObject(theme) || {};
     return typeof o.hero_desktop_image_url === "string" ? o.hero_desktop_image_url : "";
@@ -4225,12 +4241,18 @@
       '<div class="img-preview wide" id="st-hero-preview" hidden><img alt="Hero image preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
       '<span class="hint">For Wig Growth, this remains the mobile and fallback image. Blank keeps the automatic pick (the store’s first product photo).</span></div>' +
       '<div class="field" id="st-hero-position-wrap"><label for="st-hero-position">Hero image focus</label><select id="st-hero-position">' + HERO_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (heroPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") + '</select><span class="hint">Adjusts the crop for Wig Growth. Centre is the default.</span></div>' +
+      '<div class="field" id="st-hero-mobile-wrap"><label for="st-hero-mobile">Mobile hero image (optional)</label>' +
+      '<input id="st-hero-mobile" value="' + esc(heroMobileFromTheme(s.theme)) + '" placeholder="https://… (blank = use main hero)">' +
+      '<input type="file" id="st-hero-mobile-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px">' +
+      '<button type="button" class="btn btn-outline btn-sm" id="st-hero-mobile-clear" style="margin-top:8px">Clear mobile image</button>' +
+      '<div class="img-preview wide" id="st-hero-mobile-preview" hidden><img alt="Mobile hero preview" style="aspect-ratio:4/5;height:auto;object-fit:contain;background:#f4f1eb"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
+      '<span class="hint">Used on phone and narrow screens. Portrait images work best (4:5 recommended). JPG, PNG, WebP or AVIF, up to 12 MB. Blank uses the main hero image.</span></div>' +
       '<div class="field" id="st-hero-desktop-wrap"><label for="st-hero-desktop">Desktop banner — 16:9 (optional)</label>' +
       '<input id="st-hero-desktop" value="' + esc(heroDesktopFromTheme(s.theme)) + '" placeholder="https://… (blank = use main hero)">' +
       '<input type="file" id="st-hero-desktop-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px">' +
       '<button type="button" class="btn btn-outline btn-sm" id="st-hero-desktop-clear" style="margin-top:8px">Clear desktop banner</button>' +
       '<div class="img-preview wide" id="st-hero-desktop-preview" hidden><img alt="Desktop banner preview" style="aspect-ratio:16/9;height:auto;object-fit:contain;background:#f4f1eb"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
-      '<span class="hint">Shown only on Wig Growth at 1200px and wider. Upload exactly 16:9 — recommended 1920×1080 or 2560×1440. JPG, PNG, WebP or AVIF, up to 12 MB. Blank keeps the main image on desktop and mobile. Clearing this field never removes the main image.</span></div>' +
+      '<span class="hint">Used on wide screens (760px and wider). Upload exactly 16:9 — recommended 1920×1080 or 2560×1440. JPG, PNG, WebP or AVIF, up to 12 MB. Blank uses the main hero image. Clearing this field never removes the mobile or main image.</span></div>' +
       '<div class="field" id="st-hero-desktop-position-wrap"><label for="st-hero-desktop-position">Desktop banner focus</label><select id="st-hero-desktop-position">' + HERO_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (heroDesktopPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") + '</select><span class="hint">Used only if a pasted banner needs cropping to 16:9. Exact 16:9 uploads show in full; Centre is recommended.</span></div>' +
       '<div class="two-col">' +
       '<div class="field"><label for="st-currency">Currency</label>' + presetSelect("st-currency", STORE_CURRENCIES, s.currency, "—") + "</div>" +
@@ -4264,6 +4286,15 @@
     wirePreview("#st-logo", "#st-logo-file", "#st-logo-preview");
     wirePreview("#st-hero", "#st-hero-file", "#st-hero-preview");
     wireDesktopBannerPreview("#st-hero-desktop", "#st-hero-desktop-file", "#st-hero-desktop-preview");
+    wirePreview("#st-hero-mobile", "#st-hero-mobile-file", "#st-hero-mobile-preview");
+    var savedMobileHero = heroMobileFromTheme(s.theme);
+    setPreview("#st-hero-mobile-preview", /^(https:\/\/|\/(?!\/))/i.test(savedMobileHero) ? savedMobileHero : "", savedMobileHero ? "Currently saved mobile hero." : "");
+    $("#st-hero-mobile-clear").addEventListener("click", function () {
+      $("#st-hero-mobile").value = "";
+      $("#st-hero-mobile-file").value = "";
+      setPreview("#st-hero-mobile-preview", "", "");
+      $("#st-hero-mobile").focus();
+    });
     var savedDesktopHero = heroDesktopFromTheme(s.theme);
     setPreview("#st-hero-desktop-preview", /^(https:\/\/|\/(?!\/))/i.test(savedDesktopHero) ? savedDesktopHero : "", savedDesktopHero ? "Currently saved desktop banner." : "");
     $("#st-hero-desktop-clear").addEventListener("click", function () {
@@ -4293,7 +4324,7 @@
        tier locked, not just after the admin touches the select. */
     syncTierLock("st-template", "st-tier");
     function syncHeroPosition() {
-      ["#st-hero-position-wrap", "#st-hero-desktop-wrap", "#st-hero-desktop-position-wrap"].forEach(function (id) {
+      ["#st-hero-position-wrap", "#st-hero-mobile-wrap", "#st-hero-desktop-wrap", "#st-hero-desktop-position-wrap"].forEach(function (id) {
         var wrap = $(id);
         if (wrap) wrap.style.display = $("#st-template").value === "wig" ? "" : "none";
       });
@@ -4372,6 +4403,21 @@
             throw heroError;
           }
         }
+        var mobileHero = $("#st-hero-mobile") ? $("#st-hero-mobile").value.trim() : "";
+        var mobileFile = $("#st-hero-mobile-file") ? $("#st-hero-mobile-file").files[0] : null;
+        if (mobileFile) {
+          var mobileIssue = heroFileIssue(mobileFile);
+          if (mobileIssue) throw new Error(mobileIssue);
+          setPreview("#st-hero-mobile-preview", URL.createObjectURL(mobileFile), "Uploading…", "busy");
+          try {
+            mobileHero = await uploadImage(mobileFile, "stores/" + s.slug + "/hero");
+            $("#st-hero-mobile").value = mobileHero;
+            setPreview("#st-hero-mobile-preview", mobileHero, "Uploaded.", "done");
+          } catch (mobileError) {
+            setPreview("#st-hero-mobile-preview", URL.createObjectURL(mobileFile), (mobileError.message || "Upload failed") + " — file not uploaded.", "err");
+            throw mobileError;
+          }
+        }
         var desktopHero = $("#st-hero-desktop") ? $("#st-hero-desktop").value.trim() : "";
         var desktopFile = $("#st-hero-desktop-file") ? $("#st-hero-desktop-file").files[0] : null;
         if (desktopFile) {
@@ -4410,6 +4456,7 @@
         nextTheme = withDesignCopy(nextTheme, $("#st-template").value, readDesignCopy($("#st-template").value));
         nextTheme = withHeroImage(nextTheme, hero);
         nextTheme = withHeroPosition(nextTheme, $("#st-hero-position").value);
+        nextTheme = withHeroMobileImage(nextTheme, mobileHero);
         nextTheme = withHeroDesktopImage(nextTheme, desktopHero);
         nextTheme = withHeroDesktopPosition(nextTheme, $("#st-hero-desktop-position").value);
         nextTheme = withWordmarkImage(nextTheme, wordmarkImage);
@@ -4420,8 +4467,8 @@
           currency: $("#st-currency").value || null,
           whatsapp_number: whatsapp,
           tier: templateTierFor(templateSpec($("#st-template").value), $("#st-tier").value) || null,
-          /* The template marker, copy, main hero and optional desktop banner are
-             merged before themeColumn() serialises the text column as JSON. */
+          /* The template marker, copy and independent hero images are merged
+             before themeColumn() serialises the text column as JSON. */
           theme: themeColumn(nextTheme),
           pickup_line: textOrNull("st-pickup-line"),
           pickup_note: textOrNull("st-pickup-note")
