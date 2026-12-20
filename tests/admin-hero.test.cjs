@@ -371,3 +371,35 @@ describe("admin hero editor clear intent", () => {
     assert.match(source, /mobileHeroCleared = true;/);
   });
 });
+
+
+describe("hero preservation across every approved design and template", () => {
+  it("keeps all independent hero URLs through every palette and template selection", () => {
+    const context = contextWith(["themeObject", "themeWithPreset", "withTemplate"]);
+    const presets = [
+      "ivory-bronze", "navy-amber", "forest-cream", "plum-rose",
+      "charcoal-gold", "sand-espresso", "slate-mist"
+    ];
+    const templates = ["", "wig-starter", "wig", "skin-growth", "skin-starter"];
+    const media = {
+      hero_image_url: "https://cdn.example.test/main.jpg",
+      hero_desktop_image_url: "https://cdn.example.test/desktop.jpg",
+      hero_mobile_image_url: "https://cdn.example.test/mobile.jpg",
+      hero_image_position: "50% 60%",
+      hero_desktop_image_position: "65% 50%"
+    };
+    for (const preset of presets) {
+      for (const template of templates) {
+        let theme = vm.runInContext("themeWithPreset", context)(
+          Object.assign({ preset: "navy-amber", template: "wig", copy_heroEyebrow: "Store-owned copy" }, media),
+          preset
+        );
+        theme = vm.runInContext("withTemplate", context)(theme, template);
+        for (const key of Object.keys(media)) assert.equal(theme[key], media[key], preset + " / " + template + " lost " + key);
+        assert.equal(theme.preset, preset);
+        assert.equal(theme.copy_heroEyebrow, "Store-owned copy");
+        assert.equal(theme.template || "", template);
+      }
+    }
+  });
+});
