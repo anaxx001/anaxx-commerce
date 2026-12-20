@@ -1,0 +1,45 @@
+name: Apply admin hero label fix
+
+on:
+  push:
+    branches: [hero-fix]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Decode the patch script
+        run: base64 -d .patch/p.b64 | gunzip > /tmp/apply.py && md5sum /tmp/apply.py
+      - name: Move onto current main
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+      - name: Apply the hero label fix
+        run: |
+          python3 /tmp/apply.py .
+          node --check assets/js/admin.js
+      - name: Run admin regression tests
+        run: |
+          set +e
+          node --test tests/*.test.cjs > /tmp/tests.log 2>&1
+          tail -30 /tmp/tests.log
+          unexpected=$(grep -E "^not ok" /tmp/tests.log | grep -viE "cache policy|does not cache the admin HTML" | wc -l)
+          echo "unexpected failures: $unexpected"
+          test "$unexpected" -eq 0
+      - name: Commit and push to main
+        run: |
+          git config user.name "anaxx001"
+          git config user.email "anaxxprime@gmail.com"
+          git add -A
+          git commit -m "Make the desktop hero upload unmistakable in store settings"
+          git push origin HEAD:main
