@@ -393,19 +393,30 @@ describe("responsive hero controls in the store editor", () => {
     const fallback = source.indexOf("Main hero / fallback image (optional)");
     assert.ok(responsive >= 0 && fallback > responsive);
   });
-  it("keeps desktop and mobile image fields visible for every template", () => {
-    assert.match(source, /\["#st-hero-mobile-wrap", "#st-hero-desktop-wrap", "#st-hero-desktop-position-wrap"\]\.forEach/);
-    assert.match(source, /if \(wrap\) wrap\.style\.display = "";/);
-    assert.ok(source.includes('var isWigGrowth = $("#st-template").value === "wig";'));
+  it("shows desktop hero controls only on compatible templates and keeps mobile imagery independent", () => {
+    assert.match(source, /var supportsDesktopHero = \["wig", "skin-growth", "skin-starter"\]\.indexOf\(templateId\) !== -1;/);
+    assert.match(source, /if \(wrap\) wrap\.style\.display = supportsDesktopHero \? "" : "none";/);
+    assert.match(source, /\["#st-hero-mobile-wrap"\]\.forEach/);
+  });
+});
+
+
+describe("per-store brand identity controls", () => {
+  it("exposes wordmark uploads, positioning, and a store-specific favicon for all four templates", () => {
+    assert.match(source, /\["wig-starter", "wig", "skin-growth", "skin-starter"\]/);
+    assert.ok(source.includes('id="st-wordmark-position"'));
+    assert.ok(source.includes('id="st-favicon-file"'));
+    assert.ok(source.includes("withWordmarkPosition(nextTheme"));
+    assert.ok(source.includes("withFaviconImage(nextTheme"));
   });
 });
 
 describe("admin deployment cache policy", () => {
   it("does not cache the admin HTML or admin JavaScript", () => {
     const headers = readFileSync(join(__dirname, "../_headers"), "utf8");
-    assert.ok(headers.includes("/admin\\n  Cache-Control: no-store"));
-    assert.ok(headers.includes("/admin/*\\n  Cache-Control: no-store"));
-    assert.ok(headers.includes("/assets/js/admin.js*\\n  ! Cache-Control\\n  Cache-Control: no-store"));
+    assert.ok(headers.includes("/admin\n  Cache-Control: no-store"));
+    assert.ok(headers.includes("/admin/*\n  Cache-Control: no-store"));
+    assert.ok(headers.includes("/assets/js/admin.js*\n  ! Cache-Control\n  Cache-Control: no-store"));
   });
 });
 
