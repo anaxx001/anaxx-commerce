@@ -5,6 +5,7 @@ const { join } = require("node:path");
 const vm = require("node:vm");
 
 const source = readFileSync(join(__dirname, "../assets/js/admin.js"), "utf8");
+const adminPage = readFileSync(join(__dirname, "../admin/index.html"), "utf8");
 
 /** Extract a real top-level function without maintaining a copied implementation. */
 function declaration(name) {
@@ -382,7 +383,7 @@ describe("responsive hero controls in new-store creation", () => {
     assert.match(source, /withHeroDesktopImage\(theme, desktopHeroUrl\)/);
     assert.match(source, /heroDesktopFileIssue\(desktopHeroFile, desktopDimensions\.width, desktopDimensions\.height\)/);
     assert.match(source, /uploadImage\(desktopHeroFile, "stores\/" \+ slug \+ "\/hero", true\)/);
-    assert.match(source, /admin\.js\?v=dashboard7/);
+    assert.match(adminPage, /admin\.js\?v=dashboard7/);
   });
 });
 
