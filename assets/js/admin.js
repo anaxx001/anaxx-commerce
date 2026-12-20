@@ -3596,6 +3596,12 @@
         '<div id="sc-logo-preview" class="logo-preview" style="display:none"><img alt="Logo preview"><button type="button" class="btn btn-ghost btn-sm" id="sc-logo-clear">Remove</button></div>' +
         '<span class="hint">Uploads to the same media bucket the rest of admin uses. Skip it and the store still works — you can add a logo later in Store settings.</span></div>' +
 
+      '<div class="panel"><div class="panel-head"><h3>Hero images</h3><p class="hint">Optional. These image controls are available for every template, including Wig Starter, Wig Growth, Skin Starter and Skin Growth. You can also add or change them later in Store settings.</p></div>' +
+        '<div class="field"><label for="sc-hero-mobile-file">Mobile hero image</label><input type="file" id="sc-hero-mobile-file" accept="image/jpeg,image/png,image/webp,image/avif">' +
+        '<span class="hint">Used on phones and narrow screens. Portrait 4:5 recommended. JPG, PNG, WebP or AVIF, up to 12 MB.</span></div>' +
+        '<div class="field"><label for="sc-hero-desktop-file">Desktop banner — 16:9</label><input type="file" id="sc-hero-desktop-file" accept="image/jpeg,image/png,image/webp,image/avif">' +
+        '<span class="hint">Used on wide screens (900px and wider). Upload exactly 16:9 — recommended 1920×1080 or 2560×1440. JPG, PNG, WebP or AVIF, up to 12 MB.</span></div></div>' +
+
       '<div class="field"><label>Store address</label>' +
         '<div class="link-preview" id="sc-live-url">—</div>' +
         '<span class="hint">Filled in automatically from the slug. The runtime serves it with no build and no deploy.</span></div>' +
@@ -3709,6 +3715,26 @@
         var theme = design === "custom"
           ? { navy: $("#sc-c-navy").value, bg: $("#sc-c-bg").value, amber: $("#sc-c-amber").value }
           : design;
+        var mobileHeroUrl = "";
+        var mobileHeroFile = $("#sc-hero-mobile-file").files[0];
+        if (mobileHeroFile) {
+          var mobileIssue = heroFileIssue(mobileHeroFile);
+          if (mobileIssue) throw new Error(mobileIssue);
+          btn.textContent = "Uploading mobile hero…";
+          mobileHeroUrl = await uploadImage(mobileHeroFile, "stores/" + slug + "/hero");
+        }
+        var desktopHeroUrl = "";
+        var desktopHeroFile = $("#sc-hero-desktop-file").files[0];
+        if (desktopHeroFile) {
+          var desktopIssue = heroDesktopFileIssue(desktopHeroFile);
+          if (desktopIssue) throw new Error(desktopIssue);
+          var desktopDimensions = await storeImageDimensions(desktopHeroFile);
+          desktopIssue = heroDesktopFileIssue(desktopHeroFile, desktopDimensions.width, desktopDimensions.height);
+          if (desktopIssue) throw new Error(desktopIssue);
+          btn.textContent = "Uploading desktop banner…";
+          /* Preserve the exact 16:9 source dimensions; do not resize this upload. */
+          desktopHeroUrl = await uploadImage(desktopHeroFile, "stores/" + slug + "/hero", true);
+        }
         /* Which template is picked, if any. The marker goes into the theme and
            a template with a tier floor (Wig Growth -> growth) overrides the tier
            picker: the master only renders on Growth, so a mismatched pair would
@@ -3718,6 +3744,8 @@
         var tplId = $("#sc-template").value || null;
         var tpl = tplId ? templateSpec(tplId) : null;
         theme = withTemplate(theme, tplId);
+        theme = withHeroMobileImage(theme, mobileHeroUrl);
+        theme = withHeroDesktopImage(theme, desktopHeroUrl);
         /* Fresh client stores start with no demo copy. The runtime keeps the template structure and functional UI while leaving brand voice fields empty until the vendor supplies them. */
         theme.blankCopy = true;
 
