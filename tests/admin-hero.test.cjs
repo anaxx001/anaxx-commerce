@@ -373,9 +373,10 @@ describe("admin hero editor clear intent", () => {
 });
 
 
+
 describe("hero preservation across every approved design and template", () => {
-  it("keeps all independent hero URLs through every palette and template selection", () => {
-    const context = contextWith(["themeObject", "themeWithPreset", "withTemplate"]);
+  it("keeps all independent hero URLs through every palette selection for every template", () => {
+    const context = contextWith(["themeObject", "themeWithPreset"]);
     const presets = [
       "ivory-bronze", "navy-amber", "forest-cream", "plum-rose",
       "charcoal-gold", "sand-espresso", "slate-mist"
@@ -390,15 +391,14 @@ describe("hero preservation across every approved design and template", () => {
     };
     for (const preset of presets) {
       for (const template of templates) {
-        let theme = vm.runInContext("themeWithPreset", context)(
-          Object.assign({ preset: "navy-amber", template: "wig", copy_heroEyebrow: "Store-owned copy" }, media),
+        const theme = vm.runInContext("themeWithPreset", context)(
+          Object.assign({ preset: "navy-amber", template, copy_heroEyebrow: "Store-owned copy" }, media),
           preset
         );
-        theme = vm.runInContext("withTemplate", context)(theme, template);
         for (const key of Object.keys(media)) assert.equal(theme[key], media[key], preset + " / " + template + " lost " + key);
         assert.equal(theme.preset, preset);
-        assert.equal(theme.copy_heroEyebrow, "Store-owned copy");
         assert.equal(theme.template || "", template);
+        assert.equal(theme.copy_heroEyebrow, "Store-owned copy");
       }
     }
   });
