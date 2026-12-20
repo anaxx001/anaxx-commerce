@@ -374,6 +374,14 @@ describe("admin hero editor clear intent", () => {
 
 
 
+describe("responsive hero controls in the store editor", () => {
+  it("keeps desktop and mobile image fields visible for every template", () => {
+    assert.match(source, /\["#st-hero-mobile-wrap", "#st-hero-desktop-wrap", "#st-hero-desktop-position-wrap"\]\.forEach/);
+    assert.match(source, /if \(wrap\) wrap\.style\.display = "";/);
+    assert.match(source, /var isWigGrowth = \$("#st-template"\)\.value === "wig";/);
+  });
+});
+
 describe("hero preservation across every approved design and template", () => {
   it("keeps all independent hero URLs through every palette selection for every template", () => {
     const context = contextWith(["themeObject", "themeWithPreset"], { THEME_NON_COLOUR_KEYS: ["preset", "template", "hero_image_url", "hero_image_position", "hero_desktop_image_url", "hero_desktop_image_position", "hero_mobile_image_url", "vertical", "design", "wig_master"] });
