@@ -417,7 +417,7 @@
     if (!file) return "";
     var allowed = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif", "image/svg+xml"];
     if (allowed.indexOf(file.type) === -1) throw new Error("Only image files (JPG, PNG, WebP, AVIF, GIF, SVG) are allowed.");
-    /* Desktop banners opt out of resizing so their approved 16:9 dimensions
+    /* Desktop hero images opt out of resizing so their approved 16:9 dimensions
        survive upload. Every existing caller keeps the original compression. */
     var ready = preserveOriginal === true ? file : await compressStoreImage(file);
     var uploadId = (window.crypto && typeof window.crypto.randomUUID === "function") ? window.crypto.randomUUID() : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
@@ -3599,7 +3599,7 @@
       '<div class="panel"><div class="panel-head"><h3>Hero images</h3><p class="hint">Optional. These image controls are available for every template, including Wig Starter, Wig Growth, Skin Starter and Skin Growth. You can also add or change them later in Store settings.</p></div>' +
         '<div class="field"><label for="sc-hero-mobile-file">Mobile hero image</label><input type="file" id="sc-hero-mobile-file" accept="image/jpeg,image/png,image/webp,image/avif">' +
         '<span class="hint">Used on phones and narrow screens. Portrait 4:5 recommended. JPG, PNG, WebP or AVIF, up to 12 MB.</span></div>' +
-        '<div class="field"><label for="sc-hero-desktop-file">Desktop banner — 16:9</label><input type="file" id="sc-hero-desktop-file" accept="image/jpeg,image/png,image/webp,image/avif">' +
+        '<div class="field"><label for="sc-hero-desktop-file">Desktop hero image — 16:9</label><input type="file" id="sc-hero-desktop-file" accept="image/jpeg,image/png,image/webp,image/avif">' +
         '<span class="hint">Used on wide screens (900px and wider). Upload exactly 16:9 — recommended 1920×1080 or 2560×1440. JPG, PNG, WebP or AVIF, up to 12 MB.</span></div></div>' +
 
       '<div class="field"><label>Store address</label>' +
@@ -4286,18 +4286,18 @@
       '<div class="field"><label for="st-logo">Logo (upload or paste a URL)</label><input id="st-logo" value="' + esc(s.logo_url || "") + '" placeholder="https://…"><input type="file" id="st-logo-file" accept="image/*" style="margin-top:8px">' +
       '<div class="img-preview" id="st-logo-preview" hidden><img alt="Logo preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
       '<span class="hint">Shown as a circle in the storefront header. Leave it blank and no logo is displayed.</span></div>' +
-      '<div class="panel"><div class="panel-head"><h3>Responsive hero images</h3><p class="hint">Set separate images for phones and desktop screens. These controls work across all supported wig and skincare templates.</p></div>' +
+      '<div class="panel" id="st-hero-images-panel"><div class="panel-head"><h3>Responsive hero images</h3><p class="hint">Set separate images for phones and desktop screens. These controls work across all supported wig and skincare templates.</p></div>' +
       '<div class="field" id="st-hero-mobile-wrap"><label for="st-hero-mobile">Mobile hero image (optional)</label>' +
       '<input id="st-hero-mobile" value="' + esc(heroMobileFromTheme(s.theme)) + '" placeholder="https://… (blank = use main hero)">' +
       '<input type="file" id="st-hero-mobile-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px">' +
       '<button type="button" class="btn btn-outline btn-sm" id="st-hero-mobile-clear" style="margin-top:8px">Clear mobile image</button>' +
       '<div class="img-preview wide" id="st-hero-mobile-preview" hidden><img alt="Mobile hero preview" style="aspect-ratio:4/5;height:auto;object-fit:contain;background:#f4f1eb"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
       '<span class="hint">Used on phone and narrow screens. Portrait images work best (4:5 recommended). JPG, PNG, WebP or AVIF, up to 12 MB. Blank uses the main hero image.</span></div>' +
-      '<div class="field" id="st-hero-desktop-wrap"><label for="st-hero-desktop">Desktop banner — 16:9 (optional)</label>' +
+      '<div class="field" id="st-hero-desktop-wrap"><label for="st-hero-desktop">Desktop hero image — 16:9 (optional)</label>' +
       '<input id="st-hero-desktop" value="' + esc(heroDesktopFromTheme(s.theme)) + '" placeholder="https://… (blank = use main hero)">' +
       '<input type="file" id="st-hero-desktop-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px">' +
-      '<button type="button" class="btn btn-outline btn-sm" id="st-hero-desktop-clear" style="margin-top:8px">Clear desktop banner</button>' +
-      '<div class="img-preview wide" id="st-hero-desktop-preview" hidden><img alt="Desktop banner preview" style="aspect-ratio:16/9;height:auto;object-fit:contain;background:#f4f1eb"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
+      '<button type="button" class="btn btn-outline btn-sm" id="st-hero-desktop-clear" style="margin-top:8px">Clear desktop hero image</button>' +
+      '<div class="img-preview wide" id="st-hero-desktop-preview" hidden><img alt="Desktop hero preview" style="aspect-ratio:16/9;height:auto;object-fit:contain;background:#f4f1eb"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
       '<span class="hint">Used on wide screens (900px and wider). Upload exactly 16:9 — recommended 1920×1080 or 2560×1440. JPG, PNG, WebP or AVIF, up to 12 MB. Blank uses the main hero image. Clearing this field never removes the mobile or main image.</span></div>' +
       '</div>' +
       '<div class="field"><label for="st-hero">Main hero / fallback image (optional)</label>' +
@@ -4306,7 +4306,7 @@
       '<div class="img-preview wide" id="st-hero-preview" hidden><img alt="Hero image preview"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
       '<span class="hint">Used as the fallback when a separate mobile or desktop image is not set. Blank keeps the template’s automatic image.</span></div>' +
       '<div class="field" id="st-hero-position-wrap"><label for="st-hero-position">Hero image focus</label><select id="st-hero-position">' + HERO_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (heroPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") + '</select><span class="hint">Adjusts the crop for Wig Growth. Centre is the default.</span></div>' +
-      '<div class="field" id="st-hero-desktop-position-wrap"><label for="st-hero-desktop-position">Desktop banner focus</label><select id="st-hero-desktop-position">' + HERO_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (heroDesktopPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") + '</select><span class="hint">Used only if a pasted banner needs cropping to 16:9. Exact 16:9 uploads show in full; Centre is recommended.</span></div>' +
+      '<div class="field" id="st-hero-desktop-position-wrap"><label for="st-hero-desktop-position">Desktop hero image focus</label><select id="st-hero-desktop-position">' + HERO_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (heroDesktopPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") + '</select><span class="hint">Used only if a pasted banner needs cropping to 16:9. Exact 16:9 uploads show in full; Centre is recommended.</span></div>' +
       '<div class="two-col">' +
       '<div class="field"><label for="st-currency">Currency</label>' + presetSelect("st-currency", STORE_CURRENCIES, s.currency, "—") + "</div>" +
       '<div class="field"><label for="st-wa">WhatsApp number for orders</label><input id="st-wa" value="' + esc(s.whatsapp_number || "") + '" inputmode="tel" placeholder="Store WhatsApp number" aria-describedby="st-wa-error">' +
@@ -4891,6 +4891,28 @@
     if (storeEditBtn) storeEditBtn.addEventListener("click", function () {
       var s = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
       if (s) storeForm(s);
+    });
+    /* Jump straight to the hero uploaders: the desktop uploader sits several
+       screens down the store editor and is easy to miss. */
+    var storeHeroBtn = $("#store-hero-btn");
+    if (storeHeroBtn) storeHeroBtn.addEventListener("click", function () {
+      var s = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
+      if (!s) return;
+      storeForm(s);
+      setTimeout(function () {
+        var panel = $("#st-hero-images-panel") || $("#st-hero-desktop-wrap");
+        if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: "start" });
+        ["#st-hero-mobile-wrap", "#st-hero-desktop-wrap"].forEach(function (sel) {
+          var el = $(sel);
+          if (!el) return;
+          el.classList.remove("field-flash");
+          void el.offsetWidth;
+          el.classList.add("field-flash");
+          setTimeout(function () { el.classList.remove("field-flash"); }, 1800);
+        });
+        var d = $("#st-hero-desktop");
+        if (d && d.focus) d.focus();
+      }, 60);
     });
     var addProductBtn = $("#add-product-btn");
     if (addProductBtn) addProductBtn.addEventListener("click", function () { productForm(null); });

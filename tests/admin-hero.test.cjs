@@ -438,3 +438,23 @@ describe("hero preservation across every approved design and template", () => {
     }
   });
 });
+
+describe("admin hero shortcut from the store page", () => {
+  it("offers a Hero images button that jumps to the uploaders and flashes both", () => {
+    assert.ok(adminPage.includes('id="store-hero-btn"'));
+    assert.ok(adminPage.includes(">Hero images</button>"));
+    assert.ok(adminPage.includes("admin.css?v=dashboard3"));
+    assert.ok(source.includes('$("#store-hero-btn")'));
+    assert.ok(source.includes('$("#st-hero-images-panel")'));
+    assert.ok(source.includes('el.classList.add("field-flash")'));
+    const css = readFileSync(join(__dirname, "../assets/css/admin.css"), "utf8");
+    assert.match(css, /\.field-flash\{animation:fieldFlash/);
+  });
+  it("calls the desktop uploader a hero image everywhere it appears", () => {
+    assert.ok(!source.includes("Desktop banner"), "a Desktop banner label is left over");
+    assert.ok(source.includes("Desktop hero image \u2014 16:9 (optional)"));
+    assert.ok(source.includes("Desktop hero image \u2014 16:9</label>"));
+    assert.ok(source.includes("Clear desktop hero image"));
+    assert.ok(source.includes("Desktop hero image focus"));
+  });
+});
