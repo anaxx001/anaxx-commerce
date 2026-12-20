@@ -79,6 +79,43 @@ const call = (name, ...args) => vm.runInContext(name, themeContext)(...args);
 
 const CHICHI = "https://rartqeehwlaonuwibrzf.supabase.co/storage/v1/object/public/media/stores/chichi-galore/hero/1797576948428-1027b756-e2fb-400f-9f6f-e1db3bcb4a3d-1186738.png";
 
+describe("admin theme preset changes", () => {
+  it("keeps desktop and mobile hero images, template and store copy when switching palettes", () => {
+    const context = contextWith(["themeObject", "themeWithPreset"], {
+      THEME_NON_COLOUR_KEYS: [
+        "preset", "template", "hero_image_url", "hero_image_position",
+        "hero_desktop_image_url", "hero_desktop_image_position",
+        "hero_mobile_image_url", "vertical", "design", "wig_master",
+      ],
+    });
+    const original = JSON.stringify({
+      preset: "ivory-bronze",
+      template: "wig",
+      ink: "#291c1b",
+      cream: "#faf6f0",
+      accent: "#c5a16b",
+      hero_image_url: "https://cdn.example.test/main.png",
+      hero_desktop_image_url: "https://cdn.example.test/desktop-hero.png",
+      hero_desktop_image_position: "65% 50%",
+      hero_mobile_image_url: "https://cdn.example.test/mobile-hero.png",
+      copy_heroEyebrow: "A store's own headline",
+      wordmark_image_url: "https://cdn.example.test/wordmark.svg",
+    });
+    const changed = vm.runInContext("themeWithPreset", context)(original, "forest-cream");
+    assert.equal(changed.preset, "forest-cream");
+    assert.equal(changed.template, "wig");
+    assert.equal(changed.hero_image_url, "https://cdn.example.test/main.png");
+    assert.equal(changed.hero_desktop_image_url, "https://cdn.example.test/desktop-hero.png");
+    assert.equal(changed.hero_desktop_image_position, "65% 50%");
+    assert.equal(changed.hero_mobile_image_url, "https://cdn.example.test/mobile-hero.png");
+    assert.equal(changed.copy_heroEyebrow, "A store's own headline");
+    assert.equal(changed.wordmark_image_url, "https://cdn.example.test/wordmark.svg");
+    assert.equal(changed.ink, undefined);
+    assert.equal(changed.cream, undefined);
+    assert.equal(changed.accent, undefined);
+  });
+});
+
 describe("admin single-hero theme persistence", () => {
   it("round-trips the chosen image and focus as JSON without dropping unrelated theme settings", () => {
     const original = JSON.stringify({
