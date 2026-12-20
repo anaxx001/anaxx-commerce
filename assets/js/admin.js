@@ -4311,8 +4311,11 @@
     wireDesktopBannerPreview("#st-hero-desktop", "#st-hero-desktop-file", "#st-hero-desktop-preview");
     wirePreview("#st-hero-mobile", "#st-hero-mobile-file", "#st-hero-mobile-preview");
     var savedMobileHero = heroMobileFromTheme(s.theme);
+    var mobileHeroCleared = false;
     setPreview("#st-hero-mobile-preview", /^(https:\/\/|\/(?!\/))/i.test(savedMobileHero) ? savedMobileHero : "", savedMobileHero ? "Currently saved mobile hero." : "");
+    $("#st-hero-mobile").addEventListener("input", function () { mobileHeroCleared = false; });
     $("#st-hero-mobile-clear").addEventListener("click", function () {
+      mobileHeroCleared = true;
       $("#st-hero-mobile").value = "";
       $("#st-hero-mobile-file").value = "";
       setPreview("#st-hero-mobile-preview", "", "");
@@ -4430,6 +4433,8 @@
           }
         }
         var mobileHero = $("#st-hero-mobile") ? $("#st-hero-mobile").value.trim() : "";
+        /* Match desktop behaviour: blank only means clear after the explicit action. */
+        if (!mobileHero && !mobileHeroCleared) mobileHero = heroMobileFromTheme(s.theme);
         var mobileFile = $("#st-hero-mobile-file") ? $("#st-hero-mobile-file").files[0] : null;
         if (mobileFile) {
           var mobileIssue = heroFileIssue(mobileFile);
