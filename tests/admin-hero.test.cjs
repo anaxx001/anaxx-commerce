@@ -376,7 +376,7 @@ describe("admin hero editor clear intent", () => {
 
 describe("hero preservation across every approved design and template", () => {
   it("keeps all independent hero URLs through every palette selection for every template", () => {
-    const context = contextWith(["themeObject", "themeWithPreset"]);
+    const context = contextWith(["themeObject", "themeWithPreset"], { THEME_NON_COLOUR_KEYS: ["preset", "template", "hero_image_url", "hero_image_position", "hero_desktop_image_url", "hero_desktop_image_position", "hero_mobile_image_url", "vertical", "design", "wig_master"] });
     const presets = [
       "ivory-bronze", "navy-amber", "forest-cream", "plum-rose",
       "charcoal-gold", "sand-espresso", "slate-mist"
