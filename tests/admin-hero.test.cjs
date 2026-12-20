@@ -383,7 +383,7 @@ describe("responsive hero controls in new-store creation", () => {
     assert.match(source, /withHeroDesktopImage\(theme, desktopHeroUrl\)/);
     assert.match(source, /heroDesktopFileIssue\(desktopHeroFile, desktopDimensions\.width, desktopDimensions\.height\)/);
     assert.match(source, /uploadImage\(desktopHeroFile, "stores\/" \+ slug \+ "\/hero", true\)/);
-    assert.match(adminPage, /admin\.js\?v=dashboard8/);
+    assert.match(adminPage, /admin\.js\?v=dashboard9/);
   });
 });
 
@@ -439,16 +439,12 @@ describe("hero preservation across every approved design and template", () => {
   });
 });
 
-describe("admin hero shortcut from the store page", () => {
-  it("offers a Hero images button that jumps to the uploaders and flashes both", () => {
-    assert.ok(adminPage.includes('id="store-hero-btn"'));
-    assert.ok(adminPage.includes(">Hero images</button>"));
-    assert.ok(adminPage.includes("admin.css?v=dashboard3"));
-    assert.ok(source.includes('$("#store-hero-btn")'));
-    assert.ok(source.includes('$("#st-hero-images-panel")'));
-    assert.ok(source.includes('el.classList.add("field-flash")'));
-    const css = readFileSync(join(__dirname, "../assets/css/admin.css"), "utf8");
-    assert.match(css, /\.field-flash\{animation:fieldFlash/);
+describe("admin hero controls live only in the store editor", () => {
+
+  it("does not offer a standalone Hero images shortcut on the store page", () => {
+    assert.ok(!adminPage.includes('id="store-hero-btn"'), "the duplicate Hero images button is back on the store page");
+    assert.ok(!adminPage.includes(">Hero images</button>"), "a Hero images button label is back on the store page");
+    assert.ok(!source.includes('$("#store-hero-btn")'), "the removed hero shortcut handler is back");
   });
   it("calls the desktop uploader a hero image everywhere it appears", () => {
     assert.ok(!source.includes("Desktop banner"), "a Desktop banner label is left over");

@@ -4892,28 +4892,6 @@
       var s = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
       if (s) storeForm(s);
     });
-    /* Jump straight to the hero uploaders: the desktop uploader sits several
-       screens down the store editor and is easy to miss. */
-    var storeHeroBtn = $("#store-hero-btn");
-    if (storeHeroBtn) storeHeroBtn.addEventListener("click", function () {
-      var s = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
-      if (!s) return;
-      storeForm(s);
-      setTimeout(function () {
-        var panel = $("#st-hero-images-panel") || $("#st-hero-desktop-wrap");
-        if (panel && panel.scrollIntoView) panel.scrollIntoView({ block: "start" });
-        ["#st-hero-mobile-wrap", "#st-hero-desktop-wrap"].forEach(function (sel) {
-          var el = $(sel);
-          if (!el) return;
-          el.classList.remove("field-flash");
-          void el.offsetWidth;
-          el.classList.add("field-flash");
-          setTimeout(function () { el.classList.remove("field-flash"); }, 1800);
-        });
-        var d = $("#st-hero-desktop");
-        if (d && d.focus) d.focus();
-      }, 60);
-    });
     var addProductBtn = $("#add-product-btn");
     if (addProductBtn) addProductBtn.addEventListener("click", function () { productForm(null); });
     var pwForm = $("#pw-form");
