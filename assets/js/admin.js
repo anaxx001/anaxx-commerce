@@ -3377,6 +3377,26 @@
     });
     return base;
   }
+  /* Switching to a named preset changes the palette, not the store's media or content.
+     Preserve every non-colour theme key (especially the independent desktop/mobile
+     hero URLs) while dropping the previous custom swatches. */
+  function themeWithPreset(raw, presetId) {
+    var source = themeObject(raw) || {};
+    var out = {};
+    Object.keys(source).forEach(function (key) {
+      var value = source[key];
+      if (key === "preset") return;
+      if (THEME_NON_COLOUR_KEYS.indexOf(key) !== -1) {
+        out[key] = value;
+        return;
+      }
+      if (typeof value === "string" && PALETTE_HEX.test(value.trim())) return;
+      out[key] = value;
+    });
+    out.preset = String(presetId || "");
+    return out;
+  }
+
   function themeValue(prefix) {
     var sel = $("#" + prefix + "-theme");
     if (!sel) return "";
@@ -3393,7 +3413,10 @@
       if (typeof prevRaw === "string" && prevRaw.trim().charAt(0) === "{") {
         try { var po = JSON.parse(prevRaw); if (po && po.preset === v) return prevRaw; } catch (e) { /* ignore */ }
       }
-      return v;
+      /* A newly selected preset must not replace the whole theme object:
+         that used to discard uploaded hero URLs, copy and template metadata. */
+      var previous = paletteMemo[prefix] && paletteMemo[prefix].raw;
+      return themeWithPreset(previous, v);
     }
     var now = readPalette(prefix);
     var memo = paletteMemo[prefix] || {};
