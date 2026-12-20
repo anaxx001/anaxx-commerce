@@ -378,7 +378,7 @@ describe("responsive hero controls in the store editor", () => {
   it("keeps desktop and mobile image fields visible for every template", () => {
     assert.match(source, /\["#st-hero-mobile-wrap", "#st-hero-desktop-wrap", "#st-hero-desktop-position-wrap"\]\.forEach/);
     assert.match(source, /if \(wrap\) wrap\.style\.display = "";/);
-    assert.match(source, /var isWigGrowth = \$("#st-template"\)\.value === "wig";/);
+    assert.ok(source.includes('var isWigGrowth = $("#st-template").value === "wig";'));
   });
 });
 
