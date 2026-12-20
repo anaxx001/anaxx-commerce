@@ -360,3 +360,14 @@ describe("admin hero upload and database adapters", () => {
     await assert.rejects(empty.save("stores", row), /did not change any row|blocked by permissions/);
   });
 });
+
+describe("admin hero editor clear intent", () => {
+  it("preserves saved desktop and mobile images on ordinary saves and only clears after explicit clear actions", () => {
+    assert.match(source, /var desktopHeroCleared = false;/);
+    assert.match(source, /if \(!desktopHero && !desktopHeroCleared\) desktopHero = heroDesktopFromTheme\(s\.theme\);/);
+    assert.match(source, /desktopHeroCleared = true;/);
+    assert.match(source, /var mobileHeroCleared = false;/);
+    assert.match(source, /if \(!mobileHero && !mobileHeroCleared\) mobileHero = heroMobileFromTheme\(s\.theme\);/);
+    assert.match(source, /mobileHeroCleared = true;/);
+  });
+});

@@ -4311,16 +4311,22 @@
     wireDesktopBannerPreview("#st-hero-desktop", "#st-hero-desktop-file", "#st-hero-desktop-preview");
     wirePreview("#st-hero-mobile", "#st-hero-mobile-file", "#st-hero-mobile-preview");
     var savedMobileHero = heroMobileFromTheme(s.theme);
+    var mobileHeroCleared = false;
     setPreview("#st-hero-mobile-preview", /^(https:\/\/|\/(?!\/))/i.test(savedMobileHero) ? savedMobileHero : "", savedMobileHero ? "Currently saved mobile hero." : "");
+    $("#st-hero-mobile").addEventListener("input", function () { mobileHeroCleared = false; });
     $("#st-hero-mobile-clear").addEventListener("click", function () {
+      mobileHeroCleared = true;
       $("#st-hero-mobile").value = "";
       $("#st-hero-mobile-file").value = "";
       setPreview("#st-hero-mobile-preview", "", "");
       $("#st-hero-mobile").focus();
     });
     var savedDesktopHero = heroDesktopFromTheme(s.theme);
+    var desktopHeroCleared = false;
     setPreview("#st-hero-desktop-preview", /^(https:\/\/|\/(?!\/))/i.test(savedDesktopHero) ? savedDesktopHero : "", savedDesktopHero ? "Currently saved desktop banner." : "");
+    $("#st-hero-desktop").addEventListener("input", function () { desktopHeroCleared = false; });
     $("#st-hero-desktop-clear").addEventListener("click", function () {
+      desktopHeroCleared = true;
       $("#st-hero-desktop").value = "";
       $("#st-hero-desktop-file").value = "";
       setPreview("#st-hero-desktop-preview", "", "");
@@ -4427,6 +4433,8 @@
           }
         }
         var mobileHero = $("#st-hero-mobile") ? $("#st-hero-mobile").value.trim() : "";
+        /* Match desktop behaviour: blank only means clear after the explicit action. */
+        if (!mobileHero && !mobileHeroCleared) mobileHero = heroMobileFromTheme(s.theme);
         var mobileFile = $("#st-hero-mobile-file") ? $("#st-hero-mobile-file").files[0] : null;
         if (mobileFile) {
           var mobileIssue = heroFileIssue(mobileFile);
@@ -4442,6 +4450,10 @@
           }
         }
         var desktopHero = $("#st-hero-desktop") ? $("#st-hero-desktop").value.trim() : "";
+        /* A theme/palette change must not clear an existing banner just because
+           the URL input was blanked by a stale or partially rebuilt editor.
+           Only the explicit Clear desktop banner action may remove it. */
+        if (!desktopHero && !desktopHeroCleared) desktopHero = heroDesktopFromTheme(s.theme);
         var desktopFile = $("#st-hero-desktop-file") ? $("#st-hero-desktop-file").files[0] : null;
         if (desktopFile) {
           var desktopIssue = heroDesktopFileIssue(desktopFile);
