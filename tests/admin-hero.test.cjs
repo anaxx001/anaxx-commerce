@@ -66,6 +66,8 @@ const themeContext = contextWith([
   "withHeroPosition",
   "heroDesktopFromTheme",
   "withHeroDesktopImage",
+  "heroMobileFromTheme",
+  "withHeroMobileImage",
   "heroDesktopPositionFromTheme",
   "withHeroDesktopPosition",
   "heroDesktopRatioIssue",
@@ -110,6 +112,25 @@ describe("admin single-hero theme persistence", () => {
     // A reload reads the persisted JSON, not merely the current form state.
     assert.equal(call("heroFromTheme", column), CHICHI);
     assert.equal(call("heroPositionFromTheme", column), "50% 80%");
+  });
+
+  it("round-trips an optional mobile hero without changing the main or desktop hero", () => {
+    const mobile = "https://cdn.example.test/mobile-portrait.jpg";
+    const original = JSON.stringify({ hero_image_url: CHICHI, hero_desktop_image_url: "https://cdn.example.test/desktop.png", keep: true });
+    assert.equal(call("heroMobileFromTheme", original), "");
+    const saved = call("withHeroMobileImage", original, mobile);
+    const parsed = JSON.parse(call("themeColumn", saved));
+    assert.equal(parsed.hero_mobile_image_url, mobile);
+    assert.equal(parsed.hero_image_url, CHICHI);
+    assert.equal(parsed.hero_desktop_image_url, "https://cdn.example.test/desktop.png");
+    assert.equal(parsed.keep, true);
+    assert.equal(call("heroMobileFromTheme", call("themeColumn", saved)), mobile);
+    const cleared = call("withHeroMobileImage", saved, "");
+    assert.equal(cleared.hero_mobile_image_url, undefined);
+    assert.equal(cleared.hero_image_url, CHICHI);
+    for (const url of ["javascript:alert(1)", "//evil.example.test/mobile.jpg", "http://bad.example.test/mobile.jpg", "https://cdn.example.test/bad image.jpg"]) {
+      assert.throws(() => call("withHeroMobileImage", original, url), /mobile hero/i);
+    }
   });
 
   it("round-trips an optional desktop banner without changing the main/mobile hero", () => {
