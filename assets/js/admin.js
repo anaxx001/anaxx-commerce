@@ -4353,9 +4353,15 @@
        tier locked, not just after the admin touches the select. */
     syncTierLock("st-template", "st-tier");
     function syncHeroPosition() {
-      ["#st-hero-position-wrap", "#st-hero-mobile-wrap", "#st-hero-desktop-wrap", "#st-hero-desktop-position-wrap"].forEach(function (id) {
+      var isWigGrowth = $("#st-template").value === "wig";
+      /* Main hero crop is still specific to Wig Growth. The separate mobile
+         and desktop image controls are shared runtime features and must remain
+         available when a vendor changes to any supported template. */
+      var mainFocus = $("#st-hero-position-wrap");
+      if (mainFocus) mainFocus.style.display = isWigGrowth ? "" : "none";
+      ["#st-hero-mobile-wrap", "#st-hero-desktop-wrap", "#st-hero-desktop-position-wrap"].forEach(function (id) {
         var wrap = $(id);
-        if (wrap) wrap.style.display = $("#st-template").value === "wig" ? "" : "none";
+        if (wrap) wrap.style.display = "";
       });
     }
     syncHeroPosition();
