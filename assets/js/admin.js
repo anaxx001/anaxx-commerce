@@ -3951,6 +3951,45 @@
     return typeof o.wordmark_image_url === "string" ? o.wordmark_image_url : "";
   }
 
+  /* Header wordmark position. Shared by every template that renders a header
+     wordmark on both viewports, so it lives on the theme JSON and is read back
+     by the runtime. "left" is the runtime default, so it is not stored. */
+  var WORDMARK_POSITIONS = [["left", "Left"], ["center", "Centre"], ["right", "Right"]];
+  function withWordmarkPosition(theme, value) {
+    var v = String(value == null ? "" : value).trim().toLowerCase();
+    if (["left", "center", "right"].indexOf(v) === -1) throw new Error("Wordmark position must be left, centre or right.");
+    var o = themeObject(theme) || {};
+    var current = typeof o.wordmark_position === "string" ? o.wordmark_position : "left";
+    if (v === current) return theme;
+    var out = Object.assign({}, o);
+    if (v === "left") delete out.wordmark_position; else out.wordmark_position = v;
+    return Object.keys(out).length ? out : null;
+  }
+  function wordmarkPositionFromTheme(theme) {
+    var o = themeObject(theme) || {};
+    var v = typeof o.wordmark_position === "string" ? o.wordmark_position.toLowerCase() : "";
+    return ["center", "right"].indexOf(v) === -1 ? "left" : v;
+  }
+  /* Per-store favicon: stored on the theme with a version stamp, so a replaced
+     icon gets a new URL query and the browser cannot keep serving the old one. */
+  function withStoreFavicon(theme, url) {
+    var v = String(url == null ? "" : url).trim(), o = themeObject(theme) || {};
+    var current = typeof o.favicon_url === "string" ? o.favicon_url : "";
+    if (v === current) return theme;
+    if (v && !/^(https:\/\/|\/(?!\/))/i.test(v)) throw new Error("The favicon must be an https:// URL or a path starting with /.");
+    if (v && !/\.(svg|png|ico|jpe?g|webp|avif)(\?|$)/i.test(v) && !/^data:image\//i.test(v)) {
+      throw new Error("That favicon URL is not an SVG, PNG, ICO or other image file.");
+    }
+    var out = Object.assign({}, o);
+    if (v) { out.favicon_url = v; out.favicon_version = String(Date.now()); }
+    else { delete out.favicon_url; delete out.favicon_version; }
+    return Object.keys(out).length ? out : null;
+  }
+  function faviconFromTheme(theme) {
+    var o = themeObject(theme) || {};
+    return typeof o.favicon_url === "string" ? o.favicon_url : "";
+  }
+
   var HERO_POSITIONS = [
     ["50% 50%", "Centre"],
     ["50% 35%", "Slightly above centre"],
@@ -4324,6 +4363,15 @@
         '<div class="field"><label for="st-wordmark-file">Uploaded wordmark (SVG or transparent PNG)</label><input type="file" id="st-wordmark-file" accept=".svg,.png,image/svg+xml,image/png" style="margin-top:8px">' +
         '<div class="img-preview" id="st-wordmark-preview" hidden><img alt="Wordmark preview" style="object-fit:contain;background:#f4f1eb;padding:12px"></div>' +
         '<span class="hint">SVG is preferred for crisp scaling. Transparent PNG is also supported. The image replaces the text wordmark in the storefront header. Leave no new file selected to keep the current one.</span></div>' : "") +
+      '<div class="field" id="st-wordmark-position-wrap"><label for="st-wordmark-position">Header wordmark position</label><select id="st-wordmark-position">' +
+        WORDMARK_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (wordmarkPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") +
+        '</select><span class="hint">Where the wordmark sits in the storefront header, on desktop and mobile. Applies to every template with a header wordmark; left is the default.</span></div>' +
+      '<div class="field"><label for="st-favicon">Browser tab icon (favicon)</label>' +
+        '<input id="st-favicon" value="' + esc(faviconFromTheme(s.theme)) + '" placeholder="https://… (blank = template default)">' +
+        '<input type="file" id="st-favicon-file" accept=".svg,.png,.ico,image/svg+xml,image/png,image/x-icon,image/vnd.microsoft.icon" style="margin-top:8px">' +
+        '<button type="button" class="btn btn-outline btn-sm" id="st-favicon-clear" style="margin-top:8px">Clear favicon</button>' +
+        '<div class="img-preview" id="st-favicon-preview" hidden><img alt="Favicon preview" style="object-fit:contain;background:#f4f1eb;padding:12px;max-width:96px"></div>' +
+        '<span class="hint">Square SVG, PNG or ICO up to 2 MB (512×512 PNG or larger is ideal). Blank keeps the template icon. Saving replaces the tab icon on the live storefront; the old icon is not cached by browsers.</span></div>' +
       '<span class="hint">Only fields supported by the selected template are shown. Blank fields use the template’s default copy. These edits change copy, not the approved layout.</span></div>' +
       '<div class="field"><label for="st-slug">URL slug (public address)</label>' +
       '<div class="store-link-controls"><input id="st-slug" value="' + esc(s.slug) + '" readonly spellcheck="false" aria-label="URL slug"><button type="button" class="btn btn-outline btn-sm" id="st-slug-change">Change slug</button></div>' +
@@ -4340,8 +4388,18 @@
     wirePreview("#st-hero", "#st-hero-file", "#st-hero-preview");
     wireDesktopBannerPreview("#st-hero-desktop", "#st-hero-desktop-file", "#st-hero-desktop-preview");
     wirePreview("#st-hero-mobile", "#st-hero-mobile-file", "#st-hero-mobile-preview");
+    wirePreview("#st-favicon", "#st-favicon-file", "#st-favicon-preview");
+    setPreview("#st-favicon-preview", /^(https:\/\/|\/(?!\/)|data:image\/)/i.test(faviconFromTheme(s.theme)) ? faviconFromTheme(s.theme) : "", faviconFromTheme(s.theme) ? "Currently saved favicon." : "");
     var savedMobileHero = heroMobileFromTheme(s.theme);
     var mobileHeroCleared = false;
+    var faviconCleared = false;
+    var faviconClearBtn = $("#st-favicon-clear");
+    if (faviconClearBtn) faviconClearBtn.addEventListener("click", function () {
+      faviconCleared = true;
+      $("#st-favicon").value = "";
+      if ($("#st-favicon-file")) $("#st-favicon-file").value = "";
+      setPreview("#st-favicon-preview", "", "Cleared — save to use the template icon.", "done");
+    });
     setPreview("#st-hero-mobile-preview", /^(https:\/\/|\/(?!\/))/i.test(savedMobileHero) ? savedMobileHero : "", savedMobileHero ? "Currently saved mobile hero." : "");
     $("#st-hero-mobile").addEventListener("input", function () { mobileHeroCleared = false; });
     $("#st-hero-mobile-clear").addEventListener("click", function () {
@@ -4523,6 +4581,25 @@
             throw wordmarkError;
           }
         }
+        var storeFavicon = faviconFromTheme(s.theme);
+        var faviconFile = $("#st-favicon-file") && $("#st-favicon-file").files[0];
+        if (faviconFile) {
+          var favTypeOk = ["image/svg+xml", "image/png", "image/x-icon", "image/vnd.microsoft.icon"].indexOf(faviconFile.type) !== -1 ||
+            /\.(svg|png|ico)$/i.test(faviconFile.name);
+          if (!favTypeOk || faviconFile.size > 2 * 1024 * 1024) throw new Error("Choose an SVG, PNG or ICO favicon no larger than 2 MB.");
+          var favExt = /\.ico$/i.test(faviconFile.name) ? "ico" : (faviconFile.type === "image/svg+xml" ? "svg" : "png");
+          var favUpload = new File([faviconFile], "favicon-" + Date.now() + "." + favExt, { type: faviconFile.type || "image/png", lastModified: Date.now() });
+          setPreview("#st-favicon-preview", URL.createObjectURL(faviconFile), "Uploading…", "busy");
+          try {
+            storeFavicon = await uploadOriginalStoreImage(favUpload, "stores/" + s.slug + "/brand");
+            setPreview("#st-favicon-preview", storeFavicon, "Uploaded.", "done");
+          } catch (faviconError) {
+            setPreview("#st-favicon-preview", URL.createObjectURL(faviconFile), (faviconError.message || "Upload failed") + " — file not saved.", "err");
+            throw faviconError;
+          }
+        }
+        if (faviconCleared) storeFavicon = "";
+        else if ($("#st-favicon") && $("#st-favicon").value.trim()) storeFavicon = $("#st-favicon").value.trim();
         var nextTheme = withTemplate(themeValue("st"), $("#st-template").value);
         nextTheme = withDesignCopy(nextTheme, $("#st-template").value, readDesignCopy($("#st-template").value));
         nextTheme = withHeroImage(nextTheme, hero);
@@ -4531,6 +4608,8 @@
         nextTheme = withHeroDesktopImage(nextTheme, desktopHero);
         nextTheme = withHeroDesktopPosition(nextTheme, $("#st-hero-desktop-position").value);
         nextTheme = withWordmarkImage(nextTheme, wordmarkImage);
+        nextTheme = withWordmarkPosition(nextTheme, $("#st-wordmark-position").value);
+        nextTheme = withStoreFavicon(nextTheme, storeFavicon);
         var row = {
           name: name,
           tagline: $("#st-tagline").value.trim() || null,
