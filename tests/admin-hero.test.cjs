@@ -403,9 +403,9 @@ describe("responsive hero controls in the store editor", () => {
 describe("admin deployment cache policy", () => {
   it("does not cache the admin HTML or admin JavaScript", () => {
     const headers = readFileSync(join(__dirname, "../_headers"), "utf8");
-    assert.ok(headers.includes("/admin\\n  Cache-Control: no-store"));
-    assert.ok(headers.includes("/admin/*\\n  Cache-Control: no-store"));
-    assert.ok(headers.includes("/assets/js/admin.js*\\n  ! Cache-Control\\n  Cache-Control: no-store"));
+    assert.ok(headers.includes("/admin\n  Cache-Control: no-store"));
+    assert.ok(headers.includes("/admin/*\n  Cache-Control: no-store"));
+    assert.ok(headers.includes("/assets/js/admin.js*\n  ! Cache-Control\n  Cache-Control: no-store"));
   });
 });
 
