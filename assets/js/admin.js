@@ -4024,6 +4024,92 @@
     if (Object.keys(next).length) out.hero_card = next; else delete out.hero_card;
     return Object.keys(out).length ? out : null;
   }
+  function heroCardCopyFromTheme(theme) {
+    var o = themeObject(theme) || {};
+    return {
+      label: typeof o.copy_floatingLabel === "string" ? o.copy_floatingLabel : "",
+      title: typeof o.copy_floatingTitle === "string" ? o.copy_floatingTitle : "",
+      text: typeof o.copy_floatingText === "string" ? o.copy_floatingText : ""
+    };
+  }
+  function withHeroCardCopy(theme, values) {
+    var o = themeObject(theme) || {};
+    var map = [
+      ["copy_floatingLabel", "label"],
+      ["copy_floatingTitle", "title"],
+      ["copy_floatingText", "text"]
+    ];
+    var changed = false;
+    var out = Object.assign({}, o);
+    map.forEach(function (pair) {
+      var key = pair[0], field = pair[1];
+      var next = String(values && values[field] != null ? values[field] : "").trim();
+      var prev = typeof o[key] === "string" ? o[key] : "";
+      if (next === prev) return;
+      changed = true;
+      if (next) out[key] = next;
+      else delete out[key];
+    });
+    if (!changed) return theme;
+    return Object.keys(out).length ? out : null;
+  }
+
+  /* Editable decorative & campaign image slots per template. Never touches
+     product photography; blank restores the template's own default image. */
+  var DECORATIVE_IMAGE_SLOTS = {
+    "skin-growth": [
+      { key: "promo", label: "Promotion banner image" },
+      { key: "story", label: "Brand story image" },
+      { key: "ritual", label: "Morning ritual image" },
+      { key: "evening", label: "Evening ritual image" },
+      { key: "texture", label: "Texture / detail image" }
+    ],
+    "skin-starter": [
+      { key: "promo", label: "Promotion banner image" },
+      { key: "ritual", label: "Morning ritual image" },
+      { key: "evening", label: "Evening ritual image" },
+      { key: "texture", label: "Texture / detail image" }
+    ]
+  };
+  function decorativeImagesFromTheme(theme) {
+    var o = themeObject(theme) || {}, d = o.decorative_images;
+    if (typeof d === "string") { try { d = JSON.parse(d); } catch (e) { d = null; } }
+    return d && typeof d === "object" ? Object.assign({}, d) : {};
+  }
+  function withDecorativeImages(theme, values) {
+    var o = themeObject(theme) || {};
+    var prev = decorativeImagesFromTheme(theme);
+    var next = Object.assign({}, prev);
+    Object.keys(values || {}).forEach(function (k) {
+      var v = String(values[k] == null ? "" : values[k]).trim();
+      if (v && (!/^(https:\/\/|\/(?!\/))/i.test(v) || /[\\\s]/.test(v))) {
+        throw new Error("Decorative image URLs must start with https:// or /, without spaces.");
+      }
+      if (v) next[k] = v;
+      else delete next[k];
+    });
+    if (JSON.stringify(next) === JSON.stringify(prev)) return theme;
+    var out = Object.assign({}, o);
+    if (Object.keys(next).length) out.decorative_images = next;
+    else delete out.decorative_images;
+    return Object.keys(out).length ? out : null;
+  }
+  function decorativeImagesBlock(templateId, theme) {
+    var slots = DECORATIVE_IMAGE_SLOTS[templateId] || [];
+    if (!slots.length) return "";
+    var saved = decorativeImagesFromTheme(theme);
+    return slots.map(function (slot) {
+      var url = typeof saved[slot.key] === "string" ? saved[slot.key] : "";
+      var id = "st-dec-" + slot.key;
+      return '<div class="field" data-dec-slot="' + esc(slot.key) + '">' +
+        '<label for="' + id + '">' + esc(slot.label) + '</label>' +
+        '<input id="' + id + '" value="' + esc(url) + '" placeholder="https://… (blank = template default)">' +
+        '<input type="file" id="' + id + '-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px">' +
+        '<button type="button" class="btn btn-outline btn-sm" id="' + id + '-clear" style="margin-top:8px">Restore default</button>' +
+        '<div class="img-preview wide" id="' + id + '-preview" hidden><img alt="' + esc(slot.label) + ' preview" style="max-height:120px;object-fit:contain;background:#f4f1eb"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
+      '</div>';
+    }).join("");
+  }
   function textOverridesFromTheme(theme) {
     var o = themeObject(theme) || {}, t = o.text_overrides;
     if (typeof t === "string") { try { t = JSON.parse(t); } catch (e) { t = null; } }
@@ -4175,11 +4261,6 @@
         ["copy_storyParagraph1","Story paragraph 1","Brand story",true],
         ["copy_storyParagraph2","Story paragraph 2","Brand story",true],
         ["copy_storyCta","Story button","Brand story",false],
-        ["copy_newsletterEyebrow","Newsletter eyebrow","Newsletter",false],
-        ["copy_newsletterHeading","Newsletter heading","Newsletter",false],
-        ["copy_newsletterText","Newsletter description","Newsletter",true],
-        ["copy_newsletterSuccessNote","Newsletter success note","Newsletter",true],
-        ["copy_newsletterPrivacyNote","Newsletter privacy note","Newsletter",true],
         ["copy_orderNote","Footer order note","Contact & footer",true],
         ["copy_whatsappNote","WhatsApp note","Contact & footer",true],
         ["longDescription","Footer brand description","Brand identity",true],
@@ -4427,8 +4508,7 @@
       '<div class="field"><label for="st-template">Storefront template</label>' + templateSelect("st-template", currentTemplateId(s.theme)) +
       '<span class="hint" id="st-template-note">' + esc(templateNote(currentTemplateId(s.theme))) + "</span></div>" +
       paletteBlock("st", s.theme) +
-      '<div class="panel"><div class="panel-head"><h3>Storefront content</h3></div>' +
-      '<div id="st-copy-controls">' + designCopyBlock(currentTemplateId(s.theme), s.theme, {}) + "</div>" +
+      '<div class="panel"><div class="panel-head"><h3>Brand assets &amp; header</h3></div>' +
       '<div class="field"><label for="st-wordmark-file">Uploaded wordmark (SVG or transparent PNG)</label><input type="file" id="st-wordmark-file" accept=".svg,.png,image/svg+xml,image/png" style="margin-top:8px">' +
         '<div class="img-preview" id="st-wordmark-preview" hidden><img alt="Wordmark preview" style="object-fit:contain;background:#f4f1eb;padding:12px"></div>' +
         '<span class="hint">SVG is preferred for crisp scaling. Transparent PNG is also supported. The image replaces the text wordmark in the storefront header. Leave no new file selected to keep the current one.</span>' +
@@ -4441,15 +4521,19 @@
         '<input type="file" id="st-favicon-file" accept=".svg,.png,.ico,image/svg+xml,image/png,image/x-icon,image/vnd.microsoft.icon" style="margin-top:8px">' +
         '<button type="button" class="btn btn-outline btn-sm" id="st-favicon-clear" style="margin-top:8px">Clear favicon</button>' +
         '<div class="img-preview" id="st-favicon-preview" hidden><img alt="Favicon preview" style="object-fit:contain;background:#f4f1eb;padding:12px;max-width:96px"></div>' +
-        '<span class="hint">Square SVG, PNG or ICO up to 2 MB (512×512 PNG or larger is ideal). Blank keeps the template icon. Saving replaces the tab icon on the live storefront; the old icon is not cached by browsers.</span></div>' +
-      '<span class="hint">Only fields supported by the selected template are shown. Blank fields use the template’s default copy. These edits change copy, not the approved layout.</span></div>' +
-      '<div class="panel" id="st-card-wrap"' + (HERO_CARD_TEMPLATES.indexOf(currentTemplateId(s.theme)) === -1 ? " hidden" : "") + '><div class="panel-head"><h3>Hero overlay card</h3><p class="hint">The card over the hero image. Edit its words under Storefront content above.</p></div>' +
+        '<span class="hint">Square SVG, PNG or ICO up to 2 MB (512×512 PNG or larger is ideal). Blank keeps the template icon. Saving replaces the tab icon on the live storefront; the old icon is not cached by browsers.</span></div></div>' +
+      '<div class="panel" id="st-card-wrap"' + (HERO_CARD_TEMPLATES.indexOf(currentTemplateId(s.theme)) === -1 ? " hidden" : "") + '><div class="panel-head"><h3>Hero overlay card</h3><p class="hint">Content, button and visibility for the card laid over the hero image. Leave text blank to keep the template default.</p></div>' +
+        '<div class="field"><label for="st-card-label">Small label</label><input id="st-card-label" value="' + esc(heroCardCopyFromTheme(s.theme).label) + '" placeholder="The ' + esc(s.name || "Store") + ' Ritual"></div>' +
+        '<div class="field"><label for="st-card-title">Heading</label><input id="st-card-title" value="' + esc(heroCardCopyFromTheme(s.theme).title) + '" placeholder="Blank = template default"></div>' +
+        '<div class="field"><label for="st-card-text">Supporting text</label><textarea id="st-card-text" rows="2" placeholder="Blank = template default">' + esc(heroCardCopyFromTheme(s.theme).text) + '</textarea></div>' +
         '<label><input type="checkbox" id="st-card-hidden"' + (heroCardFromTheme(s.theme).hidden ? " checked" : "") + '> Hide the whole card</label><br>' +
         '<label><input type="checkbox" id="st-card-hide-label"' + (heroCardFromTheme(s.theme).hide_label ? " checked" : "") + '> Hide the small label</label><br>' +
         '<label><input type="checkbox" id="st-card-hide-title"' + (heroCardFromTheme(s.theme).hide_title ? " checked" : "") + '> Hide the heading</label><br>' +
         '<label><input type="checkbox" id="st-card-hide-text"' + (heroCardFromTheme(s.theme).hide_text ? " checked" : "") + '> Hide the supporting text</label><br>' +
         '<div class="field"><label for="st-card-button">Button text</label><input id="st-card-button" maxlength="40" value="' + esc(heroCardFromTheme(s.theme).button_text || "") + '" placeholder="Blank = no button"></div>' +
         '<div class="field"><label for="st-card-url">Button destination</label><input id="st-card-url" value="' + esc(heroCardFromTheme(s.theme).button_url || "") + '" placeholder="/shop, https://… or whatsapp"></div></div>' +
+      '<details class="panel" id="st-decorative-wrap"' + (!(DECORATIVE_IMAGE_SLOTS[currentTemplateId(s.theme)] || []).length ? " hidden" : "") + '><summary style="cursor:pointer;font-weight:600;padding:4px 0">Decorative &amp; campaign images</summary><p class="hint" style="margin-top:8px">Optional replacements for template campaign and section photos. Product images are managed separately. Blank restores the template default.</p>' +
+        '<div id="st-decorative-controls">' + decorativeImagesBlock(currentTemplateId(s.theme), s.theme) + '</div></details>' +
       '<div class="panel"><div class="panel-head"><h3>All other storefront wording</h3><p class="hint">Each box shows the current text. Change it to replace it; clear it to restore the default. This store only.</p></div>' +
         '<div class="field"><input id="st-text-search" type="search" placeholder="Search wording…" aria-label="Search wording"></div>' +
         '<div id="st-text-controls">' + storefrontTextBlock(currentTemplateId(s.theme), s.theme, textOverridesFromTheme(s.theme)) + "</div></div>" +
@@ -4534,15 +4618,45 @@
       });
     }
     syncHeroPosition();
-    var copyDrafts = {};
-    var copyTemplate = currentTemplateId(s.theme);
+    var decorativeDraft = decorativeImagesFromTheme(s.theme);
+    var decorativeCleared = {};
+    function wireDecorativeControls(tplId) {
+      var slots = DECORATIVE_IMAGE_SLOTS[tplId] || [];
+      slots.forEach(function (slot) {
+        var id = "#st-dec-" + slot.key;
+        var input = $(id);
+        var fileEl = $(id + "-file");
+        var clearBtn = $(id + "-clear");
+        if (!input) return;
+        wirePreview(id, id + "-file", id + "-preview");
+        var saved = typeof decorativeDraft[slot.key] === "string" ? decorativeDraft[slot.key] : "";
+        setPreview(id + "-preview", /^(https:\/\/|\/(?!\/))/i.test(saved) ? saved : "", saved ? "Currently saved custom image." : "");
+        input.addEventListener("input", function () {
+          decorativeCleared[slot.key] = false;
+          decorativeDraft[slot.key] = input.value.trim();
+        });
+        if (clearBtn) clearBtn.addEventListener("click", function () {
+          decorativeCleared[slot.key] = true;
+          delete decorativeDraft[slot.key];
+          input.value = "";
+          if (fileEl) fileEl.value = "";
+          setPreview(id + "-preview", "", "Restored to template default on save.", "done");
+        });
+      });
+    }
+    wireDecorativeControls(currentTemplateId(s.theme));
     $("#st-template").addEventListener("change", function () {
       syncHeroPosition();
       syncTierLock("st-template", "st-tier");
-      copyDrafts[copyTemplate] = readDesignCopy(copyTemplate);
-      copyTemplate = this.value;
-      $("#st-copy-controls").innerHTML = designCopyBlock(copyTemplate, s.theme, copyDrafts);
       $("#st-card-wrap").hidden = HERO_CARD_TEMPLATES.indexOf(this.value) === -1;
+      var decSlots = DECORATIVE_IMAGE_SLOTS[this.value] || [];
+      var decWrap = $("#st-decorative-wrap");
+      if (decWrap) decWrap.hidden = !decSlots.length;
+      var decControls = $("#st-decorative-controls");
+      if (decControls) {
+        decControls.innerHTML = decorativeImagesBlock(this.value, { decorative_images: decorativeDraft });
+        wireDecorativeControls(this.value);
+      }
       $("#st-text-controls").innerHTML = storefrontTextBlock(this.value, s.theme, textDraft);
       $("#st-text-search").value = "";
       var note = $("#st-template-note");
@@ -4704,8 +4818,34 @@
           }
         }
         if (!faviconFile) storeFavicon = faviconCleared ? "" : $("#st-favicon").value.trim();
-        var nextTheme = withTemplate(themeValue("st"), $("#st-template").value);
-        nextTheme = withDesignCopy(nextTheme, $("#st-template").value, readDesignCopy($("#st-template").value));
+        var activeTemplate = $("#st-template").value;
+        var decorativeSlots = DECORATIVE_IMAGE_SLOTS[activeTemplate] || [];
+        var decorativeUpdates = {};
+        for (var di = 0; di < decorativeSlots.length; di++) {
+          var decSlot = decorativeSlots[di];
+          var decInput = $("#st-dec-" + decSlot.key);
+          var decFileEl = $("#st-dec-" + decSlot.key + "-file");
+          var decFile = decFileEl && decFileEl.files[0];
+          var decUrl = decInput ? decInput.value.trim() : "";
+          if (decFile) {
+            if (["image/jpeg", "image/png", "image/webp", "image/avif"].indexOf(decFile.type) === -1 || decFile.size > 5 * 1024 * 1024) {
+              throw new Error("Choose a JPG, PNG, WebP or AVIF image no larger than 5 MB for " + decSlot.label + ".");
+            }
+            setPreview("#st-dec-" + decSlot.key + "-preview", URL.createObjectURL(decFile), "Uploading…", "busy");
+            try {
+              decUrl = await uploadImage(decFile, "stores/" + s.slug + "/decorative");
+              if (decInput) decInput.value = decUrl;
+              setPreview("#st-dec-" + decSlot.key + "-preview", decUrl, "Uploaded.", "done");
+            } catch (decError) {
+              setPreview("#st-dec-" + decSlot.key + "-preview", URL.createObjectURL(decFile), (decError.message || "Upload failed") + " — not saved.", "err");
+              throw decError;
+            }
+          } else if (!decUrl && !decorativeCleared[decSlot.key] && typeof decorativeDraft[decSlot.key] === "string") {
+            decUrl = decorativeDraft[decSlot.key];
+          }
+          decorativeUpdates[decSlot.key] = decUrl;
+        }
+        var nextTheme = withTemplate(themeValue("st"), activeTemplate);
         nextTheme = withHeroImage(nextTheme, hero);
         nextTheme = withHeroPosition(nextTheme, $("#st-hero-position").value);
         nextTheme = withHeroMobileImage(nextTheme, mobileHero);
@@ -4713,12 +4853,20 @@
         nextTheme = withHeroDesktopPosition(nextTheme, $("#st-hero-desktop-position").value);
         if ($("#st-wordmark-remove").checked && !wordmarkFile) wordmarkImage = "";
         nextTheme = withWordmarkImage(nextTheme, wordmarkImage);
-        if (HERO_CARD_TEMPLATES.indexOf($("#st-template").value) !== -1) {
+        if (HERO_CARD_TEMPLATES.indexOf(activeTemplate) !== -1) {
+          nextTheme = withHeroCardCopy(nextTheme, {
+            label: $("#st-card-label") ? $("#st-card-label").value : "",
+            title: $("#st-card-title") ? $("#st-card-title").value : "",
+            text: $("#st-card-text") ? $("#st-card-text").value : ""
+          });
           nextTheme = withHeroCard(nextTheme, {
             hidden: $("#st-card-hidden").checked, hide_label: $("#st-card-hide-label").checked,
             hide_title: $("#st-card-hide-title").checked, hide_text: $("#st-card-hide-text").checked,
             button_text: $("#st-card-button").value, button_url: $("#st-card-url").value
           });
+        }
+        if (decorativeSlots.length) {
+          nextTheme = withDecorativeImages(nextTheme, decorativeUpdates);
         }
         nextTheme = withTextOverrides(nextTheme, textDraft);
         nextTheme = withWordmarkPosition(nextTheme, $("#st-wordmark-position").value);
