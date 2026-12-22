@@ -4473,6 +4473,7 @@
     var savedMobileHero = heroMobileFromTheme(s.theme);
     var mobileHeroCleared = false;
     var faviconCleared = false;
+    $("#st-favicon").addEventListener("input", function () { faviconCleared = false; });
     var faviconClearBtn = $("#st-favicon-clear");
     if (faviconClearBtn) faviconClearBtn.addEventListener("click", function () {
       faviconCleared = true;

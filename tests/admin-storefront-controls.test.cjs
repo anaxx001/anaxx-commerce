@@ -66,3 +66,9 @@ describe("saving a store whose theme is stored as JSON text", () => {
     assert.deepEqual(out, JSON.parse(stored));
   });
 });
+
+describe("favicon clear intent", () => {
+  it("allows a replacement URL to cancel a pending clear", () => {
+    assert.match(source, /#st-favicon"\)\.addEventListener\("input", function \(\) \{ faviconCleared = false; \}\)/);
+  });
+});
