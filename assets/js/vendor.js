@@ -669,14 +669,21 @@
           var used = catCount(c.name);
           var approved = await confirmInPortal("Delete category?", "Delete “" + c.name + "”? " +
             (used ? plural(used, "product uses", "products use") + " this spelling. " : "") +
-            "No product is deleted. Products keep their category text and stay on your shop; they just stop having this chip.", "Delete category");
+            "No product is deleted. Products in this category become uncategorised, and the category leaves your shop.", "Delete category");
           if (!approved) return;
           b.disabled = true;
+          var key = catKey(c.name);
+          var ids = state.products.filter(function (p) { return catKey(p.category) === key; }).map(function (p) { return p.id; });
+          if (ids.length) {
+            var up = await db.from("store_products").update({ category: null }).in("id", ids);
+            if (up.error) { b.disabled = false; return toast("Could not delete: " + up.error.message); }
+          }
           var d = await db.from("store_categories").delete().eq("id", c.id);
           b.disabled = false;
           if (d.error) return toast("Could not delete: " + d.error.message);
           await loadCategories();
-          return toast(used ? "Category deleted. " + plural(used, "product", "products") + " kept their text." : "Category deleted.");
+          if (typeof loadProducts === "function") await loadProducts();
+          return toast(used ? "Category deleted. " + plural(used, "product", "products") + " now uncategorised." : "Category deleted.");
         }
       });
     });
@@ -969,8 +976,8 @@
       "</div>" +
       '<div class="field"><label class="vp-check"><input type="checkbox" id="vp-visible"' + (p.is_visible === false ? "" : " checked") + "> Show on my storefront</label></div>" +
       '<div class="two-col"><div class="field"><label class="vp-check"><input type="checkbox" id="vp-featured"' + (p.is_featured ? " checked" : "") + '> Show in Bestsellers</label></div>' +
-      '<div class="field"><label class="vp-check"><input type="checkbox" id="vp-new"' + (p.is_new ? " checked" : "") + '> Show in New Arrivals</label></div></div>' +
-      '<p class="hint">Choose which homepage sections this product appears in. Bestsellers displays up to 8 products; New Arrivals displays up to 3.</p>' +
+      '</div>' +
+      '<p class="hint">Bestsellers displays up to 8 products. New Arrivals is automatic: newest uploads first, with a NEW badge for 72 hours.</p>' +
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="vp-cancel">Cancel</button><button class="btn btn-primary">Save product</button></div>' +
       "</form>");
 
@@ -1001,7 +1008,6 @@
           stock_status: $("#vp-stock").value,
           is_visible: $("#vp-visible").checked,
           is_featured: $("#vp-featured").checked,
-          is_new: $("#vp-new").checked,
           sort_order: Number($("#vp-sort").value) || 0
         };
         if (!row.name) throw new Error("A product name is required.");

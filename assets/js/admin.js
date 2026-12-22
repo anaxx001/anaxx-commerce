@@ -428,12 +428,14 @@
     return pub.data.publicUrl;
   }
 
-  async function uploadOriginalStoreImage(file, folder) {
+  async function uploadOriginalStoreImage(file, folder, kind) {
     if (!file) return "";
-    if (["image/svg+xml", "image/png"].indexOf(file.type) === -1) throw new Error("Only SVG or PNG wordmarks are supported.");
+    var favicon = kind === "favicon";
+    var types = favicon ? ["image/svg+xml", "image/png", "image/x-icon", "image/vnd.microsoft.icon"] : ["image/svg+xml", "image/png"];
+    if (types.indexOf(file.type) === -1) throw new Error(favicon ? "Only SVG, PNG or ICO favicons are supported." : "Only SVG or PNG wordmarks are supported.");
     if (file.size > 5 * 1024 * 1024) throw new Error("The wordmark must be 5 MB or smaller.");
     var id = (window.crypto && typeof window.crypto.randomUUID === "function") ? window.crypto.randomUUID() : Math.random().toString(36).slice(2);
-    var path = folder + "/wordmark-" + Date.now() + "-" + id + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    var path = folder + "/" + (favicon ? "favicon" : "wordmark") + "-" + Date.now() + "-" + id + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     var storage = db.storage.from(window.ANAXX_CONFIG.STORAGE_BUCKET || "media");
     var res = await storage.upload(path, file, { upsert: false, contentType: file.type, cacheControl: "3600" });
     if (res.error) throw res.error;
@@ -460,6 +462,7 @@
 
   function previewFileIssue(file) {
     if (!file) return "";
+    if (/\.ico$/i.test(file.name || "")) return "";
     if (PREVIEW_TYPES.indexOf(file.type) === -1) return "Only image files (JPG, PNG, WebP, GIF, SVG) are allowed.";
     return "";
     return "";
@@ -1825,7 +1828,9 @@
       /* Keep an object theme object-shaped: a preset store can also carry
          palette / hero / marker keys beside the id, and rewriting it to the
          bare id would drop them on a save that only switched template. */
-      base = (typeof parts.raw === "object") ? Object.assign({}, parts.raw) : { preset: parts.id };
+      /* The column is text, so raw is normally a JSON string: parse it, or
+         every other key (copy, blankCopy, icons) is lost on save. */
+      base = Object.assign({}, themeObject(parts.raw) || { preset: parts.id });
     } else {
       /* No theme set at all. themeParts() fills in the first preset as a display
          default; carrying that here would stamp a design on a store that has
@@ -2805,13 +2810,20 @@
     confirmDelete(
       "Delete the category \u201c" + c.name + "\u201d?\n\n" +
       (used ? plural(used, "product uses", "products use") + " this spelling. " : "") +
-      "No product is deleted. They keep their category text and still show on the storefront; they just stop having this chip.",
+      "No product is deleted. Products in this category become uncategorised, and the category leaves the storefront.",
       async function () {
         try {
+          var k = catKey(c.name);
+          var ids = cache.storeProducts.filter(function (p) { return catKey(p.category) === k; }).map(function (p) { return p.id; });
+          if (ids.length) {
+            var up = await db.from("store_products").update({ category: null }).in("id", ids).select("id");
+            if (up.error) throw up.error;
+            if (!up.data || up.data.length !== ids.length) throw new Error("Some products could not be uncategorised, so the category was kept. Reload and try again.");
+          }
           await deleteRow("store_categories", c.id);
           await loadStoreCategories(storeId);
           await renderStoreDetail();
-          toast(used ? "Category deleted. " + plural(used, "product", "products") + " kept their text." : "Category deleted.");
+          toast(used ? "Category deleted. " + plural(used, "product", "products") + " now uncategorised." : "Category deleted.");
         } catch (err) { toast("Error: " + (err.message || "unknown error")); }
       }
     );
@@ -3951,6 +3963,102 @@
     return typeof o.wordmark_image_url === "string" ? o.wordmark_image_url : "";
   }
 
+  /* Header wordmark position. Shared by every template that renders a header
+     wordmark on both viewports, so it lives on the theme JSON and is read back
+     by the runtime. "left" is the runtime default, so it is not stored. */
+  var WORDMARK_POSITIONS = [["", "Template default"], ["left", "Left"], ["center", "Centre"], ["right", "Right"]];
+  function withWordmarkPosition(theme, value) {
+    var v = String(value == null ? "" : value).trim().toLowerCase();
+    if (["", "left", "center", "right"].indexOf(v) === -1) throw new Error("Wordmark position must be left, centre or right.");
+    var o = themeObject(theme) || {};
+    var current = typeof o.wordmark_position === "string" ? o.wordmark_position : "";
+    if (v === current) return theme;
+    var out = Object.assign({}, o);
+    if (!v) delete out.wordmark_position; else out.wordmark_position = v;
+    return Object.keys(out).length ? out : null;
+  }
+  function wordmarkPositionFromTheme(theme) {
+    var o = themeObject(theme) || {};
+    var v = typeof o.wordmark_position === "string" ? o.wordmark_position.toLowerCase() : "";
+    return ["left", "center", "right"].indexOf(v) === -1 ? "" : v;
+  }
+  /* Per-store favicon: stored on the theme with a version stamp, so a replaced
+     icon gets a new URL query and the browser cannot keep serving the old one. */
+  function withStoreFavicon(theme, url) {
+    var v = String(url == null ? "" : url).trim(), o = themeObject(theme) || {};
+    var current = typeof o.favicon_url === "string" ? o.favicon_url : "";
+    if (v === current) return theme;
+    if (v && !/^(https:\/\/|\/(?!\/))/i.test(v)) throw new Error("The favicon must be an https:// URL or a path starting with /.");
+    if (v && !/\.(svg|png|ico|jpe?g|webp|avif)(\?|$)/i.test(v) && !/^data:image\//i.test(v)) {
+      throw new Error("That favicon URL is not an SVG, PNG, ICO or other image file.");
+    }
+    var out = Object.assign({}, o);
+    if (v) { out.favicon_url = v; out.favicon_version = String(Date.now()); }
+    else { delete out.favicon_url; delete out.favicon_version; }
+    return Object.keys(out).length ? out : null;
+  }
+  function faviconFromTheme(theme) {
+    var o = themeObject(theme) || {};
+    return typeof o.favicon_url === "string" ? o.favicon_url : "";
+  }
+
+  /* The card laid over the hero (Skincare Growth). Its label, heading and
+     text are the copy fields; this holds visibility and the button. */
+  var HERO_CARD_TEMPLATES = ["skin-growth"];
+  function heroCardFromTheme(theme) {
+    var o = themeObject(theme) || {}, c = o.hero_card;
+    return c && typeof c === "object" ? c : {};
+  }
+  function withHeroCard(theme, values) {
+    var next = {};
+    ["hidden", "hide_label", "hide_title", "hide_text"].forEach(function (k) { if (values[k] === true) next[k] = true; });
+    var label = String(values.button_text || "").trim(), url = String(values.button_url || "").trim();
+    if (url && !/^(whatsapp$|https:\/\/|#[\w-]+$|\/(?!\/))/i.test(url)) {
+      throw new Error("The card button must go to a page such as /shop, an https:// link, or the word whatsapp.");
+    }
+    if (!!label !== !!url) throw new Error("A card button needs both its text and its destination.");
+    if (label) { next.button_text = label.slice(0, 40); next.button_url = url; }
+    var o = themeObject(theme) || {};
+    if (JSON.stringify(next) === JSON.stringify(heroCardFromTheme(theme))) return theme;
+    var out = Object.assign({}, o);
+    if (Object.keys(next).length) out.hero_card = next; else delete out.hero_card;
+    return Object.keys(out).length ? out : null;
+  }
+  function textOverridesFromTheme(theme) {
+    var o = themeObject(theme) || {}, t = o.text_overrides;
+    if (typeof t === "string") { try { t = JSON.parse(t); } catch (e) { t = null; } }
+    return t && typeof t === "object" ? Object.assign({}, t) : {};
+  }
+  /* Only wording that differs from the default is stored, so a cleared box
+     always falls back safely. Entries for other templates are left alone. */
+  function setTextOverride(draft, original, value) {
+    var v = String(value == null ? "" : value).trim();
+    if (!v || v === original) delete draft[original]; else draft[original] = v;
+    return draft;
+  }
+  function withTextOverrides(theme, draft) {
+    if (JSON.stringify(draft) === JSON.stringify(textOverridesFromTheme(theme))) return theme;
+    var out = Object.assign({}, themeObject(theme) || {});
+    if (Object.keys(draft).length) out.text_overrides = draft; else delete out.text_overrides;
+    return Object.keys(out).length ? out : null;
+  }
+  function storefrontTextBlock(templateId, theme, draft) {
+    var all = (window.ANAXX_STOREFRONT_TEXT || {})[templateId];
+    if (!all) return '<span class="hint">No wording list is available for this template.</span>';
+    var o = themeObject(theme) || {};
+    var groups = all[o.blankCopy === true ? "blank" : "sample"] || {};
+    var n = 0;
+    return Object.keys(groups).map(function (name) {
+      var fields = groups[name].filter(function (t) { return !/^\d/.test(t); }).map(function (t) {
+        var id = "st-text-" + (n++);
+        var value = Object.prototype.hasOwnProperty.call(draft, t) ? draft[t] : t;
+        return '<div class="field" data-text-field><label for="' + id + '">' + esc(t.length > 70 ? t.slice(0, 70) + "…" : t) + "</label>" +
+          '<textarea id="' + id + '" rows="' + (t.length > 90 ? 4 : 1) + '" data-text-key="' + esc(t) + '">' + esc(value) + "</textarea></div>";
+      }).join("");
+      return '<details><summary style="padding:12px 0;cursor:pointer;font-weight:600">' + esc(name) + "</summary>" + fields + "</details>";
+    }).join("");
+  }
+
   var HERO_POSITIONS = [
     ["50% 50%", "Centre"],
     ["50% 35%", "Slightly above centre"],
@@ -4263,6 +4371,7 @@
 
   function storeForm(s) {
     if (!s) return createStoreForm();
+    var textDraft = textOverridesFromTheme(s.theme);
     openModal("Store settings",
       '<form id="store-form"><div id="store-alert" class="alert" style="display:none"></div>' +
       '<div class="field"><label for="st-name">Store name *</label><input id="st-name" value="' + esc(s.name) + '" required placeholder="Glow Beauty"></div>' +
@@ -4320,11 +4429,30 @@
       paletteBlock("st", s.theme) +
       '<div class="panel"><div class="panel-head"><h3>Storefront content</h3></div>' +
       '<div id="st-copy-controls">' + designCopyBlock(currentTemplateId(s.theme), s.theme, {}) + "</div>" +
-      (["wig-starter", "wig"].indexOf(currentTemplateId(s.theme)) !== -1 ?
-        '<div class="field"><label for="st-wordmark-file">Uploaded wordmark (SVG or transparent PNG)</label><input type="file" id="st-wordmark-file" accept=".svg,.png,image/svg+xml,image/png" style="margin-top:8px">' +
+      '<div class="field"><label for="st-wordmark-file">Uploaded wordmark (SVG or transparent PNG)</label><input type="file" id="st-wordmark-file" accept=".svg,.png,image/svg+xml,image/png" style="margin-top:8px">' +
         '<div class="img-preview" id="st-wordmark-preview" hidden><img alt="Wordmark preview" style="object-fit:contain;background:#f4f1eb;padding:12px"></div>' +
-        '<span class="hint">SVG is preferred for crisp scaling. Transparent PNG is also supported. The image replaces the text wordmark in the storefront header. Leave no new file selected to keep the current one.</span></div>' : "") +
+        '<span class="hint">SVG is preferred for crisp scaling. Transparent PNG is also supported. The image replaces the text wordmark in the storefront header. Leave no new file selected to keep the current one.</span>' +
+        '<label><input type="checkbox" id="st-wordmark-remove"> Remove the uploaded wordmark and show the text name</label></div>' +
+      '<div class="field" id="st-wordmark-position-wrap"><label for="st-wordmark-position">Header wordmark position</label><select id="st-wordmark-position">' +
+        WORDMARK_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (wordmarkPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") +
+        '</select><span class="hint">Where the wordmark sits in the storefront header, on desktop and mobile. Works on every template. Template default keeps the design’s own placement.</span></div>' +
+      '<div class="field"><label for="st-favicon">Browser tab icon (favicon)</label>' +
+        '<input id="st-favicon" value="' + esc(faviconFromTheme(s.theme)) + '" placeholder="https://… (blank = template default)">' +
+        '<input type="file" id="st-favicon-file" accept=".svg,.png,.ico,image/svg+xml,image/png,image/x-icon,image/vnd.microsoft.icon" style="margin-top:8px">' +
+        '<button type="button" class="btn btn-outline btn-sm" id="st-favicon-clear" style="margin-top:8px">Clear favicon</button>' +
+        '<div class="img-preview" id="st-favicon-preview" hidden><img alt="Favicon preview" style="object-fit:contain;background:#f4f1eb;padding:12px;max-width:96px"></div>' +
+        '<span class="hint">Square SVG, PNG or ICO up to 2 MB (512×512 PNG or larger is ideal). Blank keeps the template icon. Saving replaces the tab icon on the live storefront; the old icon is not cached by browsers.</span></div>' +
       '<span class="hint">Only fields supported by the selected template are shown. Blank fields use the template’s default copy. These edits change copy, not the approved layout.</span></div>' +
+      '<div class="panel" id="st-card-wrap"' + (HERO_CARD_TEMPLATES.indexOf(currentTemplateId(s.theme)) === -1 ? " hidden" : "") + '><div class="panel-head"><h3>Hero overlay card</h3><p class="hint">The card over the hero image. Edit its words under Storefront content above.</p></div>' +
+        '<label><input type="checkbox" id="st-card-hidden"' + (heroCardFromTheme(s.theme).hidden ? " checked" : "") + '> Hide the whole card</label><br>' +
+        '<label><input type="checkbox" id="st-card-hide-label"' + (heroCardFromTheme(s.theme).hide_label ? " checked" : "") + '> Hide the small label</label><br>' +
+        '<label><input type="checkbox" id="st-card-hide-title"' + (heroCardFromTheme(s.theme).hide_title ? " checked" : "") + '> Hide the heading</label><br>' +
+        '<label><input type="checkbox" id="st-card-hide-text"' + (heroCardFromTheme(s.theme).hide_text ? " checked" : "") + '> Hide the supporting text</label><br>' +
+        '<div class="field"><label for="st-card-button">Button text</label><input id="st-card-button" maxlength="40" value="' + esc(heroCardFromTheme(s.theme).button_text || "") + '" placeholder="Blank = no button"></div>' +
+        '<div class="field"><label for="st-card-url">Button destination</label><input id="st-card-url" value="' + esc(heroCardFromTheme(s.theme).button_url || "") + '" placeholder="/shop, https://… or whatsapp"></div></div>' +
+      '<div class="panel"><div class="panel-head"><h3>All other storefront wording</h3><p class="hint">Each box shows the current text. Change it to replace it; clear it to restore the default. This store only.</p></div>' +
+        '<div class="field"><input id="st-text-search" type="search" placeholder="Search wording…" aria-label="Search wording"></div>' +
+        '<div id="st-text-controls">' + storefrontTextBlock(currentTemplateId(s.theme), s.theme, textOverridesFromTheme(s.theme)) + "</div></div>" +
       '<div class="field"><label for="st-slug">URL slug (public address)</label>' +
       '<div class="store-link-controls"><input id="st-slug" value="' + esc(s.slug) + '" readonly spellcheck="false" aria-label="URL slug"><button type="button" class="btn btn-outline btn-sm" id="st-slug-change">Change slug</button></div>' +
       '<div id="st-slug-check" class="alert" style="display:none"></div>' +
@@ -4340,8 +4468,19 @@
     wirePreview("#st-hero", "#st-hero-file", "#st-hero-preview");
     wireDesktopBannerPreview("#st-hero-desktop", "#st-hero-desktop-file", "#st-hero-desktop-preview");
     wirePreview("#st-hero-mobile", "#st-hero-mobile-file", "#st-hero-mobile-preview");
+    wirePreview("#st-favicon", "#st-favicon-file", "#st-favicon-preview");
+    setPreview("#st-favicon-preview", /^(https:\/\/|\/(?!\/)|data:image\/)/i.test(faviconFromTheme(s.theme)) ? faviconFromTheme(s.theme) : "", faviconFromTheme(s.theme) ? "Currently saved favicon." : "");
     var savedMobileHero = heroMobileFromTheme(s.theme);
     var mobileHeroCleared = false;
+    var faviconCleared = false;
+    $("#st-favicon").addEventListener("input", function () { faviconCleared = false; });
+    var faviconClearBtn = $("#st-favicon-clear");
+    if (faviconClearBtn) faviconClearBtn.addEventListener("click", function () {
+      faviconCleared = true;
+      $("#st-favicon").value = "";
+      if ($("#st-favicon-file")) $("#st-favicon-file").value = "";
+      setPreview("#st-favicon-preview", "", "Cleared — save to use the template icon.", "done");
+    });
     setPreview("#st-hero-mobile-preview", /^(https:\/\/|\/(?!\/))/i.test(savedMobileHero) ? savedMobileHero : "", savedMobileHero ? "Currently saved mobile hero." : "");
     $("#st-hero-mobile").addEventListener("input", function () { mobileHeroCleared = false; });
     $("#st-hero-mobile-clear").addEventListener("click", function () {
@@ -4403,8 +4542,30 @@
       copyDrafts[copyTemplate] = readDesignCopy(copyTemplate);
       copyTemplate = this.value;
       $("#st-copy-controls").innerHTML = designCopyBlock(copyTemplate, s.theme, copyDrafts);
+      $("#st-card-wrap").hidden = HERO_CARD_TEMPLATES.indexOf(this.value) === -1;
+      $("#st-text-controls").innerHTML = storefrontTextBlock(this.value, s.theme, textDraft);
+      $("#st-text-search").value = "";
       var note = $("#st-template-note");
       if (note) note.textContent = templateNote(this.value);
+    });
+
+    $("#st-text-controls").addEventListener("input", function (e) {
+      var key = e.target.getAttribute && e.target.getAttribute("data-text-key");
+      if (key) setTextOverride(textDraft, key, e.target.value);
+    });
+    $("#st-text-search").addEventListener("input", function () {
+      var q = this.value.trim().toLowerCase();
+      $("#st-text-controls").querySelectorAll("details").forEach(function (group) {
+        var hits = 0;
+        group.querySelectorAll("[data-text-field]").forEach(function (field) {
+          var area = field.querySelector("textarea");
+          var match = !q || (area.getAttribute("data-text-key") + " " + area.value).toLowerCase().indexOf(q) !== -1;
+          field.hidden = !match;
+          if (match) hits++;
+        });
+        group.hidden = !hits;
+        group.open = !!q && hits > 0;
+      });
     });
 
     /* The slug only becomes editable through its own clearly marked action,
@@ -4523,6 +4684,26 @@
             throw wordmarkError;
           }
         }
+        var storeFavicon = faviconFromTheme(s.theme);
+        var faviconFile = $("#st-favicon-file") && $("#st-favicon-file").files[0];
+        if (faviconFile) {
+          var favTypeOk = ["image/svg+xml", "image/png", "image/x-icon", "image/vnd.microsoft.icon"].indexOf(faviconFile.type) !== -1 ||
+            /\.(svg|png|ico)$/i.test(faviconFile.name);
+          if (!favTypeOk || faviconFile.size > 2 * 1024 * 1024) throw new Error("Choose an SVG, PNG or ICO favicon no larger than 2 MB.");
+          var favExt = /\.ico$/i.test(faviconFile.name) ? "ico" : (faviconFile.type === "image/svg+xml" ? "svg" : "png");
+          var favMime = favExt === "ico" ? "image/x-icon" : favExt === "svg" ? "image/svg+xml" : "image/png";
+          var favUpload = new File([faviconFile], "favicon-" + Date.now() + "." + favExt, { type: favMime, lastModified: Date.now() });
+          setPreview("#st-favicon-preview", URL.createObjectURL(faviconFile), "Uploading…", "busy");
+          try {
+            storeFavicon = await uploadOriginalStoreImage(favUpload, "stores/" + s.slug + "/brand", "favicon");
+            $("#st-favicon").value = storeFavicon;
+            setPreview("#st-favicon-preview", storeFavicon, "Uploaded.", "done");
+          } catch (faviconError) {
+            setPreview("#st-favicon-preview", URL.createObjectURL(faviconFile), (faviconError.message || "Upload failed") + " — file not saved.", "err");
+            throw faviconError;
+          }
+        }
+        if (!faviconFile) storeFavicon = faviconCleared ? "" : $("#st-favicon").value.trim();
         var nextTheme = withTemplate(themeValue("st"), $("#st-template").value);
         nextTheme = withDesignCopy(nextTheme, $("#st-template").value, readDesignCopy($("#st-template").value));
         nextTheme = withHeroImage(nextTheme, hero);
@@ -4530,7 +4711,18 @@
         nextTheme = withHeroMobileImage(nextTheme, mobileHero);
         nextTheme = withHeroDesktopImage(nextTheme, desktopHero);
         nextTheme = withHeroDesktopPosition(nextTheme, $("#st-hero-desktop-position").value);
+        if ($("#st-wordmark-remove").checked && !wordmarkFile) wordmarkImage = "";
         nextTheme = withWordmarkImage(nextTheme, wordmarkImage);
+        if (HERO_CARD_TEMPLATES.indexOf($("#st-template").value) !== -1) {
+          nextTheme = withHeroCard(nextTheme, {
+            hidden: $("#st-card-hidden").checked, hide_label: $("#st-card-hide-label").checked,
+            hide_title: $("#st-card-hide-title").checked, hide_text: $("#st-card-hide-text").checked,
+            button_text: $("#st-card-button").value, button_url: $("#st-card-url").value
+          });
+        }
+        nextTheme = withTextOverrides(nextTheme, textDraft);
+        nextTheme = withWordmarkPosition(nextTheme, $("#st-wordmark-position").value);
+        nextTheme = withStoreFavicon(nextTheme, storeFavicon);
         var row = {
           name: name,
           tagline: $("#st-tagline").value.trim() || null,
@@ -4766,8 +4958,8 @@
       '<div class="two-col"><div class="field"><label>Stock</label><select id="pr-stock">' + STOCK_STATES.map(function (t) { return '<option value="' + t + '"' + (t === p.stock_status ? " selected" : "") + ">" + t.replace(/_/g, " ") + "</option>"; }).join("") + "</select></div>" +
       '<div class="field"><label><input type="checkbox" id="pr-visible"' + (p.is_visible ? " checked" : "") + "> Visible on the storefront</label></div></div>" +
       '<div class="two-col"><div class="field"><label><input type="checkbox" id="pr-featured"' + (p.is_featured ? " checked" : "") + '> Show in Bestsellers</label></div>' +
-      '<div class="field"><label><input type="checkbox" id="pr-new"' + (p.is_new ? " checked" : "") + '> Show in New Arrivals</label></div></div>' +
-      '<p class="hint">Choose homepage placement. Bestsellers displays up to 8 products; New Arrivals displays up to 3.</p>' +
+      '</div>' +
+      '<p class="hint">Bestsellers displays up to 8 products. New Arrivals is automatic: newest uploads first, with a NEW badge for 72 hours.</p>' +
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="pr-cancel">Cancel</button><button class="btn btn-primary">Save product</button></div></form>');
 
     $("#pr-cancel").addEventListener("click", closeModal);
@@ -4796,7 +4988,6 @@
           stock_status: $("#pr-stock").value,
           is_visible: $("#pr-visible").checked,
           is_featured: $("#pr-featured").checked,
-          is_new: $("#pr-new").checked,
           sort_order: Number($("#pr-sort").value) || 0
         };
         if (!row.name) throw new Error("A product name is required.");

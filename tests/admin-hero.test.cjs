@@ -383,7 +383,7 @@ describe("responsive hero controls in new-store creation", () => {
     assert.match(source, /withHeroDesktopImage\(theme, desktopHeroUrl\)/);
     assert.match(source, /heroDesktopFileIssue\(desktopHeroFile, desktopDimensions\.width, desktopDimensions\.height\)/);
     assert.match(source, /uploadImage\(desktopHeroFile, "stores\/" \+ slug \+ "\/hero", true\)/);
-    assert.match(adminPage, /admin\.js\?v=dashboard10/);
+    assert.match(adminPage, /admin\.js\?v=dashboard11/);
   });
 });
 
