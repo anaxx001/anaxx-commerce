@@ -25,7 +25,8 @@ window.ANAXX_STOREFRONT_TEXT = {
     "Search wigs, bundles, textures…",
     "This page has moved on",
     "The link may be out of date. The collection is still where you left it.",
-    "Back home"
+    "Back home",
+    "Chat with us"
    ],
    "Home page": [
     "Scroll to explore",
@@ -105,7 +106,8 @@ window.ANAXX_STOREFRONT_TEXT = {
     "Search wigs, bundles, textures…",
     "This page has moved on",
     "The link may be out of date. The collection is still where you left it.",
-    "Back home"
+    "Back home",
+    "Chat with us"
    ],
    "Home page": [
     "Hair, chosen with care",
@@ -211,7 +213,8 @@ window.ANAXX_STOREFRONT_TEXT = {
     "Remove",
     "Subtotal",
     "Checkout",
-    "Continue shopping"
+    "Continue shopping",
+    "Chat with us"
    ],
    "Home page": [
     "Shop all",
@@ -325,7 +328,8 @@ window.ANAXX_STOREFRONT_TEXT = {
     "Remove",
     "Subtotal",
     "Checkout",
-    "Continue shopping"
+    "Continue shopping",
+    "Chat with us"
    ],
    "Home page": [
     "New in",
@@ -427,7 +431,8 @@ window.ANAXX_STOREFRONT_TEXT = {
     "Bag",
     "This page has wandered off.",
     "The page you’re looking for doesn’t exist or may have been moved. Let’s get you back to something beautiful.",
-    "Go Home"
+    "Go Home",
+    "Chat with us"
    ],
    "Home page": [
     "Products",
@@ -483,7 +488,8 @@ window.ANAXX_STOREFRONT_TEXT = {
     "This page has wandered off.",
     "The page you’re looking for doesn’t exist or may have been moved. Let’s get you back to something beautiful.",
     "Go Home",
-    "Shop the Collection"
+    "Shop the Collection",
+    "Chat with us"
    ],
    "Home page": [
     "Everyday skincare, thoughtfully chosen",
@@ -585,7 +591,8 @@ window.ANAXX_STOREFRONT_TEXT = {
     "Proceed to Checkout",
     "item",
     "Delivery is arranged after your order is confirmed via WhatsApp. Final total including delivery will be confirmed by our team.",
-    "View Bag"
+    "View Bag",
+    "Chat with us"
    ],
    "Home page": [
     "Shop Now",
@@ -858,7 +865,8 @@ window.ANAXX_STOREFRONT_TEXT = {
     "Proceed to Checkout",
     "item",
     "Delivery is arranged after your order is confirmed via WhatsApp. Final total including delivery will be confirmed by our team.",
-    "View Bag"
+    "View Bag",
+    "Chat with us"
    ],
    "Home page": [
     "Everyday skincare, thoughtfully chosen",
