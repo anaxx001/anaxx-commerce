@@ -413,6 +413,15 @@
 
     var nameEl = $("#vendor-store-name");
     if (nameEl) nameEl.textContent = s.name || "Your store";
+    var planEl = $("#vendor-plan-badge");
+    if (planEl) {
+      var rawTier = String(s.tier || "").trim().toLowerCase().replace(/[ _]+/g, "-");
+      var isGrowth = rawTier === "growth" || rawTier === "growth-pack" || rawTier === "growthpack";
+      var isStarter = rawTier === "starter" || rawTier === "starter-pack" || rawTier === "starterpack";
+      planEl.dataset.tier = isGrowth ? "growth" : isStarter ? "starter" : "unknown";
+      planEl.textContent = isGrowth ? "GROWTH PACK" : isStarter ? "STARTER PACK" : "PLAN NOT SET";
+      planEl.title = isGrowth ? "Your current store plan: Growth Pack" : isStarter ? "Your current store plan: Starter Pack" : "Your current plan could not be identified. Contact Anaxx.";
+    }
     var statusEl = $("#vendor-store-status");
     if (statusEl) statusEl.innerHTML = '<span class="badge ' + (s.status === "live" ? "badge-new" : s.status === "archived" ? "badge-hidden" : "badge-draft") + '">' +
       esc(s.status || "draft") + "</span>";
