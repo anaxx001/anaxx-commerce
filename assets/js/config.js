@@ -26,3 +26,25 @@ window.ANAXX_CONFIG.isConfigured = function () {
     this.SUPABASE_ANON_KEY !== "your-anon-public-key-here"
   );
 };
+
+/* Site favicon sync (assets/js/favicon.js) -----------------------------
+   Every surface loads this file, the public site, /admin/, vendor.html,
+   /apply/, /intake/, /store.html, so the saved site_settings.favicon_url
+   is bootstrapped from here instead of being repeated in seven <head>
+   blocks that drift apart, which is how the admin and vendor pages ended
+   up never showing the uploaded icon at all. The script URL is resolved
+   from this file's own src, so the ../assets/js path used by /admin/,
+   /apply/ and /intake/ keeps working. Failure is silent and the page's
+   bundled default icon stays exactly as declared. */
+(function () {
+  if (window.__anaxxFaviconBootstrap) return;
+  window.__anaxxFaviconBootstrap = true;
+  var self = document.currentScript;
+  if (!self || !self.src) return;
+  var src = self.src.replace(/config\.js(\?.*)?$/, "favicon.js?v=favicon1");
+  if (src === self.src) return;
+  var tag = document.createElement("script");
+  tag.src = src;
+  tag.async = false;
+  (document.head || document.documentElement).appendChild(tag);
+})();
