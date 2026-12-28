@@ -19,8 +19,9 @@ const context = {
 };
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "assets/js/storefront-text.js"), "utf8"), context);
-["heroCardFromTheme", "withHeroCard", "textOverridesFromTheme", "setTextOverride", "withTextOverrides", "storefrontTextBlock"]
+["heroCardFromTheme", "withHeroCard", "heroCardCopyFromTheme", "withHeroCardCopy", "decorativeImagesFromTheme", "withDecorativeImages", "decorativeImagesBlock", "textOverridesFromTheme", "setTextOverride", "withTextOverrides", "storefrontTextBlock"]
   .forEach((n) => vm.runInContext(declaration(n), context));
+vm.runInContext(source.slice(source.indexOf("var DECORATIVE_IMAGE_SLOTS = {"), source.indexOf("function decorativeImagesFromTheme(")), context);
 const run = (code) => JSON.parse(vm.runInContext("JSON.stringify(" + code + ")", context) || "null");
 
 describe("hero overlay card", () => {
@@ -70,5 +71,60 @@ describe("saving a store whose theme is stored as JSON text", () => {
 describe("favicon clear intent", () => {
   it("allows a replacement URL to cancel a pending clear", () => {
     assert.match(source, /#st-favicon"\)\.addEventListener\("input", function \(\) \{ faviconCleared = false; \}\)/);
+  });
+});
+
+describe("removed Storefront content section vs preserved controls", () => {
+  it("removes the redundant Storefront content accordion while preserving All other storefront wording", () => {
+    assert.doesNotMatch(source, /<h3>Storefront content<\/h3>/);
+    assert.doesNotMatch(source, /id="st-copy-controls"/);
+    assert.doesNotMatch(source, /withDesignCopy\(nextTheme/);
+    assert.match(source, /<h3>All other storefront wording<\/h3>/);
+    assert.match(source, /id="st-text-search"/);
+    assert.match(source, /id="st-text-controls"/);
+  });
+  it("preserves wordmark upload, wordmark position, and favicon controls under Brand assets & header", () => {
+    assert.match(source, /<h3>Brand assets &amp; header<\/h3>/);
+    assert.match(source, /id="st-wordmark-file"/);
+    assert.match(source, /id="st-wordmark-position"/);
+    assert.match(source, /id="st-favicon"/);
+    assert.match(source, /id="st-favicon-file"/);
+    assert.match(source, /id="st-favicon-clear"/);
+  });
+  it("relocates hero overlay card label, heading, and supporting text into the Hero overlay card panel", () => {
+    assert.match(source, /id="st-card-label"/);
+    assert.match(source, /id="st-card-title"/);
+    assert.match(source, /id="st-card-text"/);
+    assert.deepEqual(
+      run('withHeroCardCopy({preset:"x",copy_floatingLabel:"Old"},{label:"Ritual",title:"Glow",text:"Simple care."})'),
+      { preset: "x", copy_floatingLabel: "Ritual", copy_floatingTitle: "Glow", copy_floatingText: "Simple care." }
+    );
+    assert.deepEqual(
+      run('withHeroCardCopy({preset:"x",copy_floatingLabel:"Old",copy_floatingTitle:"Keep"},{label:"",title:"Keep",text:""})'),
+      { preset: "x", copy_floatingTitle: "Keep" }
+    );
+  });
+  it("keeps newsletter controls permanently absent from admin.js", () => {
+    assert.doesNotMatch(source, /copy_newsletterHeading/);
+    assert.doesNotMatch(source, /copy_newsletterEyebrow/);
+  });
+});
+
+describe("editable decorative images", () => {
+  it("saves valid https URLs, restores defaults on blank, and rejects unsafe URLs", () => {
+    assert.deepEqual(
+      run('withDecorativeImages({preset:"x"},{promo:"https://img.test/p.jpg",story:""})'),
+      { preset: "x", decorative_images: { promo: "https://img.test/p.jpg" } }
+    );
+    assert.deepEqual(
+      run('withDecorativeImages({preset:"x",decorative_images:{promo:"https://img.test/p.jpg"}},{promo:""})'),
+      { preset: "x" }
+    );
+    assert.throws(() => run('withDecorativeImages({},{promo:"javascript:alert(1)"})'));
+  });
+  it("renders slots for skincare templates only", () => {
+    assert.match(vm.runInContext('decorativeImagesBlock("skin-growth", {})', context), /st-dec-story/);
+    assert.match(vm.runInContext('decorativeImagesBlock("skin-starter", {})', context), /st-dec-promo/);
+    assert.equal(vm.runInContext('decorativeImagesBlock("wig", {})', context), "");
   });
 });
