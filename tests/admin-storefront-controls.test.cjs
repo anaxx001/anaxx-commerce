@@ -111,7 +111,7 @@ describe("removed Storefront content section vs preserved controls", () => {
 });
 
 describe("editable decorative images", () => {
-  it("saves valid https URLs, restores defaults on blank, and rejects unsafe URLs", () => {
+  it("saves valid https URLs, removes decorative images on blank, and rejects unsafe URLs", () => {
     assert.deepEqual(
       run('withDecorativeImages({preset:"x"},{promo:"https://img.test/p.jpg",story:""})'),
       { preset: "x", decorative_images: { promo: "https://img.test/p.jpg" } }
