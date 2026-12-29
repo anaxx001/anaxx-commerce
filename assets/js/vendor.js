@@ -959,6 +959,93 @@
     return { get: function () { return images.slice(); } };
   }
 
+
+  /* ---------- selectable product variations ---------- */
+  function variationEditorHtml(prefix, initial) {
+    var groups = Array.isArray(initial) ? initial : [];
+    function groupHtml(g, i) {
+      var lines = (g.options || []).map(function (o) {
+        return [o.label || "", Number(o.priceDelta) || 0, o.available === false ? "false" : "true"].join(" | ");
+      }).join("\n");
+      return '<section class="field" data-var-group="' + i + '" style="border:1px solid var(--line,#ddd);border-radius:12px;padding:12px;margin:10px 0">' +
+        '<div class="two-col"><div class="field"><label>Option group name</label><input data-var-name value="' + esc(g.name || "") + '" placeholder="Length, Texture, Colour"></div>' +
+        '<div class="field"><label class="vp-check"><input type="checkbox" data-var-required' + (g.required ? " checked" : "") + '> Customer must choose</label></div></div>' +
+        '<div class="field"><label>Options (one per line)</label><textarea data-var-options rows="4" placeholder="12 inches | 0 | true&#10;14 inches | 5000 | true&#10;16 inches | 9000 | false">' + esc(lines) + '</textarea>' +
+        '<span class="hint">Format: Option | extra price | available. Extra price can be 0. Use false for unavailable options.</span></div>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-var-remove>Remove option group</button></section>';
+    }
+    return '<section class="field" id="' + prefix + '-editor"><div class="two-col"><div><strong>Product variations</strong><p class="hint">Add selectable options such as length, texture, lace type, colour or density. These appear on Starter and Growth storefronts.</p></div>' +
+      '<button type="button" class="btn btn-outline btn-sm" data-var-add>Add option group</button></div>' +
+      '<div data-var-groups>' + groups.map(groupHtml).join("") + '</div></section>';
+  }
+  function wireVariationEditor(prefix, initial) {
+    var root = $("#" + prefix + "-editor");
+    if (!root) return { get: function () { return []; } };
+    var groups = Array.isArray(initial) ? initial.map(function (g) { return JSON.parse(JSON.stringify(g)); }) : [];
+    function slug(v) { return String(v || "option").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32) || "option"; }
+    function draw() {
+      var host = root.querySelector("[data-var-groups]");
+      host.innerHTML = groups.map(function (g, i) {
+        var lines = (g.options || []).map(function (o) { return [o.label || "", Number(o.priceDelta) || 0, o.available === false ? "false" : "true"].join(" | "); }).join("\n");
+        return '<section class="field" data-var-group="' + i + '" style="border:1px solid var(--line,#ddd);border-radius:12px;padding:12px;margin:10px 0">' +
+          '<div class="two-col"><div class="field"><label>Option group name</label><input data-var-name value="' + esc(g.name || "") + '" placeholder="Length, Texture, Colour"></div>' +
+          '<div class="field"><label class="vp-check"><input type="checkbox" data-var-required' + (g.required ? " checked" : "") + '> Customer must choose</label></div></div>' +
+          '<div class="field"><label>Options (one per line)</label><textarea data-var-options rows="4" placeholder="12 inches | 0 | true&#10;14 inches | 5000 | true&#10;16 inches | 9000 | false">' + esc(lines) + '</textarea>' +
+          '<span class="hint">Format: Option | extra price | available. Extra price can be 0. Use false for unavailable options.</span></div>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-var-remove>Remove option group</button></section>';
+      }).join("");
+    }
+    function sync() {
+      var next = [];
+      root.querySelectorAll("[data-var-group]").forEach(function (el, i) {
+        var name = (el.querySelector("[data-var-name").value || "").trim();
+        var required = !!el.querySelector("[data-var-required").checked;
+        var raw = el.querySelector("[data-var-options").value || "";
+        var options = raw.split(/\r?\n/).map(function (line) {
+          if (!line.trim()) return null;
+          var bits = line.split("|");
+          var label = (bits[0] || "").trim();
+          var deltaRaw = (bits[1] || "0").trim();
+          var availableRaw = (bits[2] || "true").trim().toLowerCase();
+          if (!label) throw new Error("Every variation option needs a name.");
+          var priceDelta = deltaRaw === "" ? 0 : Number(deltaRaw);
+          if (!Number.isFinite(priceDelta) || priceDelta < 0) throw new Error("Variation extra prices must be valid non-negative numbers.");
+          if (availableRaw !== "true" && availableRaw !== "false") throw new Error("Variation availability must be true or false.");
+          return { label: label, priceDelta: priceDelta, available: availableRaw !== "false" };
+        }).filter(Boolean);
+        if (!name && !options.length) return;
+        if (!name) throw new Error("Give every variation group a name.");
+        if (!options.length) throw new Error("Add at least one option to " + name + ".");
+        var seen = {};
+        options.forEach(function (o) {
+          var key = o.label.toLowerCase();
+          if (seen[key]) throw new Error("Duplicate option in " + name + ": " + o.label);
+          seen[key] = true;
+        });
+        next.push({ id: (groups[i] && groups[i].id) || (slug(name) + "-" + (i + 1)), name: name, required: required, options: options });
+      });
+      groups = next;
+      return groups;
+    }
+    root.addEventListener("click", function (e) {
+      var add = e.target.closest("[data-var-add]");
+      var remove = e.target.closest("[data-var-remove]");
+      if (add) {
+        try { sync(); } catch (err) { toast(err.message); return; }
+        groups.push({ id: "option-" + (groups.length + 1), name: "", required: true, options: [] });
+        draw();
+      } else if (remove) {
+        var card = remove.closest("[data-var-group]");
+        var index = Number(card.getAttribute("data-var-group"));
+        try { sync(); } catch (err) { toast(err.message); return; }
+        groups.splice(index, 1);
+        draw();
+      }
+    });
+    draw();
+    return { get: sync };
+  }
+
   function productForm(p) {
     var s = state.store;
     var isNew = !p;
@@ -977,6 +1064,7 @@
       "</div>" +
       '<div class="field"><label for="vp-cat">Category</label>' + categoryFieldHtml("vp-cat", p.category) + "</div>" +
       galleryFieldHtml("vpg") +
+      variationEditorHtml("vpv", p.variants || []) +
       '<div class="two-col">' +
         '<div class="field"><label for="vp-stock">Stock</label><select id="vp-stock">' +
           STOCK_STATES.map(function (t) { return '<option value="' + t + '"' + (t === p.stock_status ? " selected" : "") + ">" + t.replace(/_/g, " ") + "</option>"; }).join("") +
@@ -995,6 +1083,7 @@
       return uploadImage(file);
     });
     wireCategorySelect("vp-cat");
+    var variations = wireVariationEditor("vpv", p.variants || []);
     $("#vp-form").addEventListener("submit", async function (e) {
       e.preventDefault();
       clearAlert("vp-alert");
@@ -1014,6 +1103,7 @@
           category: (await readCategoryChoice("vp-cat")) || null,
           image_url: galleryImages.length ? galleryImages[0] : null,
           images: galleryImages.length ? galleryImages : null,
+          variants: variations.get(),
           stock_status: $("#vp-stock").value,
           is_visible: $("#vp-visible").checked,
           is_featured: $("#vp-featured").checked,
