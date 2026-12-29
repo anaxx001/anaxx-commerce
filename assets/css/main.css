@@ -2521,3 +2521,13 @@ body{
  .hero-stage{animation:anaxx-stage-in .9s cubic-bezier(.2,.75,.25,1) both}
  @keyframes anaxx-stage-in{from{opacity:0;transform:translateY(18px) rotate(.6deg)}to{opacity:1;transform:translateY(0) rotate(.6deg)}}
 }
+
+
+/* Category ribbon replaces the customer-logo convention without implying
+   partnerships or client endorsements that have not been established. */
+.industry-strip{position:relative;z-index:1;background:var(--charcoal);border-top:1px solid rgba(201,169,106,.22);border-bottom:1px solid rgba(201,169,106,.22);padding:19px 0}
+.industry-inner{display:flex;align-items:center;justify-content:center;gap:clamp(14px,3vw,38px);flex-wrap:wrap}
+.industry-label{color:#BEB5A4;font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.industry-item{color:#F4EDE0;font-family:var(--serif);font-size:1.02rem;letter-spacing:.01em;white-space:nowrap}
+.industry-item:before{content:"✦";color:#C9A96A;font-family:var(--sans);font-size:.65rem;margin-right:9px;vertical-align:2px}
+@media(max-width:600px){.industry-inner{justify-content:flex-start;gap:12px 20px}.industry-label{flex-basis:100%}.industry-item{font-size:.92rem}}
