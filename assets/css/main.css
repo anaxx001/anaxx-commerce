@@ -2468,3 +2468,56 @@ body{
   }
   .bg-atmosphere::after{display:none}
 }
+
+
+/* Grain-inspired Anaxx homepage treatment: editorial hierarchy, quiet motion,
+   and a framed product showcase. All colours inherit the existing Anaxx theme. */
+.hero{position:relative;isolation:isolate;overflow:hidden;padding:clamp(58px,7vw,104px) 0 clamp(48px,6vw,82px)}
+.hero:before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 76% 42%,rgba(166,124,68,.19),transparent 42%),linear-gradient(115deg,rgba(28,27,24,.97),rgba(28,27,24,.88) 55%,rgba(42,34,25,.94))}
+.hero-grid{grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:clamp(30px,5vw,76px)}
+.hero-copy{max-width:660px;position:relative;z-index:2}
+.hero-eyebrow{display:flex;align-items:center;gap:12px;color:#D7B77C;font-size:.72rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.hero-eyebrow .he-rule{width:24px;height:1px;background:currentColor;opacity:.7}
+.hero-season{display:inline-flex;align-items:center;gap:8px;margin:22px 0 13px;padding:7px 12px;border:1px solid rgba(201,169,106,.34);border-radius:999px;background:rgba(201,169,106,.09);color:#E3C58F;font-size:.76rem;font-weight:700;letter-spacing:.04em}
+.hero h1{max-width:12ch;margin:0;color:#FAF7F1;font-family:var(--serif);font-size:clamp(3rem,5.2vw,5.35rem);font-weight:600;line-height:1.015;letter-spacing:-.045em}
+.hero h1 .hero-accent{color:#C9A96A}
+.hero .lead{max-width:57ch;margin:22px 0 0;color:rgba(250,247,241,.78);font-size:clamp(1rem,1.15vw,1.12rem);line-height:1.8}
+.hero .btn-row{gap:11px;margin-top:28px}
+.hero .btn-primary{background:#C9A96A;color:#211C14;border-color:#C9A96A}
+.hero .btn-primary:hover{background:#E0C58E;border-color:#E0C58E}
+.hero .btn-gold{background:transparent;color:#F5E8CA;border-color:rgba(201,169,106,.62)}
+.hero .btn-gold:hover{background:rgba(201,169,106,.13)}
+.hero .btn-outline{border-color:rgba(250,247,241,.32);color:#FAF7F1;background:rgba(255,255,255,.035)}
+.hero .btn-outline:hover{border-color:#C9A96A;color:#E0C58E}
+.hero-glass{display:flex;flex-wrap:wrap;align-items:center;gap:10px 15px;margin-top:30px;padding:13px 16px;border:1px solid rgba(250,247,241,.14);border-radius:14px;background:rgba(255,255,255,.055);backdrop-filter:blur(12px);color:rgba(250,247,241,.76);font-size:.76rem;line-height:1.5}
+.hero-glass .hg-item{display:inline-flex;align-items:center;gap:8px}
+.hero-glass .hg-sep{width:3px;height:3px;border-radius:50%;background:#C9A96A}
+.hero-visual{min-width:0}
+.hero-stage{position:relative;padding:clamp(12px,1.7vw,22px);border:1px solid rgba(201,169,106,.35);border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.035));box-shadow:0 32px 90px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.16);transform:rotate(.6deg)}
+.hero-stage:before{content:"";position:absolute;inset:9px;border:1px solid rgba(255,255,255,.08);border-radius:21px;pointer-events:none}
+.device-showcase{position:relative;z-index:1;align-items:center}
+.dev-desk{overflow:hidden;border:1px solid rgba(255,255,255,.2);border-radius:15px;box-shadow:0 18px 44px rgba(0,0,0,.35)}
+.dev-phone{border:5px solid #25221D;box-shadow:0 20px 42px rgba(0,0,0,.42)}
+.hero-showcase-caption,.hero-visual .muted{color:rgba(250,247,241,.64)!important}
+.hero .hero-glows{opacity:.55}
+.hero .hero-scene{opacity:.75}
+.hero .hero-scrim{background:linear-gradient(90deg,rgba(20,19,17,.55),rgba(20,19,17,.25))}
+@media(max-width:860px){
+ .hero{padding:48px 0 42px}
+ .hero-grid{grid-template-columns:1fr;gap:34px}
+ .hero h1{max-width:11ch;font-size:clamp(2.8rem,12vw,4.5rem)}
+ .hero-visual{max-width:680px;margin:0 auto;width:100%}
+ .hero-stage{transform:none;border-radius:22px}
+ .hero-glass{gap:9px 12px}
+}
+@media(max-width:560px){
+ .hero{padding-top:38px}
+ .hero-eyebrow{font-size:.64rem;letter-spacing:.12em}
+ .hero .btn-row .btn{flex:1 1 100%}
+ .hero-glass{display:grid;grid-template-columns:1fr}
+ .hero-glass .hg-sep{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .hero-stage{animation:anaxx-stage-in .9s cubic-bezier(.2,.75,.25,1) both}
+ @keyframes anaxx-stage-in{from{opacity:0;transform:translateY(18px) rotate(.6deg)}to{opacity:1;transform:translateY(0) rotate(.6deg)}}
+}
