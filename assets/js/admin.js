@@ -5127,9 +5127,9 @@
     function sync() {
       var next = [];
       root.querySelectorAll("[data-var-group]").forEach(function (el, i) {
-        var name = (el.querySelector("[data-var-name").value || "").trim();
-        var required = !!el.querySelector("[data-var-required").checked;
-        var raw = el.querySelector("[data-var-options").value || "";
+        var name = (el.querySelector("[data-var-name]").value || "").trim();
+        var required = !!el.querySelector("[data-var-required]").checked;
+        var raw = el.querySelector("[data-var-options]").value || "";
         var options = raw.split(/\r?\n/).map(function (line) {
           if (!line.trim()) return null;
           var bits = line.split("|");
