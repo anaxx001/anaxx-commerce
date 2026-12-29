@@ -1763,7 +1763,12 @@
        else. A store already carrying a plain preset theme keeps its palette. */
   ];
   var STORE_STATUSES = ["draft", "live", "archived"];
-  var STORE_CURRENCIES = ["NGN", "USD", "GBP", "GHS"];
+  /* Every code the runtime's currencySymbol() (src/lib/format.ts) can render.
+     KES was missing here, which is why a Kenyan store could not be created
+     through this console at all: the New store flow only offered NGN/USD/GBP/
+     GHS, so a client billed in shillings fell back to naira. Keep this list and
+     that map in step; adding a code in one place only is the bug returning. */
+  var STORE_CURRENCIES = ["NGN", "USD", "GBP", "EUR", "GHS", "KES", "ZAR", "CAD", "AED"];
   var STORE_TIERS = ["starter", "growth"];
   /* A template that changes how the storefront RENDERS is not cosmetic: the
      runtime picks the Wig Growth master off the store row itself, so the choice

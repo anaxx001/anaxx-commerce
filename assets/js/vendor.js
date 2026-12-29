@@ -1061,7 +1061,7 @@
       '<div class="field"><label for="bd-logo">Logo (paste a link, or upload)</label><input id="bd-logo" value="' + esc(s.logo_url || "") + '" placeholder="https://…">' +
         '<input type="file" id="bd-logo-file" accept="image/*" style="margin-top:8px"><span class="hint">JPG, PNG, WebP, GIF or SVG, under 5 MB.</span></div>' +
       '<div class="field"><label for="bd-currency">Currency</label><select id="bd-currency">' +
-        ["NGN", "USD", "GBP", "GHS"].map(function (c) { return '<option value="' + c + '"' + (c === cur ? " selected" : "") + ">" + c + "</option>"; }).join("") +
+        ["NGN", "USD", "GBP", "EUR", "GHS", "KES", "ZAR", "CAD", "AED"].map(function (c) { return '<option value="' + c + '"' + (c === cur ? " selected" : "") + ">" + c + "</option>"; }).join("") +
       "</select></div>" +
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="bd-cancel">Cancel</button><button class="btn btn-primary">Save details</button></div>' +
       "</form>");

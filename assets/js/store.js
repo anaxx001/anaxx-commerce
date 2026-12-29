@@ -28,12 +28,16 @@
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
 
+  /* Same map the storefront runtime formats with (src/lib/format.ts). Keep it in
+     step: a code missing here rendered as "KES 22,500" in this console while the
+     storefront said "KSh 22,500", so the same price read two ways in one flow. */
+  var MONEY_SYMBOLS = { NGN: "\u20a6", USD: "$", GBP: "\u00a3", EUR: "\u20ac", GHS: "GH\u20b5", KES: "KSh", ZAR: "R", CAD: "CA$", AED: "AED " };
   function money(value, currency) {
     if (value === null || value === undefined || value === "") return "";
     var n = Number(value);
     if (isNaN(n)) return esc(String(value));
     var c = (currency || "NGN").toUpperCase();
-    var sym = c === "NGN" ? "\u20a6" : c === "USD" ? "$" : c === "GBP" ? "\u00a3" : c === "GHS" ? "GH\u20b5" : c + " ";
+    var sym = MONEY_SYMBOLS[c] || c + " ";
     var body = n.toLocaleString("en-NG", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
     return sym + body;
   }
