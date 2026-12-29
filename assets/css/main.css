@@ -2531,3 +2531,61 @@ body{
 .industry-item{color:#F4EDE0;font-family:var(--serif);font-size:1.02rem;letter-spacing:.01em;white-space:nowrap}
 .industry-item:before{content:"✦";color:#C9A96A;font-family:var(--sans);font-size:.65rem;margin-right:9px;vertical-align:2px}
 @media(max-width:600px){.industry-inner{justify-content:flex-start;gap:12px 20px}.industry-label{flex-basis:100%}.industry-item{font-size:.92rem}}
+
+
+/* Desktop header restoration: full horizontal navigation, no hamburger.
+   The compact collapsible navigation remains unchanged below 1024px. */
+@media (min-width:1024px){
+  .site-header .header-inner{
+    display:flex;
+    flex-wrap:nowrap;
+    align-items:center;
+    gap:clamp(14px,1.8vw,28px);
+  }
+  .site-header .brand{flex:0 0 auto;order:1}
+  .site-header .nav-toggle{display:none!important}
+  .site-header .main-nav{
+    display:flex!important;
+    position:static!important;
+    flex:1 1 auto;
+    order:2;
+    align-items:center;
+    justify-content:space-evenly;
+    flex-wrap:nowrap;
+    gap:clamp(10px,1.35vw,22px);
+    min-width:0;
+    max-height:none!important;
+    overflow:visible!important;
+    margin:0;
+    padding:0;
+    border:0;
+    border-radius:0;
+    background:transparent!important;
+    box-shadow:none!important;
+  }
+  .site-header .main-nav a{
+    display:inline-flex;
+    flex:0 0 auto;
+    align-items:center;
+    justify-content:center;
+    white-space:nowrap;
+    padding:9px 2px;
+    font-size:clamp(.78rem,.88vw,.94rem);
+    line-height:1.25;
+  }
+  .site-header .header-actions{
+    display:flex;
+    flex:0 0 auto;
+    order:3;
+    align-items:center;
+    gap:10px;
+    margin:0 0 0 clamp(4px,.8vw,12px);
+  }
+}
+@media (min-width:1024px) and (max-width:1199px){
+  .site-header .header-inner{gap:10px}
+  .site-header .main-nav{gap:clamp(7px,.85vw,11px)}
+  .site-header .main-nav a{font-size:.76rem;padding-inline:0}
+  .site-header .header-wa{padding-inline:10px}
+  .site-header .header-wa-label{font-size:.78rem}
+}
