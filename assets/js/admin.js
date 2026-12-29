@@ -2525,6 +2525,7 @@
     }
     el.innerHTML = cache.storeProducts.map(function (p, i) {
       return "<tr><td><strong>" + esc(p.name) + "</strong>" + (p.category ? '<br><span class="hint">' + esc(p.category) + "</span>" : "") +
+        (Array.isArray(p.variants) && p.variants.length ? '<br><span class="hint">' + p.variants.length + " variation group" + (p.variants.length === 1 ? "" : "s") + "</span>" : "") +
         " " + stockBadge(p.stock_status) +
         "</td><td>" + money(p.price, p.currency) +
         (p.price_was ? ' <s class="hint">' + money(p.price_was, p.currency) + "</s>" : "") +
