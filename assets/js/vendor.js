@@ -500,6 +500,7 @@
             " " + stockBadge(p.stock_status) +
           "</div>" +
           (p.category ? '<span class="vp-cat">' + esc(p.category) + "</span>" : "") +
+          (Array.isArray(p.variants) && p.variants.length ? '<span class="vp-cat">' + p.variants.length + " variation group" + (p.variants.length === 1 ? "" : "s") + "</span>" : "") +
           '<div class="vp-price">' + money(p.price, p.currency || state.store.currency) + was + "</div>" +
         "</div>" +
         '<div class="vp-card-actions">' +
