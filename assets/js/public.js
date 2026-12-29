@@ -127,8 +127,8 @@
       }
     }
     var heroSub = $("#hero-subtitle"); if (heroSub) heroSub.textContent = s.hero_subtitle || "";
-    var p1 = $("#hero-primary-cta"); if (p1) { p1.textContent = s.hero_primary_cta_label || "Explore Our Services"; p1.setAttribute("href", s.hero_primary_cta_url || "#services"); }
-    var p2 = $("#hero-secondary-cta"); if (p2) { p2.textContent = s.hero_secondary_cta_label || "View Our Work"; p2.setAttribute("href", s.hero_secondary_cta_url || "#portfolio"); }
+    var p1 = $("#hero-primary-cta"); if (p1) { p1.textContent = s.hero_primary_cta_label || "Get Your Store"; p1.setAttribute("href", s.hero_primary_cta_url || "apply/"); }
+    var p2 = $("#hero-secondary-cta"); if (p2) { p2.textContent = s.hero_secondary_cta_label || "Explore Storefronts"; p2.setAttribute("href", s.hero_secondary_cta_url || "#portfolio"); }
     /* A saved hero image replaces the device showcase. If it fails to load,
        restore the real storefront screenshots rather than leaving an empty stage. */
     var heroImg = $("#hero-image"), deviceShowcase = $(".device-showcase");
@@ -169,7 +169,9 @@
       /* Every nav item is a plain link. Contact used to be given .nav-cta
          (a filled pill) and read differently from the rest; the agreed
          header rule is one row of identical text links at every width. */
-      return '<a href="' + esc(n.url) + '">' + esc(n.label) + "</a>";
+      var isApply = /apply/i.test(String(n.url || ""));
+      var label = isApply ? "Get Your Store" : n.label;
+      return '<a href="' + esc(n.url) + '"' + (isApply ? ' class="nav-cta"' : "") + '>' + esc(label) + "</a>";
     }).join("");
     /* The client pack is a static page, not a database row, so it is added
        here rather than through the admin nav editor. Skip it if a nav row
@@ -180,7 +182,7 @@
        the vendor application form. Last in the row, plain text like the
        others, so the header stays one line on desktop. */
     var hasApply = items.some(function (n) { return String(n.url || "").indexOf("apply") > -1; });
-    if (!hasApply) html += '<a href="apply/" data-static="1">Apply to sell</a>';
+    if (!hasApply) html += '<a href="apply/" class="nav-cta" data-static="1">Get Your Store</a>';
     nav.innerHTML = html;
   }
   function renderServices() {
