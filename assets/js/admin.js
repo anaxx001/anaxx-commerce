@@ -4055,7 +4055,7 @@
   }
 
   /* Editable decorative & campaign image slots per template. Never touches
-     product photography; blank restores the template's own default image. */
+     product photography; blank removes the decorative image from the storefront's own default image. */
   var DECORATIVE_IMAGE_SLOTS = {
     "skin-growth": [
       { key: "promo", label: "Promotion banner image" },
@@ -4103,9 +4103,9 @@
       var id = "st-dec-" + slot.key;
       return '<div class="field" data-dec-slot="' + esc(slot.key) + '">' +
         '<label for="' + id + '">' + esc(slot.label) + '</label>' +
-        '<input id="' + id + '" value="' + esc(url) + '" placeholder="https://… (blank = template default)">' +
+        '<input id="' + id + '" value="' + esc(url) + '" placeholder="https://… (blank = no image)">' +
         '<input type="file" id="' + id + '-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px">' +
-        '<button type="button" class="btn btn-outline btn-sm" id="' + id + '-clear" style="margin-top:8px">Restore default</button>' +
+        '<button type="button" class="btn btn-outline btn-sm" id="' + id + '-clear" style="margin-top:8px">Remove image</button>' +
         '<div class="img-preview wide" id="' + id + '-preview" hidden><img alt="' + esc(slot.label) + ' preview" style="max-height:120px;object-fit:contain;background:#f4f1eb"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div>' +
       '</div>';
     }).join("");
