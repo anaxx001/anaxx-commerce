@@ -1387,9 +1387,14 @@
       try {
         var ins=await db.from("vendor_support_messages").insert({ticket_id:id,author_id:state.user.id,author_role:"vendor",message:msg});
         if(ins.error)throw ins.error;
-        var reopen=await db.from("vendor_support_tickets").update({status:"open",updated_at:new Date().toISOString()}).eq("id",id);
+        var reopen=await db.from("vendor_support_tickets").update({status:"open",updated_at:new Date().toISOString()}).eq("id",id).select("id");
+        if(reopen.error || !reopen.data || !reopen.data.length) {
+          closeModal(); await loadVendorTickets();
+          toast("Reply sent, but the ticket could not be reopened. Anaxx may need to review it manually.");
+          return;
+        }
         closeModal(); await loadVendorTickets();
-        toast(reopen.error ? "Reply sent. Ticket status could not be reopened automatically." : "Reply sent. Ticket reopened for Anaxx.");
+        toast("Reply sent. Ticket reopened for Anaxx.");
       } catch(err){toast("Could not send reply: "+((err&&err.message)||"unknown error"));btn.disabled=false;}
     });
   }

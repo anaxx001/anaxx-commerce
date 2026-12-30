@@ -152,9 +152,12 @@
 
     if (!window.__anaxxAdminTargetRefresh) {
       window.__anaxxAdminTargetRefresh = window.setInterval(async function () {
-        if (!user || !db || recoveryMode || $("#modal").classList.contains("open") || ($("#view-referrals") && $("#view-referrals").style.display !== "none")) return;
+        if (!user || !db || recoveryMode || adminRefreshRunning || $("#modal").classList.contains("open") || ($("#view-referrals") && $("#view-referrals").style.display !== "none")) return;
         var active = document.activeElement;
         if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return;
+        var dirtyForm = document.querySelector("form[data-dirty='1']");
+        if (dirtyForm) return;
+        adminRefreshRunning = true;
         try {
           if (currentView === "dashboard") {
             var en = await db.from("enquiries").select("*").order("created_at", {ascending:false}).limit(200);
@@ -169,6 +172,7 @@
           else if (currentView === "support") { await loadSupportTickets(); renderSupportTickets(); }
           else if (currentView === "client-support") { await loadClientSupportTickets(); renderClientSupportTickets(); }
         } catch (err) { if (window.console) console.warn("Targeted admin refresh failed:", err); }
+        finally { adminRefreshRunning = false; }
       }, 15000);
     }
 
@@ -221,8 +225,15 @@
     if (view === "dashboard") renderDashboard();
     if (view === "enquiries") renderEnquiries();
     if (view === "intakes") { renderIntakes(); loadIntakes().then(renderIntakes); }
-    if (view === "support") { $("#support-status-filter").onchange = renderSupportTickets; $("#support-priority-filter").onchange = renderSupportTickets; loadSupportTickets().then(renderSupportTickets); }
-    if (view === "client-support") { $("#client-support-filter").onchange = renderClientSupportTickets; $("#client-support-new").onclick = clientSupportForm; loadClientSupportTickets().then(renderClientSupportTickets); }
+    if (view === "support") {
+      ["support-status-filter","support-priority-filter","support-store-filter","support-category-filter"].forEach(function(id){var el=$("#"+id);if(el)el.onchange=renderSupportTickets;});
+      loadSupportTickets().then(function(){
+        var storeFilter=$("#support-store-filter");
+        if(storeFilter){var selected=storeFilter.value;var stores={};cache.supportTickets.forEach(function(t){if(t.stores&&t.stores.name)stores[t.store_id]=t.stores.name;});storeFilter.innerHTML='<option value="all">All stores</option>'+Object.keys(stores).sort(function(a,b){return stores[a].localeCompare(stores[b]);}).map(function(id){return '<option value="'+esc(id)+'">'+esc(stores[id])+'</option>';}).join("");storeFilter.value=selected;}
+        renderSupportTickets();
+      });
+    }
+    if (view === "client-support") { $("#client-support-filter").onchange = renderClientSupportTickets; $("#client-support-priority-filter").onchange = renderClientSupportTickets; $("#client-support-new").onclick = clientSupportForm; loadClientSupportTickets().then(renderClientSupportTickets); }
     if (view === "applications") { renderApplications(); loadApplications().then(renderApplications); }
     if (view === "internal") { renderInternalDocs(); loadInternalDocs().then(renderInternalDocs); }
     if (view === "sections") renderSections();
@@ -1288,7 +1299,8 @@
   function renderClientSupportTickets() {
     var el = $("#client-support-list"); if (!el) return;
     var filter = $("#client-support-filter").value;
-    var rows = cache.clientSupportTickets.filter(function(t) { return filter === "all" || t.status === filter; });
+    var priority = $("#client-support-priority-filter") ? $("#client-support-priority-filter").value : "all";
+    var rows = cache.clientSupportTickets.filter(function(t) { return (filter === "all" || t.status === filter) && (priority === "all" || t.priority === priority); });
     if (!rows.length) { el.innerHTML = '<tr><td colspan="6"><div class="empty">No client project support records in this view.</div></td></tr>'; return; }
     el.innerHTML = rows.map(function(t) {
       return '<tr><td><strong>' + esc(t.reference) + '</strong><br>' + esc(t.client_name) + '<br><span class="hint">' + esc(t.business_name || "") + '</span></td><td><strong>' + esc(t.subject) + '</strong><br><span class="hint">' + esc(t.category.replace(/_/g, " ")) + '</span></td><td>' + esc(t.priority) + '</td><td>' + esc(t.status.replace(/_/g, " ")) + '</td><td>' + esc(intakeDate(t.updated_at)) + '</td><td><button type="button" class="btn btn-outline btn-sm" data-client-support-open="' + esc(t.id) + '">Open</button></td></tr>';
@@ -2325,6 +2337,10 @@
      Keep the fallback query for resilience if an older or partially restored
      database is ever connected, without blocking the core Stores view. */
   var STORE_OPTIONAL_COLUMNS = "instagram_url,tiktok_url,facebook_url,x_url,pickup_line,pickup_note";
+  var adminRefreshRunning = false;
+  document.addEventListener("input", function(e){var f=e.target&&e.target.closest?e.target.closest("form"):null;if(f)f.dataset.dirty="1";}, true);
+  document.addEventListener("change", function(e){var f=e.target&&e.target.closest?e.target.closest("form"):null;if(f)f.dataset.dirty="1";}, true);
+  document.addEventListener("reset", function(e){var f=e.target;if(f&&f.tagName==="FORM")f.dataset.dirty="0";}, true);
   var storeColumnsOptional = true;
   var STORE_BASE_COLUMNS = "id,name,slug,status,owner_email,whatsapp_number,tagline,logo_url,theme,currency,live_url,repo_url,cloudflare_project,customer_name,tier,notes,created_at,store_products(count)";
 
@@ -2372,6 +2388,10 @@
       var vm = await db.from("store_members").select("id,store_id,email,user_id");
       cache.storeMembers = vm.error ? [] : (vm.data || []);
     } catch (e) { cache.storeMembers = []; }
+    try {
+      var vp = await db.from("vendor_contact_profiles").select("store_id,full_name,contact_email,whatsapp_number,country,city");
+      cache.vendorContacts = vp.error ? [] : (vp.data || []);
+    } catch (e) { cache.vendorContacts = []; }
     /* The view can be opened while this fetch is still in flight; repaint it
        now that the rows are here instead of leaving the "not in this database"
        empty state up until something else happens to re-render. */
@@ -2393,6 +2413,10 @@
       var memLine = mem.length
         ? '<br><span class="hint">vendor login: ' + esc(mem[0].email) + (mem[0].user_id ? "" : " (not signed up yet)") + (mem.length > 1 ? " +" + (mem.length - 1) : "") + "</span>"
         : '<br><span class="hint">no vendor login</span>';
+      var vp = (cache.vendorContacts || []).filter(function(p){return p.store_id===s.id;})[0];
+      var profileFields = vp ? [vp.full_name,vp.contact_email,vp.whatsapp_number,vp.country,vp.city] : [];
+      var profileComplete = profileFields.length===5 && profileFields.every(function(v){return String(v||"").trim().length>0;});
+      var profileLine = '<br><span class="hint">vendor profile: ' + (profileComplete ? "complete" : (vp ? "incomplete" : "not submitted")) + '</span>';
       var liveUrl = (s.live_url || "").trim();
       /* A hand-registered address is marked, never dressed up as the live
          store, so the owner can spot a mismatched link before sharing it. */
@@ -2407,7 +2431,7 @@
         (mism ? ' <span class="badge badge-dup" title="' + esc(mism) + '">check live link</span>' : "") +
         '<br><code class="hint">' + esc(s.slug) + "</code>" +
         (s.customer_name ? '<br><span class="hint">' + esc(s.customer_name) + "</span>" : "") +
-        (s.owner_email ? '<br><span class="hint">' + esc(s.owner_email) + "</span>" : "") + where + memLine +
+        (s.owner_email ? '<br><span class="hint">' + esc(s.owner_email) + "</span>" : "") + where + memLine + profileLine +
         "</td><td>" + statusPill(s) +
         "</td><td>" + s.product_count +
         '</td><td><div class="row-actions">' +
@@ -2536,7 +2560,9 @@
     var el = $("#support-list"); if (!el) return;
     var status = $("#support-status-filter") ? $("#support-status-filter").value : "all";
     var priority = $("#support-priority-filter") ? $("#support-priority-filter").value : "all";
-    var rows = cache.supportTickets.filter(function(t){return (status==="all"||t.status===status)&&(priority==="all"||t.priority===priority);});
+    var store = $("#support-store-filter") ? $("#support-store-filter").value : "all";
+    var category = $("#support-category-filter") ? $("#support-category-filter").value : "all";
+    var rows = cache.supportTickets.filter(function(t){return (status==="all"||t.status===status)&&(priority==="all"||t.priority===priority)&&(store==="all"||t.store_id===store)&&(category==="all"||t.category===category);});
     if (!rows.length) { el.innerHTML = '<tr><td colspan="6"><div class="empty">No vendor support requests in this view.</div></td></tr>'; return; }
     el.innerHTML = rows.map(function(t){
       return '<tr><td><strong>' + esc(t.reference) + '</strong><br><span class="hint">' + esc(t.stores && t.stores.name || "Store unavailable") + '</span></td>' +

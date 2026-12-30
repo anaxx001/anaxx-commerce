@@ -402,6 +402,8 @@
       <div class="toolbar">
         <select id="support-status-filter" class="search"><option value="all">All statuses</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="waiting_vendor">Waiting for vendor</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select>
         <select id="support-priority-filter" class="search"><option value="all">All priorities</option><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select>
+        <select id="support-store-filter" class="search"><option value="all">All stores</option></select>
+        <select id="support-category-filter" class="search"><option value="all">All categories</option><option value="complaint">Complaint</option><option value="technical">Technical issue</option><option value="assistance">Assistance</option><option value="suggestion">Suggestion</option><option value="question">Question</option></select>
         <span class="grow hint">Private vendor complaints, technical issues, assistance requests, suggestions and questions.</span>
       </div>
       <div class="panel panel-flush"><div class="table-wrap"><table><thead><tr><th>Reference / store</th><th>Request</th><th>Priority</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead><tbody id="support-list"></tbody></table></div></div>
@@ -411,6 +413,7 @@
     <section class="view" id="view-client-support" style="display:none">
       <div class="toolbar">
         <select id="client-support-filter" class="search"><option value="all">All statuses</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="waiting_client">Waiting for client</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select>
+        <select id="client-support-priority-filter" class="search"><option value="all">All priorities</option><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select>
         <span class="grow hint">Private project support log for paying clients. Separate from vendor support and storefront shoppers.</span>
         <button class="btn btn-primary btn-sm" id="client-support-new" type="button">Log client request</button>
       </div>
@@ -658,7 +661,7 @@
 <script src="../assets/js/storefront-text.js?v=1"></script>
 <script src="../assets/js/offer-schedule.js?v=offers1"></script>
 <script src="../assets/js/product-variants-editor.js?v=variation-editor-20261230"></script>
-<script src="../assets/js/admin.js?v=variation-editor-20261230"></script>
+<script src="../assets/js/admin.js?v=support-workflow-20261230"></script>
 <script src="../assets/js/referrals-admin.js?v=referral-signature-refresh-20261230"></script>
 <script src="../assets/js/referrals-admin-operations.js?v=referral-signature-refresh-20261230"></script>
 </body>
