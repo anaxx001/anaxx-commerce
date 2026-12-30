@@ -761,13 +761,38 @@
      (no Supabase URL or anon key in config.js). It is now called from one
      place only: the else branch below. If Supabase is configured but the
      fetch fails, we show an honest error instead (see showContentError). */
+  /* The preview notice is built in the DOM at runtime instead of living in
+     index.html, so the public page source never carries a line that reads
+     like a broken site to crawlers, social previews or text-only readers.
+     It appears only in the genuinely unconfigured case. */
+  function showPreviewNotice() {
+    if (document.getElementById("preview-badge")) return;
+    var main = document.getElementById("main");
+    if (!main) return;
+    var wrap = document.createElement("div");
+    wrap.id = "preview-badge";
+    wrap.className = "container";
+    wrap.style.marginTop = "14px";
+    var box = document.createElement("div");
+    box.className = "form-msg";
+    box.style.background = "#FFF8E1";
+    box.style.color = "#8A6D1B";
+    box.style.border = "1px solid #F0DFA0";
+    var strong = document.createElement("strong");
+    strong.textContent = "Preview data.";
+    box.appendChild(strong);
+    box.appendChild(document.createTextNode(" Supabase is not configured yet, so this page is showing built-in sample (preview) content, not your real site content. Connect Supabase (see README) to go live."));
+    wrap.appendChild(box);
+    main.insertBefore(wrap, main.firstChild);
+  }
+
   function loadFromSeed() {
     var s = window.ANAXX_SEED || {};
     state.settings = s.settings || {}; state.nav = s.nav || []; state.services = s.services || [];
     state.portfolio = s.portfolio || []; state.pricing = s.pricing || []; state.faqs = s.faqs || [];
     state.testimonials = s.testimonials || []; state.socials = s.socials || []; state.sections = s.sections || [];
     renderAll();
-    var badge = $("#preview-badge"); if (badge) badge.style.display = "";
+    showPreviewNotice();
   }
 
   /* FIX 3: honest error state. Used when Supabase IS configured but its
