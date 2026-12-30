@@ -69,6 +69,7 @@
   }
 
   var db = null;
+  var vendorRefreshTimer = null;
   var state = { user: null, member: null, memberships: [], store: null, products: [], categories: [], categoriesMissing: false, contact: null, tickets: [], busy: false };
 
   /* ---------- screens ---------- */
@@ -410,6 +411,20 @@
     await loadCategories();
     await loadVendorContact();
     await loadVendorTickets();
+    startVendorTargetRefresh();
+  }
+
+  function startVendorTargetRefresh() {
+    if (vendorRefreshTimer) return;
+    vendorRefreshTimer = window.setInterval(async function() {
+      if (!state.user || !state.store || $("#modal").classList.contains("open")) return;
+      var active = document.activeElement;
+      if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return;
+      var contactForm = $("#vendor-contact-form"), careForm = $("#vendor-care-form");
+      if ((contactForm && contactForm.dataset.dirty === "1") || (careForm && careForm.dataset.dirty === "1")) return;
+      try { await loadProducts(); await loadCategories(); await loadVendorContact(); await loadVendorTickets(); }
+      catch (err) { if (window.console) console.warn("Targeted vendor refresh failed:", err); }
+    }, 15000);
   }
 
   function paintPortal() {
@@ -1276,6 +1291,7 @@
       var res = await db.from("vendor_contact_profiles").upsert(row, { onConflict: "store_id" }).select().single();
       if (res.error) throw res.error;
       state.contact = res.data;
+      $("#vendor-contact-form").dataset.dirty = "0";
       stuckAlert("vendor-contact-alert", "Your private contact details have been saved.", true);
       toast("Contact profile updated.");
     } catch (err) {
@@ -1337,6 +1353,7 @@
       var r = await db.from("vendor_support_tickets").insert(row).select("id,reference").single();
       if (r.error) throw r.error;
       $("#vendor-care-form").reset();
+      $("#vendor-care-form").dataset.dirty = "0";
       stuckAlert("vendor-care-alert", "Request submitted. Reference: " + r.data.reference, true);
       await loadVendorTickets();
     } catch (err) { stuckAlert("vendor-care-alert", "Could not submit your request: " + ((err && err.message) || "unknown error"), false); }
@@ -1379,9 +1396,17 @@
     on("#pending-signout-btn", "click", signOut);
 
     var contactForm = $("#vendor-contact-form");
-    if (contactForm) contactForm.addEventListener("submit", saveVendorContact);
+    if (contactForm) {
+      contactForm.addEventListener("input", function(){contactForm.dataset.dirty="1";});
+      contactForm.addEventListener("change", function(){contactForm.dataset.dirty="1";});
+      contactForm.addEventListener("submit", saveVendorContact);
+    }
     var careForm = $("#vendor-care-form");
-    if (careForm) careForm.addEventListener("submit", submitVendorTicket);
+    if (careForm) {
+      careForm.addEventListener("input", function(){careForm.dataset.dirty="1";});
+      careForm.addEventListener("change", function(){careForm.dataset.dirty="1";});
+      careForm.addEventListener("submit", submitVendorTicket);
+    }
 
     var pwForm = $("#pw-form");
     if (pwForm) pwForm.addEventListener("submit", async function (e) {
