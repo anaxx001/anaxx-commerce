@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
 <link rel="stylesheet" href="assets/css/admin.css?v=console-redesign-v2-20261223">
-<link rel="stylesheet" href="assets/css/vendor.css?v=client-support-20261230">
+<link rel="stylesheet" href="assets/css/vendor.css?v=console-ops-20261230">
 <script src="assets/js/theme-init.js"></script>
 <script src="assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -173,6 +173,13 @@
       </form>
     </section>
 
+    <section class="card vendor-card" id="vendor-updates-card">
+      <h2 class="vendor-h2">Updates & activity</h2>
+      <div class="vendor-update-group"><h3 class="vendor-h2">Notifications <span class="vendor-count" id="vendor-unread-count"></span></h3><div id="vendor-notifications"><div class="empty">Loading notifications…</div></div><button class="btn btn-ghost btn-sm" id="vendor-mark-all-read" type="button">Mark all read</button></div>
+      <div class="vendor-update-group"><h3 class="vendor-h2">Announcements from Anaxx</h3><div id="vendor-announcements"><div class="empty">Loading announcements…</div></div></div>
+      <div class="vendor-update-group"><h3 class="vendor-h2">Store activity</h3><div id="vendor-activity"><div class="empty">Loading activity…</div></div></div>
+    </section>
+
     <p class="vendor-foot">Anaxx Commerce &middot; store managed with Anaxx</p>
   </main>
 </div>
@@ -206,6 +213,6 @@
 
 <script src="assets/js/config.js" defer></script>
 <script src="assets/js/supabase-client.js" defer></script>
-<script src="assets/js/vendor.js?v=client-support-20261230" defer></script>
+<script src="assets/js/vendor.js?v=console-ops-20261230" defer></script>
 </body>
 </html>
