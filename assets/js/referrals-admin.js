@@ -101,7 +101,7 @@ async function saveLead(id){
  if(!Number.isFinite(fee)||fee<0){toast("Enter a valid project fee.");return;}
  var r=referrers.filter(function(x){return x.referral_code===l.referral_code;})[0];
  var isConverted=status==="converted",eligible=isConverted&&fee>0;
- var row={status:status,project_fee:fee,currency:currency,commission_rate:eligible?rate:0,commission_amount:eligible?Math.round(fee*rate*100)/100:0,commission_status:eligible?(l.commission_status==="approved"&&Number(l.project_fee)===fee&&Number(l.commission_rate)===rate?"approved":"pending"):"not_eligible",converted_at:isConverted?(l.converted_at||new Date().toISOString()):null};
+ var row={status:status,project_fee:fee,currency:currency,commission_rate:eligible?rate:0,commission_amount:eligible?Math.round(fee*rate*100)/100:0,commission_status:eligible?(l.commission_status==="approved"&&Number(l.project_fee)===fee&&Number(l.commission_rate)===rate&&l.currency===currency?"approved":"pending"):"not_eligible",converted_at:isConverted?(l.converted_at||new Date().toISOString()):null};
  if(isConverted&&fee<=0){toast("Enter the actual project fee received before marking this lead converted.");return;}
  if(eligible&&!r){toast("The referrer code could not be matched. Check the referrer record.");return;}
  if(eligible&&!$('[data-lead-rate="'+id+'"]',root).value)row.commission_rate=Number(r.commission_rate);
