@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1C1B18"><meta name="referrer" content="no-referrer">
+<title>Partner Portal | Anaxx Commerce</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/images/favicon.svg">
+<link rel="stylesheet" href="../../assets/css/main.css">
+<style>
+body{background:#171612;color:#f5efe0}.portal-wrap{width:min(1040px,92%);margin:auto;padding:36px 0 64px}.portal-brand{display:flex;align-items:center;gap:12px;color:#f5efe0;text-decoration:none;font-weight:750;letter-spacing:.1em;margin-bottom:30px}.portal-brand img{width:52px}.portal-head{margin-bottom:24px}.portal-head .kicker{color:#c69b67;letter-spacing:.15em;text-transform:uppercase;font-size:.72rem;font-weight:750}.portal-head h1{font-size:clamp(2rem,5vw,3.2rem);margin:10px 0;color:#f5efe0}.portal-head p{color:#d8cfb8;line-height:1.65;max-width:700px}.portal-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.portal-card{background:#211f1a;border:1px solid #4b4335;border-radius:16px;padding:22px;min-width:0}.portal-card h2{margin:0 0 8px;color:#f5efe0;font-size:1.3rem}.portal-card>p{color:#cfc5ae;font-size:.88rem;line-height:1.55}.portal-field{display:grid;gap:6px;margin:13px 0}.portal-field label{font-size:.82rem;font-weight:650;color:#f0e8d7}.portal-field input,.portal-field textarea,.portal-field select{width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid #5a5141;border-radius:9px;background:#14120e;color:#f5efe0;font:inherit}.portal-field textarea{min-height:84px;resize:vertical}.portal-check{display:flex;gap:10px;align-items:flex-start;margin:15px 0;color:#e6ddca;font-size:.83rem;line-height:1.5}.portal-check input{margin-top:3px;accent-color:#c69b67}.portal-btn{width:100%;min-height:46px;border:0;border-radius:9px;background:#c69b67;color:#171612;font-weight:750;cursor:pointer}.portal-btn:disabled{opacity:.55;cursor:wait}.portal-note{padding:12px;border:1px solid #514735;border-radius:9px;background:#29251e;color:#d8cfb8;font-size:.8rem;line-height:1.5;margin:13px 0}.portal-message{display:none;padding:12px;border-radius:9px;margin-top:12px;font-size:.86rem;line-height:1.5}.portal-message.show{display:block}.portal-message.ok{background:#183524;border:1px solid #3a7650;color:#d9f1df}.portal-message.bad{background:#3b211d;border:1px solid #875047;color:#ffe2dc}.portal-meta{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.portal-chip{padding:8px 12px;border:1px solid #554b39;border-radius:999px;color:#eadcc2;font-size:.8rem}.portal-status{padding:13px 15px;border-radius:10px;background:#29251e;color:#e7dcc7;margin:14px 0}.portal-status.paused{border:1px solid #8b6936}.portal-full{grid-column:1/-1}.portal-summary{font-size:.83rem;color:#d8cfb8;line-height:1.6}.portal-summary strong{color:#f5efe0}.portal-foot{margin-top:24px;color:#aaa18f;font-size:.78rem;line-height:1.6}.portal-loading{padding:35px;text-align:center;color:#d8cfb8}.portal-hidden{display:none!important}@media(max-width:760px){.portal-wrap{padding:24px 0 45px}.portal-grid{grid-template-columns:1fr}.portal-card{padding:18px}.portal-full{grid-column:auto}}
+</style>
+</head>
+<body>
+<main class="portal-wrap">
+<a class="portal-brand" href="../../"><img src="../../assets/images/anaxx-mark-121x72.png" alt=""> <span>ANAXX COMMERCE</span></a>
+<div id="portal-loading" class="portal-loading">Securing your partner portal…</div>
+<div id="portal-invalid" class="portal-card portal-hidden"><h2>Partner link unavailable</h2><p>This private link may have expired, been revoked or become inactive. Contact Anaxx Commerce — Partner Relations for assistance.</p></div>
+<div id="portal-content" class="portal-hidden">
+<header class="portal-head"><div class="kicker">Anaxx Commerce · Partner Relations</div><h1>Partner portal</h1><p>Manage your referral introductions and payout information in one place. Your private access link is personal; please do not forward it.</p></header>
+<section class="portal-card portal-full">
+<h2 id="partner-name">Welcome</h2>
+<div class="portal-meta"><span class="portal-chip" id="partner-code"></span><span class="portal-chip" id="partner-rate"></span><span class="portal-chip" id="partner-state"></span></div>
+<div id="partner-status-note" class="portal-status portal-hidden"></div>
+</section>
+<div class="portal-grid" style="margin-top:18px">
+<section class="portal-card">
+<h2>Submit a business introduction</h2><p>Only introduce a business after its contact has agreed to be contacted by Anaxx Commerce. We handle the consultation, pricing and project delivery.</p>
+<form id="lead-form">
+<div class="portal-field"><label for="lead-business">Business name *</label><input id="lead-business" required maxlength="160"></div>
+<div class="portal-field"><label for="lead-contact">Contact person's name *</label><input id="lead-contact" required maxlength="120"></div>
+<div class="portal-field"><label for="lead-country">Business country</label><input id="lead-country" maxlength="80"></div>
+<div class="portal-field"><label for="lead-email">Business email</label><input id="lead-email" type="email" maxlength="180"></div>
+<div class="portal-field"><label for="lead-whatsapp">Business WhatsApp / phone</label><input id="lead-whatsapp" type="tel" maxlength="40"></div>
+<div class="portal-field"><label for="lead-website">Website or public business page</label><input id="lead-website" type="url" maxlength="500" placeholder="https://"></div>
+<div class="portal-field"><label for="lead-notes">Introduction context</label><textarea id="lead-notes" maxlength="1200" placeholder="What does the business sell, and what might it need?"></textarea></div>
+<label class="portal-check"><input id="lead-consent" type="checkbox" required><span>I confirm that this business contact has agreed to be contacted by Anaxx Commerce about its storefront services, and that I am authorised to share the details above.</span></label>
+<button class="portal-btn" id="lead-submit" type="submit">Submit introduction</button><div id="lead-message" class="portal-message" role="status"></div>
+</form>
+</section>
+<section class="portal-card">
+<h2>Payout registration</h2><p>Provide the bank account or mobile-money details where you want eligible referral commissions paid. You can update these details whenever necessary.</p>
+<div id="payout-summary" class="portal-note">No payout profile has been registered yet.</div>
+<form id="payout-form">
+<div class="portal-field"><label for="pay-country">Country *</label><input id="pay-country" required maxlength="80" autocomplete="country-name"></div>
+<div class="portal-field"><label for="pay-method">Payout method *</label><select id="pay-method"><option value="bank">Bank account</option><option value="mobile_money">Mobile money</option></select></div>
+<div class="portal-field"><label for="pay-provider">Bank or wallet provider *</label><input id="pay-provider" required maxlength="120" placeholder="Bank / mobile money provider"></div>
+<div class="portal-field"><label for="pay-holder">Account holder's legal name *</label><input id="pay-holder" required maxlength="160"></div>
+<div class="portal-field"><label for="pay-identifier">Account number or mobile-money number *</label><input id="pay-identifier" required maxlength="120" autocomplete="off"></div>
+<div class="portal-field"><label for="pay-currency">Preferred payout currency *</label><input id="pay-currency" required maxlength="3" minlength="3" placeholder="e.g. NGN, KES, GHS" autocapitalize="characters"></div>
+<div class="portal-field"><label for="pay-bank-code">Bank / branch code (if applicable)</label><input id="pay-bank-code" maxlength="80"></div>
+<div class="portal-field"><label for="pay-swift">SWIFT / BIC (if applicable)</label><input id="pay-swift" maxlength="20"></div>
+<div class="portal-field"><label for="pay-notes">Additional transfer instructions (optional)</label><textarea id="pay-notes" maxlength="500"></textarea></div>
+<div class="portal-note">For your security, the full account identifier is not displayed again in this portal after saving. To change it, enter the replacement details and save. Anaxx administrators can view the saved payout profile for payment processing.</div>
+<button class="portal-btn" id="payout-submit" type="submit">Save payout details</button><div id="payout-message" class="portal-message" role="status"></div>
+</form>
+</section>
+</div>
+<footer class="portal-foot">Keep this private link secure. Anaxx Commerce will never ask you to pay a fee to receive a referral commission. Questions about your partnership or payout details should be directed to the Partner Relations contact supplied in your approval message.</footer>
+</div>
+</main>
+<script src="../../assets/js/vendor/supabase-2.120.0.min.js"></script><script src="../../assets/js/config.js"></script><script src="../../assets/js/supabase-client.js"></script><script src="../../assets/js/referrals-partner-portal.js"></script>
+</body></html>
