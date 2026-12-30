@@ -30,7 +30,7 @@ create table if not exists public.referrers (
   admin_notes text,
   created_at timestamptz not null default now()
 );
-create index if not exists referrers_email_idx on public.referrers(lower(email));
+create unique index if not exists referrers_email_unique_idx on public.referrers(lower(email));
 
 create table if not exists public.referral_leads (
   id uuid primary key default gen_random_uuid(),
