@@ -5443,6 +5443,7 @@
       '<div class="two-col"><div class="field"><label for="pr-cat">Category</label>' + categoryFieldHtml("pr-cat", p.category) + "</div>" +
       '<div class="field"><label for="pr-sort">Sort order</label><input id="pr-sort" type="number" step="1" value="' + esc(nextSort) + '"></div></div>' +
       galleryFieldHtml("prg") +
+      '<div id="pr-variants-editor"></div>' +
       '<div class="two-col"><div class="field"><label>Stock</label><select id="pr-stock">' + STOCK_STATES.map(function (t) { return '<option value="' + t + '"' + (t === p.stock_status ? " selected" : "") + ">" + t.replace(/_/g, " ") + "</option>"; }).join("") + "</select></div>" +
       '<div class="field"><label><input type="checkbox" id="pr-visible"' + (p.is_visible ? " checked" : "") + "> Visible on the storefront</label></div></div>" +
       '<div class="two-col"><div class="field"><label><input type="checkbox" id="pr-featured"' + (p.is_featured ? " checked" : "") + '> Show in Bestsellers</label></div>' +
@@ -5451,6 +5452,7 @@
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="pr-cancel">Cancel</button><button class="btn btn-primary">Save product</button></div></form>');
 
     $("#pr-cancel").addEventListener("click", closeModal);
+    var variantsEditor = window.AnaxxProductVariants.mount("pr-variants-editor", p.variants || []);
     var gallery = wireGallery("prg", productImages(p), function (file) {
       return uploadImage(file, "stores/" + (store.slug || "store"));
     });
@@ -5473,6 +5475,7 @@
           category: (await readCategoryChoice(store.id, "pr-cat")) || null,
           image_url: galleryImages.length ? galleryImages[0] : null,
           images: galleryImages.length ? galleryImages : null,
+          variants: variantsEditor ? variantsEditor.get() : null,
           stock_status: $("#pr-stock").value,
           is_visible: $("#pr-visible").checked,
           is_featured: $("#pr-featured").checked,

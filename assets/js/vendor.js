@@ -996,6 +996,7 @@
       "</div>" +
       '<div class="field"><label for="vp-cat">Category</label>' + categoryFieldHtml("vp-cat", p.category) + "</div>" +
       galleryFieldHtml("vpg") +
+      '<div id="vp-variants-editor"></div>' +
       '<div class="two-col">' +
         '<div class="field"><label for="vp-stock">Stock</label><select id="vp-stock">' +
           STOCK_STATES.map(function (t) { return '<option value="' + t + '"' + (t === p.stock_status ? " selected" : "") + ">" + t.replace(/_/g, " ") + "</option>"; }).join("") +
@@ -1010,6 +1011,7 @@
       "</form>");
 
     $("#vp-cancel").addEventListener("click", closeModal);
+    var variantsEditor = window.AnaxxProductVariants.mount("vp-variants-editor", p.variants || []);
     var gallery = wireGallery("vpg", productImages(p), function (file) {
       return uploadImage(file);
     });
@@ -1033,6 +1035,7 @@
           category: (await readCategoryChoice("vp-cat")) || null,
           image_url: galleryImages.length ? galleryImages[0] : null,
           images: galleryImages.length ? galleryImages : null,
+          variants: variantsEditor ? variantsEditor.get() : null,
           stock_status: $("#vp-stock").value,
           is_visible: $("#vp-visible").checked,
           is_featured: $("#vp-featured").checked,
