@@ -33,11 +33,11 @@ async function refresh(){
   db.from("referral_programme_settings").select("*").eq("id",1).maybeSingle(),
   db.from("referrers").select("id,full_name,email,whatsapp,country,referral_code,commission_rate,is_founding_partner,status").order("created_at",{ascending:false}),
   db.from("referral_partner_payout_profiles").select("*").order("updated_at",{ascending:false}),
-  db.from("referral_applications").select("id,full_name,email,agreement_version,agreement_accepted_at,agreement_text_snapshot").order("created_at",{ascending:false})
+  db.from("referrers").select("id,full_name,email,agreement_version,agreement_accepted_at,agreement_text_snapshot").order("created_at",{ascending:false})
  ]);
- ["programme settings","partners","payout profiles","agreement acceptances"].forEach(function(n,i){if(res[i].error)throw new Error(n+": "+res[i].error.message);});
+ ["programme settings","partners","payout profiles","partner agreement records"].forEach(function(n,i){if(res[i].error)throw new Error(n+": "+res[i].error.message);});
  settings=res[0].data||{id:1,partner_relations_whatsapp:"",partner_relations_display_name:"Anaxx Commerce — Partner Relations",private_portal_base_url:"https://anaxx-commerce.pages.dev/referrals/partner/",founding_partner_limit:10,approval_message_template:"Congratulations, {{name}}! Your application to join the Anaxx Commerce Referral Programme has been approved. Your commission rate is {{rate}}%. Your referral code is {{code}}. Your private partner portal: {{portal_url}}. Use the portal to submit introductions and register your payout details.",commission_message_template:"Hello {{name}}, your referral commission of {{amount}} {{currency}} {{status}}. Please contact Partner Relations if you have any questions."};
- partners=res[1].data||[];profiles=res[2].data||[];apps=res[3].data||[];
+ partners=res[1].data||[];profiles=res[2].data||[];apps=(res[3].data||[]).filter(function(a){return !!a.agreement_accepted_at;});
  $("#ops-relations-name").value=settings.partner_relations_display_name||"";$("#ops-relations-phone").value=settings.partner_relations_whatsapp||"";$("#ops-portal-base").value=settings.private_portal_base_url||"";$("#ops-founding-limit").value=settings.founding_partner_limit==null?10:settings.founding_partner_limit;$("#ops-approval-template").value=settings.approval_message_template||"";$("#ops-commission-template").value=settings.commission_message_template||"";
  $("#ops-partner-select").innerHTML='<option value="">Select a partner</option>'+partners.filter(function(p){return p.status==="active"||p.status==="paused";}).map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.full_name)+' · '+esc(p.referral_code)+' · '+esc(p.status)+'</option>';}).join("");
  var partnerOptions='<option value="">Select a partner</option>'+partners.filter(function(p){return p.status!=="removed";}).map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.full_name)+' · '+esc(p.referral_code)+'</option>';}).join("");
@@ -53,7 +53,7 @@ function renderPayouts(){
  }).join("");
 }
 function renderAgreements(){
- var body=$("#ops-agreement-body");if(!apps.length){body.innerHTML='<tr><td colspan="4">No applications yet.</td></tr>';return;}
+ var body=$("#ops-agreement-body");if(!apps.length){body.innerHTML='<tr><td colspan="4">No partner agreement records yet.</td></tr>';return;}
  body.innerHTML=apps.map(function(a){return '<tr><td><strong>'+esc(a.full_name)+'</strong><span class="ref-ops-muted">'+esc(a.email)+'</span></td><td>'+esc(a.agreement_version||"Not recorded")+'</td><td>'+date(a.agreement_accepted_at)+'</td><td>'+(a.agreement_text_snapshot?'<button type="button" class="btn btn-outline btn-sm" data-ops-view-agreement="'+esc(a.id)+'">View accepted text</button>':"—")+'</td></tr>';}).join("");
 }
 async function saveSettings(e){
