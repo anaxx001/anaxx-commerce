@@ -1351,7 +1351,7 @@
     el.innerHTML = rows.map(function(t) {
       return '<tr><td><strong>' + esc(t.reference) + '</strong><br>' + esc(t.client_name) + '<br><span class="hint">' + esc(t.business_name || "") + '</span></td><td><strong>' + esc(t.subject) + '</strong><br><span class="hint">' + esc(t.category.replace(/_/g, " ")) + '</span></td><td>' + esc(t.priority) + '</td><td>' + esc(t.status.replace(/_/g, " ")) + '</td><td>' + esc(intakeDate(t.updated_at)) + '</td><td><button type="button" class="btn btn-outline btn-sm" data-client-support-open="' + esc(t.id) + '">Open</button></td></tr>';
     }).join("");
-    $("button[data-client-support-open]", el).forEach(function(b) { b.addEventListener("click", function() { openClientSupportTicket(b.getAttribute("data-client-support-open")); }); });
+    $$("button[data-client-support-open]", el).forEach(function(b) { b.addEventListener("click", function() { openClientSupportTicket(b.getAttribute("data-client-support-open")); }); });
   }
   function clientSupportForm() {
     openModal("Log client project support",
@@ -2616,7 +2616,7 @@
         '<td>' + esc(t.priority) + '</td><td>' + esc(t.status.replace(/_/g," ")) + '</td><td>' + esc(intakeDate(t.updated_at)) + '</td>' +
         '<td><button class="btn btn-outline btn-sm" type="button" data-support-open="' + esc(t.id) + '">Open</button></td></tr>';
     }).join("");
-    $("button[data-support-open]",el).forEach(function(b){b.addEventListener("click",function(){openSupportTicket(b.getAttribute("data-support-open"));});});
+    $$("button[data-support-open]",el).forEach(function(b){b.addEventListener("click",function(){openSupportTicket(b.getAttribute("data-support-open"));});});
   }
   async function openSupportTicket(id) {
     var t=cache.supportTickets.filter(function(x){return x.id===id;})[0]; if(!t)return;
