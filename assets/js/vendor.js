@@ -1333,16 +1333,10 @@
     if(!db||!state.user)return;
     var ids=(messages||[]).filter(function(m){return m.author_role==="admin";}).map(function(m){return m.id;});
     if(!ids.length)return;
-    var existing=await db.from("vendor_support_message_reads").select("message_id")
-      .eq("user_id",state.user.id).in("message_id",ids);
-    if(existing.error)throw existing.error;
-    var already={};(existing.data||[]).forEach(function(row){already[row.message_id]=true;});
-    var missing=ids.filter(function(id){return !already[id];});
-    if(!missing.length)return;
-    var inserted=await db.from("vendor_support_message_reads").insert(missing.map(function(id){
+    var marked=await db.from("vendor_support_message_reads").upsert(ids.map(function(id){
       return {message_id:id,user_id:state.user.id};
-    }));
-    if(inserted.error)throw inserted.error;
+    }),{onConflict:"message_id,user_id",ignoreDuplicates:true});
+    if(marked.error)throw marked.error;
   }
   async function loadVendorTickets() {
     if (!state.store) return;
