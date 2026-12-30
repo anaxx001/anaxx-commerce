@@ -152,3 +152,37 @@ grant select, insert, update, delete on public.referrers to authenticated;
 grant insert on public.referral_leads to anon, authenticated;
 grant select, insert, update, delete on public.referral_leads to authenticated;
 grant select, insert, update, delete on public.referral_payouts to authenticated;
+
+
+create or replace function public.record_referral_payout(
+  p_lead_id uuid,
+  p_payment_reference text default null,
+  p_notes text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_lead public.referral_leads%rowtype;
+  v_payout_id uuid;
+begin
+  if not public.is_admin() then
+    raise exception 'Administrator access required.';
+  end if;
+  select * into v_lead from public.referral_leads where id = p_lead_id for update;
+  if not found then raise exception 'Referral lead not found.'; end if;
+  if v_lead.status <> 'converted' or v_lead.commission_status <> 'approved' then
+    raise exception 'Only approved commissions on converted clients can be paid.';
+  end if;
+  if v_lead.commission_amount <= 0 then raise exception 'Commission amount must be greater than zero.'; end if;
+  insert into public.referral_payouts(lead_id, amount, currency, payment_reference, notes)
+  values (v_lead.id, v_lead.commission_amount, v_lead.currency, nullif(btrim(p_payment_reference),''), nullif(btrim(p_notes),''))
+  returning id into v_payout_id;
+  update public.referral_leads set commission_status = 'paid' where id = v_lead.id;
+  return v_payout_id;
+end;
+$$;
+revoke all on function public.record_referral_payout(uuid,text,text) from public;
+grant execute on function public.record_referral_payout(uuid,text,text) to authenticated;
