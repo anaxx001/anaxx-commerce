@@ -15,7 +15,7 @@
 /* Referral form: minimal page-specific layout using the main site's design tokens. */
 .ref-wrap{width:min(980px,92%);margin:0 auto;padding:48px 0 64px}
 .ref-brand{display:flex;align-items:center;gap:12px;margin-bottom:34px;color:var(--charcoal);text-decoration:none;font-weight:700;letter-spacing:.08em}
-.ref-brand img{width:40px;height:40px;aspect-ratio:1/1;object-fit:contain;border-radius:50%;flex:0 0 40px;background:#0B0A09;border:1px solid rgba(201,169,106,.55);box-shadow:0 0 0 3px rgba(201,169,106,.10);box-sizing:border-box}
+.ref-brand img{display:block;width:40px;height:40px;aspect-ratio:1/1;object-fit:contain;object-position:center;border-radius:50%;flex:0 0 40px;background:#0B0A09;border:1px solid #C9A96A;box-shadow:none;box-sizing:border-box;opacity:1!important;filter:none!important;mix-blend-mode:normal!important}
 .ref-hero{padding:24px 0 22px;max-width:760px}
 .ref-kicker{color:var(--bronze);text-transform:uppercase;letter-spacing:.16em;font-size:.75rem;font-weight:700}
 .ref-hero h1{font-size:clamp(2.25rem,6vw,4.2rem);line-height:1.06;margin:14px 0;color:var(--charcoal)}
@@ -136,6 +136,7 @@ html[data-theme="dark"] .agreement-head h2{color:#F5EFE0}html[data-theme="dark"]
 <script src="../assets/js/vendor/supabase-2.120.0.min.js"></script><script src="../assets/js/config.js"></script><script src="../assets/js/supabase-client.js"></script><script src="../assets/js/referrals-public.js"></script>
 <style>
 /* Referral pages intentionally stay light on every device, regardless of OS theme. */
+.ref-brand img{opacity:1!important;filter:none!important;mix-blend-mode:normal!important}
 html,body{background:#FAF7F1!important;color:#2E2B25!important;color-scheme:light}
 .ref-brand{color:#1C1B18!important}
 .ref-hero h1,.ref-card h2,.ref-terms h2{color:#1C1B18!important}
