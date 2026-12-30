@@ -1,11 +1,14 @@
-/* December offer deadline countdown.
+/* Offer deadline countdown.
  *
- * One job: show the real time left until 23:59 on 31 December 2026 in
+ * One job: show the real time left until the current offer's deadline in
  * Africa/Lagos (WAT, UTC+1, no daylight saving), then stop and say so.
  *
- * The deadline lives on the element as data-deadline="2026-12-31T23:59:00+01:00",
+ * The deadline lives on the element as data-deadline="2026-12-31T23:59:59+01:00",
  * so it is read from the markup, not re-typed here, and Date.parse resolves that
  * offset to one exact instant for every visitor regardless of their own zone.
+ * assets/js/offer-schedule.js rewrites data-deadline when a different period
+ * goes live (Christmas -> new year), and fires anaxx:offerchange so this module
+ * re-reads the target instead of counting down to a date that is already past.
  *
  * No timer leak:
  *   - exactly one interval exists at a time, held in `timer`;
@@ -31,7 +34,7 @@
   var lead = document.getElementById("hc-lead");
   var endedEl = document.getElementById("hc-ended");
   var end = Date.parse(root.getAttribute("data-deadline") || "");
-  if (!clock || isNaN(end)) return;
+  if (!clock) return;
 
   var d = document.getElementById("hc-d");
   var h = document.getElementById("hc-h");
@@ -53,7 +56,7 @@
     clock.hidden = true;
     if (lead) lead.hidden = true;
     if (endedEl) endedEl.hidden = false;
-    root.setAttribute("aria-label", "The December offer has ended.");
+    root.setAttribute("aria-label", "This offer has ended.");
   }
 
   function tick() {
@@ -74,7 +77,21 @@
     if (!root.classList.contains("is-ended")) timer = setInterval(tick, 1000);
   }
 
-  start();
+  /* No readable deadline yet: leave the dashes rather than invent a zero.
+     A later anaxx:offerchange may still supply the real one. */
+  if (!isNaN(end)) start();
+
+  /* A different offer period is live now: take its deadline and restart. */
+  document.addEventListener("anaxx:offerchange", function () {
+    var next = Date.parse(root.getAttribute("data-deadline") || "");
+    stop();
+    root.classList.remove("is-ended");
+    clock.hidden = false;
+    if (lead) lead.hidden = false;
+    if (endedEl) endedEl.hidden = true;
+    end = next;
+    if (!isNaN(end)) start();
+  });
 
   window.addEventListener("pagehide", stop);
   document.addEventListener("visibilitychange", function () {

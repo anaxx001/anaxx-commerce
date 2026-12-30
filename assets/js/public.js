@@ -61,6 +61,60 @@
     root.setProperty("--btn-radius", btnRadius);
   }
 
+  /* ---------- Date-scoped offers (site_settings.offer_schedule) ----------
+     The strip, the pricing offer line, both price ranges and the countdown
+     target are all decided here from the clock, in West Africa Time, so the
+     Christmas -> new year -> standard switch happens with nobody present.
+     Missing, empty or unparseable data resolves to state.offer === null, which
+     leaves the hand-written fallback markup in index.html exactly as it is. */
+  function parseSchedule(raw) {
+    if (!raw) return null;
+    var val = raw;
+    if (typeof val === "string") {
+      var text = val.trim();
+      if (!text) return null;
+      try { val = JSON.parse(text); } catch (e) { return null; }
+    }
+    if (!val || typeof val !== "object") return null;
+    if (!Array.isArray(val.periods) || !val.periods.length) return null;
+    return val;
+  }
+
+  /* Proof/preview hook: ?offer_at=<ISO instant> shows the site as it will look
+     at that instant. Only honoured for a signed-in admin on ?preview=draft, so
+     a public visitor can never be shown a price that is not real. */
+  function offerPreviewClock() {
+    if (!state.preview) return null;
+    var m = /[?&]offer_at=([^&]+)/.exec(window.location.search);
+    if (!m) return null;
+    var raw = decodeURIComponent(m[1]);
+    var t = AnaxxOffers.toInstant(raw);
+    return isNaN(t) ? null : t;
+  }
+
+  function resolveOffer() {
+    state.offer = null;
+    state.offerSource = "fallback";
+    if (typeof AnaxxOffers === "undefined") return;
+    var schedule = parseSchedule(state.settings ? state.settings.offer_schedule : null);
+    if (!schedule) return;
+    state.offerSource = "schedule";
+    var override = offerPreviewClock();
+    if (override !== null) state.offerSource = "schedule-preview";
+    var nowMs = override !== null ? override : Date.now();
+    state.offer = AnaxxOffers.resolve(schedule, nowMs);
+  }
+
+  function applyOffer() {
+    if (typeof AnaxxOffers === "undefined") return;
+    AnaxxOffers.applyToDom(state.offer, document);
+    /* The countdown module ran on page load against the fallback deadline;
+       tell it to re-read data-deadline now that the real target is known. */
+    if (state.offer && state.offer.strip.show && state.offer.strip.countdown) {
+      try { document.dispatchEvent(new CustomEvent("anaxx:offerchange", { detail: state.offer })); } catch (e) {}
+    }
+  }
+
   function applySettings(rawSettings) {
     var s = rawSettings || {};
     state.settings = s;
@@ -103,7 +157,15 @@
     var offerCtas = document.querySelectorAll("[data-wa-cta]");
     if (offerCtas.length && s.whatsapp_number) {
       var offerNum = String(s.whatsapp_number).replace(/[^0-9]/g, "");
-      var offerHref = "https://wa.me/" + offerNum + "?text=" + encodeURIComponent("Hello " + (s.business_name || "Anaxx Commerce") + ", I saw the Christmas offer (40% off Starter packs, 25% off Growth packs) and I'd like to know more.");
+      /* The prefilled message follows whichever offer is live, so a visitor
+         arriving in January never opens WhatsApp with the Christmas wording.
+         With no schedule stored it stays on the Christmas text (fallback). */
+      var offerMsg = state.offer && state.offer.strip && state.offer.strip.ctaMessage
+        ? state.offer.strip.ctaMessage
+        : (state.offer && state.offer.kind === "standard"
+            ? "Hello " + (s.business_name || "Anaxx Commerce") + ", I'd like to know more about your storefront packages."
+            : "Hello " + (s.business_name || "Anaxx Commerce") + ", I saw the Christmas offer (40% off Starter packs, 25% off Growth packs) and I'd like to know more.");
+      var offerHref = "https://wa.me/" + offerNum + "?text=" + encodeURIComponent(offerMsg);
       Array.prototype.forEach.call(offerCtas, function (b) { b.href = offerHref; b.target = "_blank"; b.rel = "noopener"; });
     }
     var mailLink = $("#email-link");
@@ -297,6 +359,18 @@
         "</div></article>";
     }).join("");
   }
+  /* Which stored price range belongs to this card. The schedule row names the
+     package (starter / growth); the card is matched on its own name, so a card
+     the schedule does not mention keeps its stored price. A live schedule with
+     no match for this package also leaves the stored price alone. */
+  function schedulePriceFor(name) {
+    if (!state.offer || !state.offer.prices) return null;
+    var n = String(name || "").toLowerCase();
+    if (n.indexOf("starter") === -1 && n.indexOf("growth") === -1) return null;
+    var range = n.indexOf("starter") !== -1 ? state.offer.prices.starter : state.offer.prices.growth;
+    return range || null;
+  }
+
   function renderPricing() {
     var el = $("#pricing-grid"); if (!el) return;
     var items = state.pricing.slice().filter(function (p) {
@@ -306,7 +380,8 @@
     el.innerHTML = items.map(function (p) {
       var feats = Array.isArray(p.features) ? p.features : [];
       var draft = state.preview && p.status === "draft" ? '<span class="draft-badge">DRAFT</span>' : "";
-      var priceHtml = '<div class="price">' + esc(p.price) + "</div>";
+      var scheduled = schedulePriceFor(p.name);
+      var priceHtml = '<div class="price"' + (scheduled ? ' data-offer-price="' + esc(scheduled) + '"' : "") + ">" + esc(scheduled || p.price) + "</div>";
       return '<article class="card price-card reveal' + (p.is_featured ? " featured" : "") + '"><h3>' + esc(p.name) + draft + "</h3>" + priceHtml + "<p>" + esc(p.description || "") + '</p><ul class="check-list">' + feats.map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + '</ul><a class="btn btn-outline btn-block" href="#contact">Enquire about this package</a></article>';
     }).join("");
   }
@@ -799,12 +874,37 @@
     showPreviewBanner();
   }
 
+  /* A page left open across a boundary re-resolves itself the moment its
+     current period ends, so an open tab does not sit on a dead offer. Chunked
+     at 6 hours because a single setTimeout cannot be trusted with long gaps
+     (and a laptop asleep simply misses it; the reload fixes that). */
+  var offerTimer = null;
+  function scheduleOfferRefresh() {
+    if (offerTimer !== null) { clearTimeout(offerTimer); offerTimer = null; }
+    if (!state.offer || !state.offer.endsAtIso || state.offerSource === "fallback") return;
+    var left = Date.parse(state.offer.endsAtIso) - Date.now();
+    if (!(left > 0)) return;
+    offerTimer = setTimeout(function () {
+      offerTimer = null;
+      var before = state.offer ? state.offer.id : null;
+      resolveOffer();
+      var after = state.offer ? state.offer.id : null;
+      if (after !== before) {
+        renderPricing();
+        applyOffer();
+      }
+      scheduleOfferRefresh();
+    }, Math.min(left + 1000, 6 * 3600 * 1000));
+  }
+
   function renderAll() {
+    resolveOffer();
     applySettings(state.settings); renderNav(); renderServices(); renderPortfolio();
     /* privacy.html has the theme toggle but no content sections; static page
        still needs settings + theme wiring. Guarded: missing nodes no-op. */
-    if (!document.getElementById("services")) { initTheme(); return; }
-    renderPricing(); renderFaqs(); renderTestimonials(); renderSocials(); applySections(); initReveal();
+    if (!document.getElementById("services")) { applyOffer(); scheduleOfferRefresh(); initTheme(); return; }
+    renderPricing(); applyOffer(); renderFaqs(); renderTestimonials(); renderSocials(); applySections(); initReveal();
+    scheduleOfferRefresh();
   }
 
   function initBackToTop() {

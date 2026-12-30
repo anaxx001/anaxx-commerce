@@ -488,6 +488,65 @@
         </div>
         <div class="field"><label>Address</label><input id="set-address"></div>
       </div>
+      <div class="panel" id="offers-panel">
+        <h3>Offers &amp; pricing by date</h3>
+        <p class="hint">The offer strip, the offer line in the pricing block, both store-card price ranges and the countdown target are all decided from these periods, by the clock, in West Africa Time (WAT, UTC+1, no daylight saving). Nothing has to be switched on at midnight: the period whose start and end bracket the current time is the one the site shows. Leave a period empty, or its dates unreadable, and the site keeps its built-in Christmas copy instead of breaking.</p>
+        <p class="hint" id="offers-live-note"><strong>Live right now:</strong> <span id="offers-live-value">checking…</span></p>
+
+        <h4 style="margin:22px 0 4px">Christmas offer</h4>
+        <div class="two-col">
+          <div class="field"><label>Starts (WAT)</label><input id="off-christmas-start" placeholder="2026-12-01T00:00:00"><span class="hint">YYYY-MM-DDTHH:MM:SS, read as WAT.</span></div>
+          <div class="field"><label>Ends (WAT)</label><input id="off-christmas-end" placeholder="2026-12-31T23:59:59"></div>
+        </div>
+        <div class="field"><label>Strip headline</label><input id="off-christmas-kicker" placeholder="Christmas season offer"></div>
+        <div class="field"><label>Discount wording (one per line, use **double stars** for bold)</label><textarea id="off-christmas-terms" rows="2" placeholder="**40%** off **Starter** packs"></textarea>
+          <span class="hint">The end date is written in by the site from “Ends (WAT)”, so it can never disagree with the countdown.</span></div>
+        <div class="field"><label>Strip note (small line under the offer)</label><textarea id="off-christmas-note" rows="2"></textarea></div>
+        <div class="two-col">
+          <div class="field"><label>Strip button label</label><input id="off-christmas-ctalabel"></div>
+          <div class="field"><label>Strip button WhatsApp message</label><input id="off-christmas-ctamsg"></div>
+        </div>
+        <div class="field"><label>Offer line inside the pricing block</label><textarea id="off-christmas-line" rows="2"></textarea>
+          <span class="hint">Use {ends_long} for the end date, e.g. “… Offer ends {ends_long}.”</span></div>
+        <div class="two-col">
+          <div class="field"><label>Starter card range</label><input id="off-christmas-starter" placeholder="₦48,000 - ₦72,000"></div>
+          <div class="field"><label>Growth card range</label><input id="off-christmas-growth" placeholder="₦112,500 - ₦172,500"></div>
+        </div>
+
+        <h4 style="margin:26px 0 4px">New year offer</h4>
+        <div class="two-col">
+          <div class="field"><label>Starts (WAT)</label><input id="off-ny-start" placeholder="2027-01-01T00:00:00"></div>
+          <div class="field"><label>Ends (WAT)</label><input id="off-ny-end" placeholder="2027-01-15T23:59:59"></div>
+        </div>
+        <div class="field"><label>Strip headline</label><input id="off-ny-kicker" placeholder="New year offer"></div>
+        <div class="field"><label>Discount wording (one per line, use **double stars** for bold)</label><textarea id="off-ny-terms" rows="2"></textarea></div>
+        <div class="field"><label>Strip note</label><textarea id="off-ny-note" rows="2"></textarea></div>
+        <div class="two-col">
+          <div class="field"><label>Strip button label</label><input id="off-ny-ctalabel"></div>
+          <div class="field"><label>Strip button WhatsApp message</label><input id="off-ny-ctamsg"></div>
+        </div>
+        <div class="field"><label>Offer line inside the pricing block</label><textarea id="off-ny-line" rows="2"></textarea></div>
+        <div class="two-col">
+          <div class="field"><label>Starter card range</label><input id="off-ny-starter"></div>
+          <div class="field"><label>Growth card range</label><input id="off-ny-growth"></div>
+        </div>
+
+        <h4 style="margin:26px 0 4px">Standard pricing (no offer)</h4>
+        <div class="two-col">
+          <div class="field"><label>Starts (WAT)</label><input id="off-std-start" placeholder="2027-01-16T00:00:00"></div>
+          <div class="field"><label>Ends (WAT, empty runs until you stop it)</label><input id="off-std-end" placeholder=""></div>
+        </div>
+        <div class="two-col">
+          <div class="field"><label>Starter card range</label><input id="off-std-starter" placeholder="₦80,000 - ₦120,000"></div>
+          <div class="field"><label>Growth card range</label><input id="off-std-growth" placeholder="₦150,000 - ₦230,000"></div>
+        </div>
+        <p class="hint">A standard period shows no offer strip and no offer line at all. It is the “the offer is over” state.</p>
+        <div class="save-row" style="justify-content:flex-start">
+          <button class="btn btn-outline btn-sm" id="offers-load-defaults" type="button">Load the built-in schedule</button>
+          <button class="btn btn-outline btn-sm" id="offers-refresh-status" type="button">Recheck what is live</button>
+        </div>
+        <p class="hint">Saving writes one setting, <code>offer_schedule</code>. Use “Save &amp; publish settings” below to publish it to the live site.</p>
+      </div>
       <div class="panel">
         <h3>Design &amp; Branding</h3>
         <p class="hint">Changes apply across the public website after you save. Pick a preset or customise colours, fonts, buttons and corners.</p>
@@ -574,7 +633,8 @@
 <script src="../assets/js/supabase-client.js"></script>
 <script src="../assets/js/whatsapp-number.js"></script>
 <script src="../assets/js/storefront-text.js?v=1"></script>
-<script src="../assets/js/admin.js?v=editable-founder-1"></script>
+<script src="../assets/js/offer-schedule.js?v=offers1"></script>
+<script src="../assets/js/admin.js?v=offers1"></script>
 <script src="../assets/js/referrals-admin.js?v=1"></script>
 </body>
 </html>

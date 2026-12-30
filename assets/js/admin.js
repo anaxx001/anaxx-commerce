@@ -1404,7 +1404,129 @@
     $("#set-heading-font").value = s.heading_font || d.heading_font;
     $("#set-body-font").value = s.body_font || d.body_font;
     $("#set-border-radius").value = s.border_radius == null || s.border_radius === "" ? d.border_radius : s.border_radius;
+    /* Date-scoped offers: show what is stored, and which period the clock is
+       currently inside, so the owner can see the switch state before saving. */
+    var offerSchedule = parseOfferSchedule(s.offer_schedule);
+    fillOfferFields(offerSchedule);
+    renderOfferStatus(offerSchedule);
   }
+  /* ---------- Date-scoped offers (site_settings.offer_schedule) ----------
+     The console owns three periods, each with its own start, end, headline,
+     wording and price ranges. Saving serialises them to the single setting
+     the public site reads, so the Christmas -> new year -> standard switch
+     happens on the clock (West Africa Time) with nobody present. */
+  var OFFER_PERIODS = [
+    { id: "christmas-2026", prefix: "#off-christmas-", kind: "offer", label: "Christmas offer (40% / 25%)" },
+    { id: "new-year-2027", prefix: "#off-ny-", kind: "offer", label: "New year offer (50% off both)" },
+    { id: "standard-2027", prefix: "#off-std-", kind: "standard", label: "Standard pricing (no offer)" }
+  ];
+
+  function offerDefaults() {
+    var d = (window.AnaxxOffers && window.AnaxxOffers.DEFAULT_SCHEDULE) || { version: 1, timezone: "Africa/Lagos", periods: [] };
+    return JSON.parse(JSON.stringify(d));
+  }
+
+  function parseOfferSchedule(raw) {
+    if (!raw) return null;
+    var val = raw;
+    if (typeof val === "string") {
+      var t = val.trim();
+      if (!t) return null;
+      try { val = JSON.parse(t); } catch (e) { return null; }
+    }
+    if (!val || typeof val !== "object") return null;
+    if (!Array.isArray(val.periods) || !val.periods.length) return null;
+    return val;
+  }
+
+  function offerPeriodOf(schedule, id) {
+    var periods = (schedule && schedule.periods) || [];
+    for (var i = 0; i < periods.length; i++) {
+      if (periods[i] && periods[i].id === id) return periods[i];
+    }
+    return null;
+  }
+
+  function offersLiveText(schedule) {
+    if (!window.AnaxxOffers) return "the offer engine did not load, the live site is unaffected";
+    var o = window.AnaxxOffers.resolve(schedule, Date.now());
+    if (!o) return "no period covers this moment, so the site keeps its built-in Christmas strip";
+    if (o.kind === "standard") return "standard pricing, no offer strip (Starter " + (o.prices.starter || "?") + ", Growth " + (o.prices.growth || "?") + ")";
+    return o.label + " until " + o.endsFull + " (Starter " + (o.prices.starter || "?") + ", Growth " + (o.prices.growth || "?") + ")";
+  }
+
+  function renderOfferStatus(schedule) {
+    var el = $("#offers-live-value");
+    if (el) el.textContent = offersLiveText(schedule);
+  }
+
+  function fillOfferFields(schedule) {
+    var base = offerDefaults();
+    OFFER_PERIODS.forEach(function (meta) {
+      var row = offerPeriodOf(schedule, meta.id) || offerPeriodOf(base, meta.id) || {};
+      var strip = row.strip || {}, pricing = row.pricing || {}, prices = row.prices || {};
+      var set = function (suffix, value) {
+        var el = $(meta.prefix + suffix);
+        if (!el) return;
+        el.value = value == null ? "" : String(value);
+      };
+      set("start", row.starts_at || "");
+      set("end", row.ends_at || "");
+      set("starter", prices.starter || "");
+      set("growth", prices.growth || "");
+      set("kicker", strip.kicker || "");
+      set("note", strip.note || "");
+      set("terms", Array.isArray(strip.terms) ? strip.terms.join("\n") : (strip.terms || ""));
+      set("ctalabel", strip.cta_label || "");
+      set("ctamsg", strip.cta_message || "");
+      set("line", pricing.line || "");
+    });
+  }
+
+  /* Read the panel back into the exact JSON the public site consumes. The
+     engine's own defaults supply anything the panel does not expose (the
+     pricing footnote, the strip's aria label, kind, enabled). */
+  function buildOfferSchedule() {
+    var schedule = offerDefaults();
+    var out = { version: 1, timezone: "Africa/Lagos", periods: [] };
+    var errors = [];
+    OFFER_PERIODS.forEach(function (meta) {
+      var baseRow = offerPeriodOf(schedule, meta.id) || {};
+      var row = JSON.parse(JSON.stringify(baseRow));
+      var val = function (suffix) { var el = $(meta.prefix + suffix); return el ? String(el.value || "").trim() : ""; };
+      row.id = meta.id;
+      row.kind = meta.kind;
+      row.label = baseRow.label || meta.label;
+      row.starts_at = val("start");
+      row.ends_at = val("end");
+      row.prices = { starter: val("starter"), growth: val("growth") };
+      row.strip = row.strip || {};
+      row.pricing = row.pricing || {};
+      if (row.starts_at) {
+        var t = window.AnaxxOffers ? window.AnaxxOffers.toInstant(row.starts_at) : Date.parse(row.starts_at);
+        if (isNaN(t)) errors.push(meta.label + ": the start date is not readable (" + row.starts_at + ")");
+      }
+      if (row.ends_at) {
+        var e = window.AnaxxOffers ? window.AnaxxOffers.toInstant(row.ends_at) : Date.parse(row.ends_at);
+        if (isNaN(e)) errors.push(meta.label + ": the end date is not readable (" + row.ends_at + ")");
+        else if (row.starts_at && !isNaN(Date.parse(row.starts_at)) && e <= Date.parse(row.starts_at)) {
+          errors.push(meta.label + ": it ends before it starts");
+        }
+      }
+      if (meta.kind === "offer") {
+        row.strip.kicker = val("kicker");
+        row.strip.note = val("note");
+        row.strip.terms = val("terms").split(/\r?\n/).map(function (t) { return t.trim(); }).filter(Boolean);
+        row.strip.cta_label = val("ctalabel");
+        row.strip.cta_message = val("ctamsg");
+        row.pricing.line = val("line");
+        if (!row.prices.starter || !row.prices.growth) errors.push(meta.label + ": both price ranges are needed");
+      }
+      out.periods.push(row);
+    });
+    return { schedule: out, errors: errors };
+  }
+
   async function saveSettings() {
     var radiusInput = String($("#set-border-radius").value || "").trim();
     var radiusValue = radiusInput === "" ? 20 : Number(radiusInput);
@@ -1436,6 +1558,11 @@
       button_style: $("#set-button-style").value, heading_font: $("#set-heading-font").value,
       body_font: $("#set-body-font").value, border_radius: String(radiusValue)
     };
+    /* Offers by date. One JSON setting; the panel's fields are the source of
+       truth and the engine's defaults fill the parts the panel does not show. */
+    var offerBuilt = buildOfferSchedule();
+    if (offerBuilt.errors.length) throw new Error(offerBuilt.errors.join(". "));
+    map.offer_schedule = JSON.stringify(offerBuilt.schedule);
     await snapshot("site_settings", "all", Object.assign({}, cache.settings), "Auto-saved before settings update");
     for (var k in map) {
       var res = await db.from("site_settings").upsert({ key: k, value: map[k] }, { onConflict: "key" });
@@ -5249,6 +5376,17 @@
     $("#add-testimonial-btn").addEventListener("click", function () { testimonialForm(null); });
     $("#add-nav-btn").addEventListener("click", function () { navForm(null); });
     $("#add-social-btn").addEventListener("click", function () { socialForm(null); });
+    var offerDefaultsBtn = $("#offers-load-defaults");
+    if (offerDefaultsBtn) offerDefaultsBtn.addEventListener("click", function () {
+      fillOfferFields(offerDefaults());
+      renderOfferStatus(offerDefaults());
+      toast("Built-in schedule loaded into the fields. Press Save & publish settings to use it.");
+    });
+    var offerStatusBtn = $("#offers-refresh-status");
+    if (offerStatusBtn) offerStatusBtn.addEventListener("click", function () {
+      var built = buildOfferSchedule().schedule;
+      renderOfferStatus(built);
+    });
     $("#save-settings-btn").addEventListener("click", async function () { try { await saveSettings(); } catch (err) { toast("Error: " + err.message); } });
     /* Dashboard quick actions */
     var dashNewStore = $("#dashboard-new-store-btn");
