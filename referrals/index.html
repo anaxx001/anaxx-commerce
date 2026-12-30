@@ -24,7 +24,7 @@
 .ref-rate{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}
 .rate{border:1px solid var(--line);background:var(--white);border-radius:14px;padding:15px 19px;min-width:150px;box-shadow:var(--shadow)}
 .rate strong{display:block;color:var(--bronze);font-size:1.7rem}.rate span{color:var(--muted);font-size:.85rem}
-.ref-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px}
+.ref-grid{display:grid;grid-template-columns:minmax(0,760px);gap:18px;margin-top:24px}
 .ref-card{min-width:0;background:var(--white);border:1px solid var(--line);border-radius:var(--card-radius);padding:24px;box-shadow:var(--shadow);color:var(--ink)}
 .ref-card h2{font-size:1.55rem;margin:0 0 8px;color:var(--charcoal)}
 .ref-card>p{color:var(--muted);line-height:1.6}
@@ -97,7 +97,9 @@ html[data-theme="dark"] .ref-terms a{color:#E8BD91}
 <div class="ref-grid">
 <section class="ref-card">
 <h2>Become a referrer</h2><p>Open to anyone. No professional marketing experience required. Submit your details and we'll review your application.</p>
-<form id="application-form">
+<button class="ref-btn" id="agreement-open" type="button">Read partner agreement & apply</button>
+<form id="application-form" hidden>
+<input type="hidden" id="agreement-version"><input type="hidden" id="agreement-accepted-at"><textarea id="agreement-text-snapshot" hidden></textarea>
 <div class="field"><label for="app-name">Full name *</label><input id="app-name" required maxlength="120" autocomplete="name"></div>
 <div class="field"><label for="app-email">Email *</label><input id="app-email" type="email" required autocomplete="email"></div>
 <div class="field"><label for="app-whatsapp">WhatsApp number *</label><input id="app-whatsapp" type="tel" required maxlength="40" autocomplete="tel"><small class="field-hint">Please double-check this number before submitting. We will use it to contact you about the outcome of your application and, if approved, to send your referral details.</small></div>
@@ -105,25 +107,32 @@ html[data-theme="dark"] .ref-terms a{color:#E8BD91}
 <div class="field"><label>Where can you reach potential clients?</label><div class="checks"><label><input type="checkbox" name="channel" value="WhatsApp"> WhatsApp</label><label><input type="checkbox" name="channel" value="TikTok"> TikTok</label><label><input type="checkbox" name="channel" value="LinkedIn"> LinkedIn</label><label><input type="checkbox" name="channel" value="YouTube"> YouTube</label><label><input type="checkbox" name="channel" value="In person"> In person</label><label><input type="checkbox" name="channel" value="Other"> Other</label></div></div>
 <div class="field"><label for="app-audience">What kind of businesses can you introduce?</label><input id="app-audience" maxlength="300" placeholder="e.g. hair vendors, fashion retailers"></div>
 <div class="field"><label for="app-reason">Anything else you'd like us to know?</label><textarea id="app-reason" maxlength="1200"></textarea></div>
+<p class="field-hint" id="agreement-accepted-note" hidden>You have accepted the current Referral Partner Agreement. Your acceptance version and timestamp will be saved with your application.</p>
 <button class="ref-btn" id="apply-submit" type="submit">Submit application</button><div class="notice" id="application-message" role="status" hidden></div>
 </form>
 </section>
-<section class="ref-card">
-<h2>Refer a business</h2><p>Already approved? Submit a business introduction with your unique referral code.</p>
-<form id="lead-form">
-<div class="field"><label for="lead-code">Your referral code *</label><input id="lead-code" required maxlength="32" autocapitalize="characters"></div>
-<div class="field"><label for="lead-contact">Business contact name *</label><input id="lead-contact" required maxlength="120"></div>
-<div class="field"><label for="lead-business">Business name *</label><input id="lead-business" required maxlength="160"></div>
-<div class="field"><label for="lead-email">Business email</label><input id="lead-email" type="email"></div>
-<div class="field"><label for="lead-whatsapp">Business WhatsApp</label><input id="lead-whatsapp" maxlength="40"></div>
-<div class="field"><label for="lead-website">Website or public page</label><input id="lead-website" type="url" maxlength="500" placeholder="https://"></div>
-<div class="field"><label for="lead-country">Country</label><input id="lead-country" maxlength="80"></div>
-<div class="field"><label for="lead-notes">Context for the introduction</label><textarea id="lead-notes" maxlength="1200" placeholder="What might they need help with?"></textarea></div>
-<button class="ref-btn" id="lead-submit" type="submit">Send referral</button><div class="notice" id="lead-message" role="status" hidden></div>
-</form>
-</section>
+
 </div>
 <section class="ref-terms"><h2>Programme essentials</h2><ul><li>Standard commission is 20% of the eligible project fee received by Anaxx Commerce. A 30% founding rate applies only when confirmed at approval.</li><li>Commission is one-time, paid after the client completes payment. Refunds, cancellations, unpaid balances and pass-through expenses do not qualify.</li><li>Referrals must be new prospects and registered before they enter an active sales conversation with Anaxx Commerce.</li><li>Referrers must not guarantee results or misrepresent our services. Anaxx Commerce handles all pricing, client agreements and project delivery.</li><li>Participation is non-exclusive and does not create employment or agency status.</li></ul><p>Questions? Contact Anaxx Commerce through the <a href="../#contact" style="color:var(--ref-gold)">main website</a>.</p></section>
 </main>
+<div id="agreement-modal" class="agreement-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="agreement-title">
+ <section class="agreement-modal">
+  <div class="agreement-head"><div><span class="ref-kicker">PARTNER ONBOARDING</span><h2 id="agreement-title">Referral Partner Agreement</h2><p>Read the agreement before continuing to the application form.</p></div><button type="button" id="agreement-close" class="agreement-close" aria-label="Close">×</button></div>
+  <div id="agreement-body" class="agreement-body">Loading current agreement…</div>
+  <label class="agreement-consent"><input type="checkbox" id="agreement-consent"><span>I have read, understood and agree to the Anaxx Commerce Referral Partner Agreement above.</span></label>
+  <button type="button" class="ref-btn" id="agreement-accept" disabled>Accept and continue to application</button>
+  <div class="notice" id="agreement-message" role="status" hidden></div>
+ </section>
+</div>
+<style>
+.agreement-backdrop{position:fixed;inset:0;z-index:10060;background:rgba(10,9,7,.78);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+.agreement-backdrop[hidden]{display:none}.agreement-modal{width:min(100%,760px);max-height:92vh;display:flex;flex-direction:column;padding:24px;border:1px solid var(--line);border-radius:17px;background:var(--surface,#211f1a);color:var(--ink);box-shadow:0 24px 80px rgba(0,0,0,.4)}
+.agreement-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}.agreement-head h2{margin:7px 0;font-size:1.5rem;color:var(--charcoal)}.agreement-head p{margin:0;color:var(--muted);font-size:.86rem}.agreement-close{width:36px;height:36px;flex:0 0 36px;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--ink);font-size:1.25rem}
+.agreement-body{overflow-y:auto;white-space:pre-wrap;line-height:1.7;font-size:.88rem;color:var(--ink);padding:18px 4px;margin:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.agreement-consent{display:flex;gap:10px;align-items:flex-start;margin:4px 0 15px;font-size:.86rem;line-height:1.5;color:var(--ink)}.agreement-consent input{margin-top:3px;accent-color:var(--bronze);width:18px;height:18px;flex:0 0 18px}
+#agreement-accept:disabled{opacity:.5;cursor:not-allowed}
+html[data-theme="dark"] .agreement-head h2{color:#F5EFE0}html[data-theme="dark"] .agreement-head p{color:#D8CFB8}
+@media(max-width:600px){.agreement-modal{padding:18px}.agreement-body{font-size:.82rem}}
+</style>
 <script src="../assets/js/vendor/supabase-2.120.0.min.js"></script><script src="../assets/js/config.js"></script><script src="../assets/js/supabase-client.js"></script><script src="../assets/js/referrals-public.js"></script>
 </body></html>
