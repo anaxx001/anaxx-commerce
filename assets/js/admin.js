@@ -66,7 +66,7 @@
 
   /* ---------- Auth ---------- */
   function showLogin() { $("#login-screen").style.display = ""; $("#app-shell").style.display = "none"; }
-  function showApp() { $("#login-screen").style.display = "none"; $("#app-shell").style.display = ""; }
+  function showApp() { $("#login-screen").style.display = "none"; $("#app-shell").style.display = ""; refreshAdminAttentionCount(); }
 
   async function checkAdmin(userId) {
     /* Server-side role check via RLS: admin_users row must exist */
