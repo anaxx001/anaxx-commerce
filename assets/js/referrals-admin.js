@@ -186,7 +186,7 @@ function bind(){
    else if(b.dataset.rejectClientPayment)await reviewClientPayment(b.dataset.rejectClientPayment,false);
    else if(b.dataset.approveCommission)await approveCommission(b.dataset.approveCommission);
    else if(b.dataset.payCommission)await payCommission(b.dataset.payCommission);
-   else if(b.dataset.copyLink){if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(b.dataset.copyLink);toast("Referral link copied.");}else window.prompt("Copy referral link:",b.dataset.copyLink);}
+   
   }catch(err){toast(err.message||"Action failed.");}
  });
 }
