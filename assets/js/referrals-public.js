@@ -30,7 +30,7 @@ $("#lead-form").addEventListener("submit",async function(e){
   if(valid.error) throw valid.error;
   if(valid.data!==true) throw new Error("That referral code is invalid or inactive.");
   var row={referral_code:referralCode,contact_name:val("lead-contact"),business_name:val("lead-business"),email:val("lead-email").toLowerCase(),whatsapp:val("lead-whatsapp"),website:val("lead-website"),country:val("lead-country"),notes:val("lead-notes")};
-  var r=await db.from("referral_leads").insert([row]).select("id");
+  var r=await db.from("referral_leads").insert([row]);
   if(r.error) throw r.error;
   $("#lead-form").reset();$("#lead-code").value=referralCode;msg("lead-message","Referral submitted. Anaxx Commerce will take it from here.",true);
  }catch(err){msg("lead-message",err.message||"We couldn't submit this referral.",false);}
