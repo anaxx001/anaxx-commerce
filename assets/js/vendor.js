@@ -1336,7 +1336,7 @@
     var row = { store_id: state.store.id, submitted_by: state.user.id, category: $("#care-category").value, subject: contactValue("care-subject"), description: contactValue("care-description") };
     if (row.subject.length < 4 || row.description.length < 10) return stuckAlert("vendor-care-alert", "Add a subject and at least 10 characters of detail.", false);
     if (files.length > 3) return stuckAlert("vendor-care-alert", "Attach no more than 3 images.", false);
-    if (files.some(function(f){return !/^image\\/(jpeg|png|webp|gif)$/.test(f.type) || f.size > 5*1024*1024;})) return stuckAlert("vendor-care-alert", "Each attachment must be a JPG, PNG, WebP or GIF under 5 MB.", false);
+    if (files.some(function(f){return !/^image\/(jpeg|png|webp|gif)$/.test(f.type) || f.size > 5*1024*1024;})) return stuckAlert("vendor-care-alert", "Each attachment must be a JPG, PNG, WebP or GIF under 5 MB.", false);
     btn.disabled = true; btn.textContent = "Uploading…";
     try {
       var paths = [];
