@@ -38,9 +38,7 @@ html[data-theme="dark"] .field-hint{color:#D8CFB8}
 .field input:focus,.field textarea:focus{outline:2px solid var(--bronze);outline-offset:2px;border-color:var(--bronze)}
 .checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-top:8px}
 .checks label{display:flex;align-items:center;gap:9px;min-height:34px;margin:0;color:var(--ink);font-size:.88rem;line-height:1.35;cursor:pointer}
-.checks input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:0 0 18px;width:18px;height:18px;min-width:18px;min-height:18px;margin:0;border:1.5px solid var(--bronze);border-radius:4px;background:var(--white);display:grid;place-items:center}
-.checks input[type=checkbox]:checked{background:var(--bronze);border-color:var(--bronze)}
-.checks input[type=checkbox]:checked::after{content:"";width:8px;height:4px;border-left:2px solid #1C1B18;border-bottom:2px solid #1C1B18;transform:rotate(-45deg) translateY(-1px)}
+.checks input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;flex:0 0 18px;width:18px;height:18px;min-width:18px;min-height:18px;margin:0;padding:0;accent-color:var(--bronze);vertical-align:middle;cursor:pointer}
 .checks input[type=checkbox]:focus-visible{outline:2px solid var(--bronze);outline-offset:3px}
 .ref-btn{border:0;border-radius:var(--btn-radius);padding:13px 18px;background:var(--bronze-2);color:#1C1B18;font-weight:750;cursor:pointer;width:100%;min-height:46px}
 .ref-btn:hover{filter:brightness(.96)}
