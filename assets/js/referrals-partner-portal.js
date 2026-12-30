@@ -40,8 +40,8 @@ async function submitLead(e){
 async function savePayout(e){
  e.preventDefault();setBusy("payout-submit",true,"Save payout details");
  try{
-  var currency=value("pay-currency").toUpperCase();if(!/^[A-Z]{3}$/.test(currency))throw new Error("Enter a valid three-letter currency code, such as NGN or KES.");
-  var payload={country:value("pay-country"),payout_method:value("pay-method"),provider_name:value("pay-provider"),account_holder_name:value("pay-holder"),account_identifier:value("pay-identifier"),currency:currency,bank_code:value("pay-bank-code"),swift_bic:value("pay-swift"),additional_instructions:value("pay-notes")};
+  var currency=value("pay-currency").toUpperCase(),country=value("pay-country").toUpperCase(),method=value("pay-method");if(["NGN","KES","GHS","AED","SAR","USD","EUR"].indexOf(currency)<0)throw new Error("Choose one of the supported payout currencies.");if(["NG","KE","GH","AE","SA"].indexOf(country)<0)throw new Error("Choose one of the supported countries.");
+  var payload={country:country,payout_method:method,provider_name:value("pay-provider"),account_holder_name:value("pay-holder"),account_identifier:value("pay-identifier"),currency:currency,bank_code:method==="bank"?value("pay-bank-code"):"",swift_bic:method==="bank"?value("pay-swift"):"",additional_instructions:value("pay-notes")};
   var r=await db.rpc("referral_partner_save_payout_profile",{p_token_hash:tokenHash,p_payload:payload});if(r.error)throw r.error;
   $("pay-identifier").value="";showMessage("payout-message","Your payout details have been securely saved. The full account identifier is hidden from this portal after submission.",true);
   $("payout-summary").textContent="Payout profile saved. Updated "+new Date().toLocaleString()+".";
