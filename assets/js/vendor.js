@@ -1339,8 +1339,8 @@
     if (files.length > 3) return stuckAlert("vendor-care-alert", "Attach no more than 3 images.", false);
     if (files.some(function(f){return !/^image\/(jpeg|png|webp|gif)$/.test(f.type) || f.size > 5*1024*1024;})) return stuckAlert("vendor-care-alert", "Each attachment must be a JPG, PNG, WebP or GIF under 5 MB.", false);
     btn.disabled = true; btn.textContent = "Uploading…";
+    var paths = [];
     try {
-      var paths = [];
       for (var i=0;i<files.length;i++) {
         var f=files[i], id=(window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2);
         var ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
@@ -1357,7 +1357,10 @@
       $("#vendor-care-form").dataset.dirty = "0";
       stuckAlert("vendor-care-alert", "Request submitted. Reference: " + r.data.reference, true);
       await loadVendorTickets();
-    } catch (err) { stuckAlert("vendor-care-alert", "Could not submit your request: " + ((err && err.message) || "unknown error"), false); }
+    } catch (err) {
+      if (paths.length) { try { await db.storage.from("vendor-support").remove(paths); } catch (cleanupError) { if (window.console) console.warn("Could not clean up unused support attachments:", cleanupError); } }
+      stuckAlert("vendor-care-alert", "Could not submit your request: " + ((err && err.message) || "unknown error"), false);
+    }
     finally { btn.disabled = false; btn.textContent = "Submit to Anaxx"; }
   }
   async function openVendorTicket(id) {
@@ -1381,7 +1384,9 @@
       try {
         var ins=await db.from("vendor_support_messages").insert({ticket_id:id,author_id:state.user.id,author_role:"vendor",message:msg});
         if(ins.error)throw ins.error;
-        closeModal(); await loadVendorTickets(); toast("Reply sent.");
+        var reopen=await db.from("vendor_support_tickets").update({status:"open",updated_at:new Date().toISOString()}).eq("id",id);
+        if(reopen.error)throw reopen.error;
+        closeModal(); await loadVendorTickets(); toast("Reply sent. Anaxx has been notified.");
       } catch(err){toast("Could not send reply: "+((err&&err.message)||"unknown error"));btn.disabled=false;}
     });
   }
