@@ -25,7 +25,7 @@ function mount(){
 async function load(){
  if(!db)throw new Error("Database client unavailable.");
  var results=await Promise.all([
-  db.from("referral_applications").select("*").order("created_at",{ascending:false}),
+  db.from("referral_applications").select("*").eq("status","pending").order("created_at",{ascending:false}),
   db.from("referrers").select("*").order("created_at",{ascending:false}),
   db.from("referral_leads").select("*").order("created_at",{ascending:false}),
   db.from("referral_client_payments").select("*").order("paid_at",{ascending:false}),
@@ -34,7 +34,7 @@ async function load(){
  var names=["applications","referrers","leads","client payments","payouts"];
  results.forEach(function(r,i){if(r.error)throw new Error(names[i]+": "+r.error.message);});
  applications=results[0].data||[];referrers=results[1].data||[];leads=results[2].data||[];payments=results[3].data||[];payouts=results[4].data||[];
- loaded=true;$("#ref-last-refresh").textContent="Last refreshed "+new Date().toLocaleString();render();
+ loaded=true;$("#ref-last-refresh").textContent="Auto-refresh on · Last checked "+new Date().toLocaleString();render();
 }
 function stats(){
  $("#ref-stat-apps").textContent=applications.filter(function(x){return x.status==="pending";}).length;
@@ -81,7 +81,7 @@ function manageLead(l){
 async function approve(id){
  var a=applications.filter(function(x){return x.id===id;})[0];if(!a)return;
  var inner='<div class="ref-modal-field full"><label>Applicant</label><input value="'+esc(a.full_name+" · "+a.email)+'" disabled></div><div class="ref-modal-field full"><label for="ref-approve-rate">Commission rate</label><select id="ref-approve-rate" name="rate"><option value="0.2">Standard · 20%</option><option value="0.3">Founding · 30%</option></select></div>';
- openRefModal("Approve referral partner","Approve "+a.full_name+" and create their unique referral code.",inner,"You can send the WhatsApp invitation after approval. The applicant will not receive an automatic message.","Approve partner",async function(data,close){var referralCode=code(),rate=Number(data.get("rate"));var created=await db.from("referrers").insert([{application_id:a.id,full_name:a.full_name,email:a.email,whatsapp:a.whatsapp,country:a.country,referral_code:referralCode,commission_rate:rate,is_founding_partner:rate>=0.3,status:"active"}]).select("id").single();if(created.error)throw created.error;var upd=await db.from("referral_applications").update({status:"approved",reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pending").select("id");if(upd.error||!upd.data||!upd.data.length)throw upd.error||new Error("Partner created but application status did not update. Refresh before retrying.");close();await load();activeTab="referrers";render();toast("Partner approved. Code "+referralCode+" created.");});
+ openRefModal("Approve referral partner","Approve "+a.full_name+" and create their unique referral code.",inner,"You can send the WhatsApp invitation after approval. The applicant will not receive an automatic message.","Approve partner",async function(data,close){var referralCode=code(),rate=Number(data.get("rate"));var created=await db.from("referrers").insert([{application_id:a.id,full_name:a.full_name,email:a.email,whatsapp:a.whatsapp,country:a.country,referral_code:referralCode,commission_rate:rate,is_founding_partner:rate>=0.3,agreement_version:a.agreement_version,agreement_accepted_at:a.agreement_accepted_at,agreement_text_snapshot:a.agreement_text_snapshot,status:"active"}]).select("id").single();if(created.error)throw created.error;var upd=await db.from("referral_applications").delete().eq("id",id).select("id");if(upd.error||!upd.data||!upd.data.length)throw upd.error||new Error("Partner created but application could not be cleared. Refresh before retrying.");close();await load();activeTab="referrers";render();toast("Partner approved. Code "+referralCode+" created.");});
 }
 async function deleteApplication(id){
  var a=applications.filter(function(x){return x.id===id;})[0];if(!a)return;
@@ -96,7 +96,7 @@ async function deleteApplication(id){
 async function reject(id){
  var a=applications.filter(function(x){return x.id===id;})[0];if(!a)return;
  var inner='<div class="ref-modal-field full"><label for="ref-reject-reason">Internal reason (optional)</label><textarea id="ref-reject-reason" name="reason" maxlength="500" placeholder="Reason for the decision"></textarea></div>';
- openRefModal("Reject application","Reject "+a.full_name+"'s referral partner application. The application record will remain in history.",inner,"No automatic message will be sent to the applicant.","Reject application",async function(data,close){var q=await db.from("referral_applications").update({status:"rejected",reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pending").select("id");if(q.error||!q.data||!q.data.length)throw q.error||new Error("Application was already reviewed.");close();await load();toast("Application rejected.");},true);
+  openRefModal("Decline application","Decline "+a.full_name+" referral partner application. The application will be deleted.",inner,"Declined applications are removed rather than retained in this list.","Decline and delete",async function(data,close){var q=await db.from("referral_applications").delete().eq("id",id).eq("status","pending").select("id");if(q.error||!q.data||!q.data.length)throw q.error||new Error("Application was already handled or could not be deleted.");close();await load();toast("Application declined and deleted.");},true);
 }
 async function changeRate(id){
  var r=referrers.filter(function(x){return x.id===id;})[0];if(!r||r.status==="removed")return;
@@ -222,6 +222,7 @@ async function init(){
   $("#view-title").textContent="Referrals";
   $("#sidebar").classList.remove("open");
   load().catch(function(e){message("Could not load referral records: "+e.message,true);});
+  if(!window.AnaxxReferralAutoRefresh){window.AnaxxReferralAutoRefresh=true;window.setInterval(function(){if(!root||!document.body.contains(root)||root.style.display==="none"||document.visibilityState!=="visible")return;if($("#ref-modal")||$("#ref-ops-modal"))return;var a=document.activeElement;if(a&&root.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;load().catch(function(e){message("Background refresh failed: "+e.message,true);});},10000);}
  });
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
