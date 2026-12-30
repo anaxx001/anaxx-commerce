@@ -28,7 +28,7 @@ body{background:#FAF7F1;color:#2E2B25;color-scheme:light}.portal-wrap{width:min(
 <form id="lead-form">
 <div class="portal-field"><label for="lead-business">Business name *</label><input id="lead-business" required maxlength="160"></div>
 <div class="portal-field"><label for="lead-contact">Contact person's name *</label><input id="lead-contact" required maxlength="120"></div>
-<div class="portal-field"><label for="lead-country">Business country</label><input id="lead-country" maxlength="80"></div>
+<div class="portal-field"><label for="lead-country">Business country</label><select id="lead-country"><option value="">Select country (optional)</option><option value="NG">Nigeria</option><option value="KE">Kenya</option><option value="GH">Ghana</option><option value="AE">United Arab Emirates</option><option value="SA">Saudi Arabia</option></select></div>
 <div class="portal-field"><label for="lead-email">Business email</label><input id="lead-email" type="email" maxlength="180"></div>
 <div class="portal-field"><label for="lead-whatsapp">Business WhatsApp / phone</label><input id="lead-whatsapp" type="tel" maxlength="40"></div>
 <div class="portal-field"><label for="lead-website">Website or public business page</label><input id="lead-website" type="url" maxlength="500" placeholder="https://"></div>
@@ -41,12 +41,12 @@ body{background:#FAF7F1;color:#2E2B25;color-scheme:light}.portal-wrap{width:min(
 <h2>Payout registration</h2><p>Provide the bank account or mobile-money details where you want eligible referral commissions paid. You can update these details whenever necessary.</p>
 <div id="payout-summary" class="portal-note">No payout profile has been registered yet.</div>
 <form id="payout-form">
-<div class="portal-field"><label for="pay-country">Country *</label><input id="pay-country" required maxlength="80" autocomplete="country-name"></div>
+<div class="portal-field"><label for="pay-country">Country *</label><select id="pay-country" required><option value="">Select country</option><option value="NG">Nigeria</option><option value="KE">Kenya</option><option value="GH">Ghana</option><option value="AE">United Arab Emirates</option><option value="SA">Saudi Arabia</option></select></div>
 <div class="portal-field"><label for="pay-method">Payout method *</label><select id="pay-method"><option value="bank">Bank account</option><option value="mobile_money">Mobile money</option><option value="payment_platform">Payment platform / digital wallet</option></select></div>
 <div class="portal-field"><label for="pay-provider">Bank or wallet provider *</label><input id="pay-provider" required maxlength="120" placeholder="Bank / mobile money provider"></div>
 <div class="portal-field"><label for="pay-holder">Account holder's legal name *</label><input id="pay-holder" required maxlength="160"></div>
 <div class="portal-field"><label for="pay-identifier">Account number or mobile-money number *</label><input id="pay-identifier" required maxlength="120" autocomplete="off"></div>
-<div class="portal-field"><label for="pay-currency">Preferred payout currency *</label><input id="pay-currency" required maxlength="3" minlength="3" placeholder="e.g. NGN, KES, GHS" autocapitalize="characters"></div>
+<div class="portal-field"><label for="pay-currency">Preferred payout currency *</label><select id="pay-currency" required><option value="">Select currency</option><option value="NGN">NGN — Nigerian naira</option><option value="KES">KES — Kenyan shilling</option><option value="GHS">GHS — Ghanaian cedi</option><option value="AED">AED — UAE dirham</option><option value="SAR">SAR — Saudi riyal</option><option value="USD">USD — US dollar</option><option value="EUR">EUR — Euro</option></select></div>
 <div class="portal-field"><label for="pay-bank-code">Bank / branch code (if applicable)</label><input id="pay-bank-code" maxlength="80"></div>
 <div class="portal-field"><label for="pay-swift">SWIFT / BIC (if applicable)</label><input id="pay-swift" maxlength="20"></div>
 <div class="portal-field"><label for="pay-notes">Additional transfer instructions (optional)</label><textarea id="pay-notes" maxlength="500"></textarea></div>
