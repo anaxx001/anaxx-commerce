@@ -144,7 +144,7 @@ async function init(){
  bind();
  var nav=$("#nav-referrals");
  nav.addEventListener("click",function(){
-  $(".view").forEach(function(v){v.style.display=v===root?"":"none";});
+  $$(".view").forEach(function(v){v.style.display=v===root?"":"none";});
   $(".nav-btn[data-view]").forEach(function(b){b.classList.toggle("active",b===nav);});
   $("#view-title").textContent="Referrals";
   $("#sidebar").classList.remove("open");
