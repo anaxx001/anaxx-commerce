@@ -10,13 +10,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
-<script src="../assets/js/theme-init.js"></script>
 <link rel="stylesheet" href="../assets/css/main.css">
 <style>
 /* Referral form: minimal page-specific layout using the main site's design tokens. */
 .ref-wrap{width:min(980px,92%);margin:0 auto;padding:48px 0 64px}
 .ref-brand{display:flex;align-items:center;gap:12px;margin-bottom:34px;color:var(--charcoal);text-decoration:none;font-weight:700;letter-spacing:.08em}
-.ref-brand img{width:58px;height:auto}
+.ref-brand img{width:40px;height:40px;aspect-ratio:1/1;object-fit:contain;border-radius:50%;flex:0 0 40px;background:#0B0A09;border:1px solid rgba(201,169,106,.55);box-shadow:0 0 0 3px rgba(201,169,106,.10);box-sizing:border-box}
 .ref-hero{padding:24px 0 22px;max-width:760px}
 .ref-kicker{color:var(--bronze);text-transform:uppercase;letter-spacing:.16em;font-size:.75rem;font-weight:700}
 .ref-hero h1{font-size:clamp(2.25rem,6vw,4.2rem);line-height:1.06;margin:14px 0;color:var(--charcoal)}
@@ -69,18 +68,18 @@ html[data-theme="dark"] .field textarea::placeholder{color:#C4B99E;opacity:1}
 html[data-theme="dark"] .checks label{color:#EDE6D3}
 html[data-theme="dark"] .checks input[type=checkbox]{background:#14120E;border-color:#C9A96A}
 html[data-theme="dark"] .ref-terms a{color:#E8BD91}
-@media(max-width:760px){.ref-wrap{width:92%;padding:28px 0 48px}.ref-brand{margin-bottom:22px}.ref-brand img{width:48px}.ref-grid{grid-template-columns:1fr;gap:14px}.ref-card{padding:20px}.ref-hero{padding:18px 0}.ref-hero h1{font-size:clamp(2.15rem,10vw,3.2rem)}}
+@media(max-width:760px){.ref-wrap{width:92%;padding:28px 0 48px}.ref-brand{margin-bottom:22px}.ref-brand img{width:40px;height:40px}.ref-grid{grid-template-columns:1fr;gap:14px}.ref-card{padding:20px}.ref-hero{padding:18px 0}.ref-hero h1{font-size:clamp(2.15rem,10vw,3.2rem)}}
 @media(max-width:380px){.checks{grid-template-columns:1fr 1fr}.checks label{font-size:.82rem;gap:7px}}
 
 /* Non-form content contrast on the referral page's navy canvas. */
-.ref-brand{color:#F5EFE0!important}
-.ref-hero h1{color:#F5EFE0!important}
-.ref-hero>p{color:#D8CFB8!important}
-.ref-hero>p small{color:#D8CFB8!important}
-.ref-terms{color:#D8CFB8!important}
-.ref-terms h2{color:#F5EFE0!important}
-.ref-terms li{color:#EDE6D3!important}
-.ref-terms a{color:#E8BD91!important}
+.ref-brand{color:#1C1B18!important}
+.ref-hero h1{color:#1C1B18!important}
+.ref-hero>p{color:#514B40!important}
+.ref-hero>p small{color:#514B40!important}
+.ref-terms{color:#514B40!important}
+.ref-terms h2{color:#1C1B18!important}
+.ref-terms li{color:#2E2B25!important}
+.ref-terms a{color:#7A5A2E!important}
 
 </style>
 </head>
@@ -135,4 +134,25 @@ html[data-theme="dark"] .agreement-head h2{color:#F5EFE0}html[data-theme="dark"]
 @media(max-width:600px){.agreement-modal{padding:18px}.agreement-body{font-size:.82rem}}
 </style>
 <script src="../assets/js/vendor/supabase-2.120.0.min.js"></script><script src="../assets/js/config.js"></script><script src="../assets/js/supabase-client.js"></script><script src="../assets/js/referrals-public.js"></script>
+<style>
+/* Referral pages intentionally stay light on every device, regardless of OS theme. */
+html,body{background:#FAF7F1!important;color:#2E2B25!important;color-scheme:light}
+.ref-brand{color:#1C1B18!important}
+.ref-hero h1,.ref-card h2,.ref-terms h2{color:#1C1B18!important}
+.ref-hero p,.ref-card>p,.ref-terms{color:#514B40!important}
+.ref-terms li{color:#2E2B25!important}
+.ref-terms a{color:#765326!important}
+.ref-card,.rate{background:#FFFFFF!important;color:#2E2B25!important;border-color:#D8CFB8!important}
+.rate span,.field-hint{color:#514B40!important}
+.field label,.checks label{color:#25231F!important}
+.field input:not([type=checkbox]),.field textarea{background:#FFFFFF!important;color:#25231F!important;border-color:#B9AE94!important}
+.field input::placeholder,.field textarea::placeholder{color:#625B4F!important;opacity:1}
+.agreement-modal{background:#FFFEFB!important;color:#25231F!important;border-color:#D8CFB8!important}
+.agreement-head h2{color:#1C1B18!important}
+.agreement-head p{color:#514B40!important}
+.agreement-body{background:#FFFFFF!important;color:#25231F!important;border-color:#D8CFB8!important;font-size:.96rem;line-height:1.75}
+.agreement-consent{color:#25231F!important}
+.agreement-close{color:#25231F!important;border-color:#B9AE94!important}
+@media(max-width:600px){.agreement-body{font-size:.92rem;line-height:1.7}}
+</style>
 </body></html>
