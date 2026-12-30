@@ -16,7 +16,7 @@ $("#application-form").addEventListener("submit",async function(e){
   var row={full_name:val("app-name"),email:val("app-email").toLowerCase(),whatsapp:val("app-whatsapp"),country:val("app-country"),channels:Array.from(document.querySelectorAll("[name=channel]:checked")).map(function(x){return x.value;}),audience:val("app-audience"),reason:val("app-reason")};
   var r=await db.from("referral_applications").insert([row]);
   if(r.error) throw r.error;
-  $("#application-form").reset();msg("application-message","Application received. We'll review it and contact you with the next steps.",true);
+  $("#application-form").reset();msg("application-message","Thank you for your interest in the Anaxx Commerce Referral Programme. Your application has been received and is now under review. If approved, we will contact you using the WhatsApp number you provided. Please ensure that the number is accurate and active. We appreciate your interest and will be in touch once the review is complete.",true);
  }catch(err){msg("application-message",err.message||"We couldn't submit your application.",false);}
  finally{busy(btn,false,"Submit application");}
 });
