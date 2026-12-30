@@ -392,6 +392,8 @@
     paintStorePicker();
     await loadProducts();
     await loadCategories();
+    await loadVendorContact();
+    await loadVendorTickets();
   }
 
   async function renderPortal() {
