@@ -1358,7 +1358,7 @@
     el.innerHTML = '<h3 class="vendor-h2">Your requests</h3>' + state.tickets.map(function(t) {
       return '<article class="care-ticket"><div class="care-ticket-top"><strong>' + esc(t.reference) + '</strong><span class="badge badge-' + (t.status === "resolved" || t.status === "closed" ? "new" : "draft") + '">' + esc(ticketStatusLabel(t.status)) + '</span></div><strong>' + esc(t.subject) + '</strong><p class="hint">' + esc(t.category) + ' · ' + esc(ticketDate(t.updated_at || t.created_at)) + '</p><button type="button" class="btn btn-outline btn-sm" data-ticket-open="' + esc(t.id) + '">View conversation</button></article>';
     }).join("");
-    $("button[data-ticket-open]", el).forEach(function(b) { b.addEventListener("click", function(){ openVendorTicket(b.getAttribute("data-ticket-open")); }); });
+    $$("button[data-ticket-open]", el).forEach(function(b) { b.addEventListener("click", function(){ openVendorTicket(b.getAttribute("data-ticket-open")); }); });
   }
   async function submitVendorTicket(e) {
     e.preventDefault();
