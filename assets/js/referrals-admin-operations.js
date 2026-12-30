@@ -87,9 +87,9 @@ function sendCommissionNotice(e){
  if(!p){toast("Select a partner.");return;}
  if(!Number.isFinite(amount)||amount<=0||!/^[A-Z]{3}$/.test(currency)){toast("Enter a valid commission amount and three-letter currency.");return;}
  var msg=applyTemplate(settings.commission_message_template,{name:p.full_name,amount:amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),currency:currency,status:status==="paid"?"has been paid":"has been approved for payout"});
- if(settings.partner_relations_display_name)msg+="\\n\\n"+settings.partner_relations_display_name;
+ if(settings.partner_relations_display_name)msg+="\n\n"+settings.partner_relations_display_name;
  if(settings.partner_relations_whatsapp)msg+=" · WhatsApp: "+settings.partner_relations_whatsapp;
- msg+="\\n\\nANAXX COMMERCE";
+ msg+="\n\nANAXX COMMERCE";
  var phone=normalPhone(p.whatsapp);if(phone.length<10){toast("Partner WhatsApp number is not valid.");return;}
  window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(msg),"_blank","noopener");
 }
