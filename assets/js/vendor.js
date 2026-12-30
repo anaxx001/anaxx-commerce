@@ -70,7 +70,7 @@
 
   var db = null;
   var vendorRefreshTimer = null;
-  var state = { user: null, member: null, memberships: [], store: null, products: [], categories: [], categoriesMissing: false, contact: null, tickets: [], busy: false };
+  var state = { user: null, member: null, memberships: [], store: null, products: [], categories: [], categoriesMissing: false, contact: null, tickets: [], notifications: [], announcements: [], activity: [], busy: false };
 
   /* ---------- screens ---------- */
   function show(id) {
@@ -411,6 +411,7 @@
     await loadCategories();
     await loadVendorContact();
     await loadVendorTickets();
+    await loadVendorUpdates();
     startVendorTargetRefresh();
   }
 
@@ -422,7 +423,7 @@
       if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return;
       var contactForm = $("#vendor-contact-form"), careForm = $("#vendor-care-form");
       if ((contactForm && contactForm.dataset.dirty === "1") || (careForm && careForm.dataset.dirty === "1")) return;
-      try { await loadProducts(); await loadCategories(); await loadVendorContact(); await loadVendorTickets(); }
+      try { await loadProducts(); await loadCategories(); await loadVendorContact(); await loadVendorTickets(); await loadVendorUpdates(); }
       catch (err) { if (window.console) console.warn("Targeted vendor refresh failed:", err); }
     }, 15000);
   }
@@ -1385,6 +1386,51 @@
     });
   }
 
+
+  /* ---------- Vendor notifications, announcements and activity ---------- */
+  function updateDate(value) {
+    if (!value) return "—";
+    try { return new Date(value).toLocaleString(); } catch(e) { return String(value); }
+  }
+  async function loadVendorUpdates() {
+    if (!state.store || !state.user) return;
+    var results = await Promise.all([
+      db.from("console_notifications").select("id,title,body,event_type,entity_type,entity_id,read_at,created_at").eq("recipient_user_id",state.user.id).order("created_at",{ascending:false}).limit(30),
+      db.from("vendor_announcements").select("id,title,body,published_at,created_at").eq("status","published").order("published_at",{ascending:false}).limit(20),
+      db.from("store_activity_events").select("id,event_type,summary,created_at").eq("store_id",state.store.id).order("created_at",{ascending:false}).limit(25)
+    ]);
+    if (results[0].error) throw results[0].error;
+    if (results[1].error) throw results[1].error;
+    if (results[2].error) throw results[2].error;
+    state.notifications=results[0].data||[];
+    state.announcements=results[1].data||[];
+    state.activity=results[2].data||[];
+    renderVendorUpdates();
+  }
+  function renderVendorUpdates() {
+    var unread=state.notifications.filter(function(n){return !n.read_at;}).length;
+    var count=$("#vendor-unread-count");if(count)count.textContent=unread?"("+unread+" unread)":"";
+    var notes=$("#vendor-notifications");
+    if(notes) notes.innerHTML=state.notifications.length?state.notifications.map(function(n){
+      return '<article class="vendor-update'+(n.read_at?'':' is-unread')+'"><div><strong>'+esc(n.title)+'</strong><p>'+esc(n.body)+'</p><span class="hint">'+esc(updateDate(n.created_at))+'</span></div>'+(n.read_at?'':'<button type="button" class="btn btn-ghost btn-sm" data-vendor-read="'+esc(n.id)+'">Mark read</button>')+'</article>';
+    }).join(""):'<div class="empty">No notifications yet.</div>';
+    var ann=$("#vendor-announcements");
+    if(ann) ann.innerHTML=state.announcements.length?state.announcements.map(function(a){return '<article class="vendor-update"><div><strong>'+esc(a.title)+'</strong><p>'+esc(a.body)+'</p><span class="hint">'+esc(updateDate(a.published_at||a.created_at))+'</span></div></article>';}).join(""):'<div class="empty">No announcements at the moment.</div>';
+    var act=$("#vendor-activity");
+    if(act) act.innerHTML=state.activity.length?state.activity.map(function(a){return '<article class="vendor-update"><div><strong>'+esc(a.summary)+'</strong><span class="hint">'+esc(updateDate(a.created_at))+'</span></div></article>';}).join(""):'<div class="empty">No recent store activity recorded.</div>';
+    $("button[data-vendor-read]",notes).forEach(function(b){b.addEventListener("click",async function(){
+      b.disabled=true;var r=await db.from("console_notifications").update({read_at:new Date().toISOString()}).eq("id",b.getAttribute("data-vendor-read")).eq("recipient_user_id",state.user.id).select("id");
+      if(r.error||!r.data||!r.data.length){b.disabled=false;return toast("Could not mark notification as read.");}
+      var row=state.notifications.filter(function(n){return n.id===b.getAttribute("data-vendor-read");})[0];if(row)row.read_at=new Date().toISOString();renderVendorUpdates();
+    });});
+  }
+  async function markAllVendorNotificationsRead() {
+    var unread=state.notifications.filter(function(n){return !n.read_at;});if(!unread.length)return toast("No unread notifications.");
+    var r=await db.from("console_notifications").update({read_at:new Date().toISOString()}).eq("recipient_user_id",state.user.id).is("read_at",null).select("id");
+    if(r.error)return toast("Could not mark notifications as read: "+r.error.message);
+    state.notifications.forEach(function(n){if(!n.read_at)n.read_at=new Date().toISOString();});renderVendorUpdates();toast("All notifications marked as read.");
+  }
+
   /* ---------- password change ---------- */
   function wirePortal() {
     on("#signout-btn", "click", signOut);
@@ -1394,6 +1440,7 @@
     on("#modal", "click", function (e) { if (e.target === this) closeModal(); });
     on("#vendor-link-input", "focus", function () { this.select(); });
     on("#pending-signout-btn", "click", signOut);
+    on("#vendor-mark-all-read", "click", markAllVendorNotificationsRead);
 
     var contactForm = $("#vendor-contact-form");
     if (contactForm) {
