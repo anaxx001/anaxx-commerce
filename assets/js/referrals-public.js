@@ -11,14 +11,20 @@ async function loadAgreement(){
  if(!r.data||!r.data.version||!r.data.body)throw new Error("The current partner agreement is unavailable.");
  agreement=r.data;$("#agreement-title").textContent=agreement.title;$("#agreement-body").textContent=agreement.body;
 }
-$("#agreement-open").addEventListener("click",function(){if(!agreement){msg("agreement-message","The agreement is still loading. Please try again.",false);$("#agreement-modal").hidden=false;return;}$("#agreement-consent").checked=false;$("#agreement-accept").disabled=true;$("#agreement-modal").hidden=false;});
+$("#agreement-open").addEventListener("click",function(){if(!agreement){msg("agreement-message","The agreement is still loading. Please try again.",false);$("#agreement-modal").hidden=false;return;}$("#agreement-consent").checked=false;$("#agreement-signature").value="";$("#agreement-accept").disabled=true;$("#agreement-modal").hidden=false;});
 $("#agreement-close").addEventListener("click",function(){$("#agreement-modal").hidden=true;});
 $("#agreement-modal").addEventListener("click",function(e){if(e.target===$("#agreement-modal"))$("#agreement-modal").hidden=true;});
-$("#agreement-consent").addEventListener("change",function(){$("#agreement-accept").disabled=!this.checked;});
+function updateAcceptState(){var signature=val("agreement-signature");$("#agreement-accept").disabled=!$("#agreement-consent").checked||signature.length<2||signature.length>120;}
+$("#agreement-consent").addEventListener("change",updateAcceptState);
+$("#agreement-signature").addEventListener("input",updateAcceptState);
 $("#agreement-accept").addEventListener("click",function(){
  if(!agreement||!$("#agreement-consent").checked)return;
+ var signature=val("agreement-signature");
+ if(signature.length<2||signature.length>120){msg("agreement-message","Enter your full legal name (2–120 characters) as your acceptance signature.",false);return;}
  acceptedAt=new Date().toISOString();
  $("#agreement-version").value=agreement.version;$("#agreement-accepted-at").value=acceptedAt;$("#agreement-text-snapshot").value=agreement.body;
+ $("#app-name").value=signature;$("#app-name").readOnly=true;
+
  $("#application-form").hidden=false;$("#agreement-accepted-note").hidden=false;$("#agreement-open").textContent="Agreement accepted · Review agreement";$("#agreement-open").onclick=function(){$("#agreement-modal").hidden=false;};
  $("#agreement-modal").hidden=true;$("#application-form").scrollIntoView({behavior:"smooth",block:"start"});
 });
@@ -27,7 +33,7 @@ $("#application-form").addEventListener("submit",async function(e){
  try{
   if(!db)throw new Error("The form is temporarily unavailable. Please try again later.");
   if(!acceptedAt||!val("agreement-version")||!val("agreement-text-snapshot"))throw new Error("Read and accept the Referral Partner Agreement before applying.");
-  var row={full_name:val("app-name"),email:val("app-email").toLowerCase(),whatsapp:val("app-whatsapp"),country:val("app-country"),channels:Array.from(document.querySelectorAll("[name=channel]:checked")).map(function(x){return x.value;}),audience:val("app-audience"),reason:val("app-reason"),agreement_version:val("agreement-version"),agreement_accepted_at:val("agreement-accepted-at"),agreement_text_snapshot:$("#agreement-text-snapshot").value};
+  var row={full_name:val("app-name"),email:val("app-email").toLowerCase(),whatsapp:val("app-whatsapp"),country:val("app-country"),channels:Array.from(document.querySelectorAll("[name=channel]:checked")).map(function(x){return x.value;}),audience:val("app-audience"),reason:val("app-reason"),agreement_version:val("agreement-version"),agreement_accepted_at:val("agreement-accepted-at"),agreement_text_snapshot:$("#agreement-text-snapshot").value,agreement_signature:val("app-name")};
   var r=await db.from("referral_applications").insert([row]);
   if(r.error){
    if(r.error.code==="23505"||String(r.error.message||"").indexOf("referral_applications_email_pending_idx")!==-1){
