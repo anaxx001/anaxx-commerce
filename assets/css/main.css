@@ -2938,6 +2938,8 @@ section[id]{scroll-margin-top:var(--anchor-offset,92px)}
 
 /* deadline repeated by the countdown: dropped so the discount itself fits */
 .offer-bar .hs-term.is-ends{display:none}
+/* ...and the bullet that separated it, otherwise the bar ends on a dangling dot */
+.offer-bar .hs-dot.is-ends{display:none}
 @media(max-width:620px){
   .offer-bar .ob-terms{font-size:clamp(.68rem,2.9vw,.78rem)}
   /* seconds would push the terms into an ellipsis at 390; the bar still ticks every minute */
