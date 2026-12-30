@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-var db=null,root=null,loaded=false,applications=[],referrers=[],leads=[],payments=[],payouts=[],activeTab="applications";
+var db=null,root=null,loaded=false,applications=[],referrers=[],leads=[],payments=[],payouts=[],activeTab="applications",searchText="",statusFilter="all";
 var $=function(s,r){return (r||document).querySelector(s);};
 var all=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
 var esc=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};
@@ -49,7 +49,7 @@ function render(){
  var info={applications:["Applications","Review new partner applications and decide who to welcome.",["pending","approved","rejected"]],referrers:["Partners","Manage partner status, referral codes, commission rates and relationship actions.",["active","paused","removed"]],leads:["Business referrals","Track lead progress, agreed fees, verified payments and commission eligibility.",["new","contacted","qualified","converted","lost","duplicate"]],payments:["Client payments","Record and reconcile payments received outside the console. Only verified payments count.",["pending","verified","rejected"]],payouts:["Partner payouts","Historical records of referral commissions paid to partners.",[]]}[activeTab];
  $("#ref-section-title").textContent=info[0];$("#ref-section-help").textContent=info[1];
  all(".ref-tabs [data-ref-tab]",root).forEach(function(b){b.classList.toggle("active",b.dataset.refTab===activeTab);});
- var filter=$("#ref-status-filter");filter.innerHTML='<option value="all">All statuses</option>'+info[2].map(function(s){return '<option value="'+s+'">'+s.charAt(0).toUpperCase()+s.slice(1)+'</option>';}).join("");filter.value="all";
+ var filter=$("#ref-status-filter");filter.innerHTML='<option value="all">All statuses</option>'+info[2].map(function(s){return '<option value="'+s+'">'+s.charAt(0).toUpperCase()+s.slice(1)+'</option>';}).join("");filter.value=statusFilter;
  var head=$("#ref-table-head"),body=$("#ref-table-body");
  function pill(s){var v=String(s||"unknown").toLowerCase().replace(/[^a-z0-9_-]/g,"");return '<span class="ref-status ref-status-'+v+'">'+esc(String(s||"Unknown").replace(/_/g," "))+'</span>';}
  function empty(n,t,d){return '<tr><td colspan="'+n+'" class="ref-empty"><strong>'+t+'</strong><span>'+d+'</span></td></tr>';}
@@ -69,24 +69,26 @@ function render(){
   head.innerHTML="<tr><th>Paid on</th><th>Business</th><th>Amount</th><th>Reference</th><th>Notes</th></tr>";
   body.innerHTML=payouts.length?payouts.map(function(p){var l=leads.filter(function(x){return x.id===p.lead_id;})[0]||{};var r=referrers.filter(function(x){return x.referral_code===l.referral_code;})[0]||{};return '<tr><td>'+date(p.paid_at)+'</td><td><strong>'+esc(l.business_name||p.lead_id)+'</strong><span class="ref-sub">'+esc(r.full_name||l.referral_code||"Partner unavailable")+'</span></td><td>'+money(p.amount,p.currency)+'</td><td>'+esc(p.payment_reference||"—")+'</td><td>'+esc(p.notes||"—")+'</td></tr>';}).join(""):empty(5,"No partner payouts yet","Recorded commission payments will appear here.");
  }
- var q=($("#ref-search").value||"").trim().toLowerCase(),status=$("#ref-status-filter").value||"all",rows=all("#ref-table-body tr",root),shown=0;
+ var q=searchText,status=statusFilter,rows=all("#ref-table-body tr",root),shown=0;
  rows.forEach(function(row){var visible=(!q||row.textContent.toLowerCase().indexOf(q)>=0)&&(!row.dataset.status||status==="all"||row.dataset.status===status);row.hidden=!visible;if(visible&&!row.classList.contains("ref-empty"))shown++;});
  $("#ref-result-count").textContent=shown+" record"+(shown===1?"":"s");
 }
 
+function openRefModal(title,desc,inner,note,submitLabel,onSubmit,danger){
+ var old=$("#ref-custom-modal");if(old)old.remove();var wrap=document.createElement("div");wrap.id="ref-custom-modal";wrap.className="ref-modal-backdrop";
+ wrap.innerHTML='<section class="ref-modal" role="dialog" aria-modal="true" aria-labelledby="ref-custom-title"><div class="ref-modal-head"><div><span class="ref-modal-kicker">ANAXX COMMERCE · REFERRALS</span><h3 id="ref-custom-title">'+esc(title)+'</h3><p>'+esc(desc)+'</p></div><button type="button" class="ref-modal-close" data-ref-close aria-label="Close">×</button></div><form id="ref-custom-form" novalidate><div class="ref-modal-grid">'+inner+'</div>'+(note?'<div class="ref-modal-note">'+note+'</div>':"")+'<div class="ref-modal-actions"><button type="button" class="btn btn-outline btn-sm" data-ref-close>Cancel</button><button type="submit" class="btn '+(danger?"btn-danger":"btn-primary")+' btn-sm">'+submitLabel+'</button></div><div class="ref-modal-note ref-modal-error" id="ref-custom-error" hidden></div></form></section>';
+ document.body.appendChild(wrap);var form=$("#ref-custom-form",wrap);function close(){wrap.remove();}wrap.addEventListener("click",function(e){if(e.target===wrap||e.target.closest("[data-ref-close]"))close();});form.addEventListener("submit",async function(e){e.preventDefault();var b=$('button[type="submit"]',form);b.disabled=true;b.textContent="Saving…";var err=$("#ref-custom-error",form);err.hidden=true;try{await onSubmit(new FormData(form),close);}catch(ex){err.textContent=ex.message||"The action could not be completed.";err.hidden=false;b.disabled=false;b.textContent=submitLabel;}});var first=$("input:not([disabled]),select,textarea",form);if(first)first.focus();return form;
+}
+function manageLead(l){
+ var opts=["new","contacted","qualified","converted","lost","duplicate"].map(function(x){return '<option value="'+x+'" '+(l.status===x?"selected":"")+'>'+x.charAt(0).toUpperCase()+x.slice(1)+'</option>';}).join("");
+ var curr=["NGN","KES","GHS","USD","AED","SAR","BRL","MXN","GBP","EUR"].map(function(x){return '<option '+(l.currency===x?"selected":"")+'>'+x+'</option>';}).join("");
+ var rate=Number(l.commission_rate||0.2),paid=payments.filter(function(p){return p.lead_id===l.id&&p.verification_status==="verified";}).reduce(function(n,p){return n+Number(p.amount||0);},0);
+ openRefModal("Manage business referral","Update the client stage and agreed project fee for "+l.business_name+".",'<div class="ref-modal-field full"><label>Business</label><input value="'+esc(l.business_name)+'" disabled></div><div class="ref-modal-field"><label for="ref-lead-status">Lead stage</label><select id="ref-lead-status" name="status">'+opts+'</select></div><div class="ref-modal-field"><label for="ref-lead-fee">Agreed project fee</label><input id="ref-lead-fee" name="fee" type="number" min="0" step="0.01" value="'+Number(l.agreed_project_fee||0)+'" required></div><div class="ref-modal-field"><label for="ref-lead-currency">Currency</label><select id="ref-lead-currency" name="currency">'+curr+'</select></div><div class="ref-modal-field"><label for="ref-lead-rate">Partner commission rate</label><select id="ref-lead-rate" name="rate"><option value="0.2" '+(rate===.2?"selected":"")+'>20%</option><option value="0.3" '+(rate===.3?"selected":"")+'>30%</option></select></div><div class="ref-modal-field full"><label>Verified client payments received</label><input value="'+esc(money(paid,l.currency||"NGN"))+'" disabled></div>',"Verified payments are calculated from payment records. Commission becomes eligible only when the lead is converted and the verified total reaches the agreed project fee. Recording or verifying a payment is a separate action.", "Save referral",async function(data,close){var fee=Number(data.get("fee")),status=data.get("status"),currency=data.get("currency"),rate=Number(data.get("rate"));if(!Number.isFinite(fee)||fee<0)throw new Error("Enter a valid agreed project fee.");if(status==="converted"&&fee<=0)throw new Error("Set the agreed project fee before marking the client converted.");var verified=payments.filter(function(p){return p.lead_id===l.id&&p.verification_status==="verified";}).reduce(function(n,p){return n+Number(p.amount||0);},0);var full=fee>0&&verified+0.00001>=fee,eligible=status==="converted"&&full;var old=l.commission_status;if(old==="paid"&&(!eligible||Math.abs(fee*rate-Number(l.commission_amount))>.01))throw new Error("This commission has already been paid. Contact an administrator before changing the fee or rate.");var row={status:status,agreed_project_fee:fee,currency:currency,project_fee:verified,commission_rate:eligible?rate:0,commission_amount:eligible?Math.round(fee*rate*100)/100:0,commission_status:eligible?(old==="approved"||old==="paid"?old:"pending"):"not_eligible",converted_at:status==="converted"?(l.converted_at||new Date().toISOString()):null};var q=await db.from("referral_leads").update(row).eq("id",l.id).select("id");if(q.error||!q.data||!q.data.length)throw q.error||new Error("Referral could not be saved.");close();await load();toast(eligible?"Referral saved. Commission is ready for approval.":"Referral saved.");});
+}
 async function approve(id){
  var a=applications.filter(function(x){return x.id===id;})[0];if(!a)return;
- var rate=window.prompt("Commission rate for this referrer: enter 20 or 30.", "20");if(rate===null)return;rate=Number(rate);
- if(rate!==20&&rate!==30){toast("Enter 20 or 30.");return;}
- var referralCode=code();
- try{
-  var created=await db.from("referrers").insert([{application_id:a.id,full_name:a.full_name,email:a.email,whatsapp:a.whatsapp,country:a.country,referral_code:referralCode,commission_rate:rate/100,status:"active"}]).select("id").single();
-  if(created.error)throw created.error;
-  var upd=await db.from("referral_applications").update({status:"approved",reviewed_at:new Date().toISOString()}).eq("id",id).select("id");
-  if(upd.error)throw upd.error;
-  if(!upd.data||!upd.data.length)throw new Error("Referrer created but application status did not update. Refresh before retrying.");
-  await load();activeTab="referrers";render();toast("Approved. Code "+referralCode+" created.");
- }catch(e){toast("Approval failed: "+e.message);}
+ var inner='<div class="ref-modal-field full"><label>Applicant</label><input value="'+esc(a.full_name+" · "+a.email)+'" disabled></div><div class="ref-modal-field full"><label for="ref-approve-rate">Commission rate</label><select id="ref-approve-rate" name="rate"><option value="0.2">Standard · 20%</option><option value="0.3">Founding · 30%</option></select></div>';
+ openRefModal("Approve referral partner","Approve "+a.full_name+" and create their unique referral code.",inner,"You can send the WhatsApp invitation after approval. The applicant will not receive an automatic message.","Approve partner",async function(data,close){var referralCode=code(),rate=Number(data.get("rate"));var created=await db.from("referrers").insert([{application_id:a.id,full_name:a.full_name,email:a.email,whatsapp:a.whatsapp,country:a.country,referral_code:referralCode,commission_rate:rate,status:"active"}]).select("id").single();if(created.error)throw created.error;var upd=await db.from("referral_applications").update({status:"approved",reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pending").select("id");if(upd.error||!upd.data||!upd.data.length)throw upd.error||new Error("Partner created but application status did not update. Refresh before retrying.");close();await load();activeTab="referrers";render();toast("Partner approved. Code "+referralCode+" created.");});
 }
 async function reject(id){
  if(!window.confirm("Reject this referral application?"))return;
@@ -108,33 +110,18 @@ async function toggleRef(id){
 async function removeRef(id){
  var r=referrers.filter(function(x){return x.id===id;})[0];if(!r||r.status==="removed")return;
  var count=leads.filter(function(l){return l.referral_code===r.referral_code;}).length;
- var promptText="Remove "+r.full_name+" from the referral programme? Their access will be revoked and their code deactivated. "+(count?"Their "+count+" existing referral record(s), payment records and commission history will be preserved.":"No existing referrals will be deleted.")+" This action can be reversed only by an administrator."; 
- if(!window.confirm(promptText))return;
- var q=await db.from("referrers").update({status:"removed",removed_at:new Date().toISOString(),removed_reason:"Removed by administrator"}).eq("id",id).select("id");
- if(q.error||!q.data||!q.data.length){toast("Could not remove referrer: "+(q.error?q.error.message:"No row changed."));return;}await load();toast("Referrer removed. Historical records were preserved.");
+ var inner='<div class="ref-modal-field full"><label for="ref-remove-reason">Reason for removal</label><textarea id="ref-remove-reason" name="reason" maxlength="500" required placeholder="Add a short internal reason for the record."></textarea></div>';
+ openRefModal("Remove referral partner","This ends "+r.full_name+"'s active partnership and deactivates their referral code.",inner,(count?count+" existing referral record(s), payments and commission history will be preserved.":"No referral history will be deleted.")+" Historical records and outstanding obligations remain intact.","Remove partner",async function(data,close){var reason=String(data.get("reason")||"").trim();if(!reason)throw new Error("Add a reason so the removal is documented.");var q=await db.from("referrers").update({status:"removed",removed_at:new Date().toISOString(),removed_reason:reason}).eq("id",id).neq("status","removed").select("id");if(q.error||!q.data||!q.data.length)throw q.error||new Error("Partner could not be removed.");close();await load();toast("Partner removed. Historical records preserved.");},true);
 }
 async function deleteRef(id){
  var r=referrers.filter(function(x){return x.id===id;})[0];if(!r)return;
  var count=leads.filter(function(l){return l.referral_code===r.referral_code;}).length;
- if(count){toast("Deletion blocked: this partner has "+count+" referral record(s). Use Remove to revoke access while preserving history.");return;}
- if(!window.confirm("Permanently delete "+r.full_name+"? This cannot be undone. Their application record will remain, but the referrer profile and code will be deleted."))return;
- if(!window.confirm("Final confirmation: permanently delete "+r.full_name+"?"))return;
- var q=await db.from("referrers").delete().eq("id",id).select("id");
- if(q.error||!q.data||!q.data.length){toast("Could not delete referrer: "+(q.error?q.error.message:"No row changed."));return;}await load();toast("Referrer permanently deleted.");
+ if(count){toast("Deletion blocked: "+count+" referral record(s) exist. Use Remove to preserve history.");return;}
+ var inner='<div class="ref-modal-field full"><label for="ref-delete-confirm">Type DELETE to confirm</label><input id="ref-delete-confirm" name="confirm" autocomplete="off" placeholder="DELETE" required></div>';
+ openRefModal("Permanently delete partner","This permanently deletes "+r.full_name+"'s partner profile and referral code. Their original application remains in the application history.",inner,"This cannot be undone. The database independently blocks deletion if referral history exists.","Permanently delete",async function(data,close){if(String(data.get("confirm")||"").trim()!=="DELETE")throw new Error("Type DELETE exactly to confirm.");var q=await db.from("referrers").delete().eq("id",id).select("id");if(q.error||!q.data||!q.data.length)throw q.error||new Error("Partner could not be deleted.");close();await load();toast("Partner profile permanently deleted.");},true);
 }
-async function saveLead(id){
- var l=leads.filter(function(x){return x.id===id;})[0];if(!l)return;
- var status=$('[data-lead-status="'+id+'"]',root).value,fee=Number($('[data-fee="'+id+'"]',root).value),currency=$('[data-currency="'+id+'"]',root).value,rate=Number($('[data-lead-rate="'+id+'"]',root).value);
- if(!Number.isFinite(fee)||fee<0){toast("Enter a valid project fee.");return;}
- var r=referrers.filter(function(x){return x.referral_code===l.referral_code;})[0];
- var isConverted=status==="converted",eligible=isConverted&&fee>0;
- var row={status:status,project_fee:fee,currency:currency,commission_rate:eligible?rate:0,commission_amount:eligible?Math.round(fee*rate*100)/100:0,commission_status:eligible?(l.commission_status==="approved"&&Number(l.project_fee)===fee&&Number(l.commission_rate)===rate&&l.currency===currency?"approved":"pending"):"not_eligible",converted_at:isConverted?(l.converted_at||new Date().toISOString()):null};
- if(isConverted&&fee<=0){toast("Enter the actual project fee received before marking this lead converted.");return;}
- if(eligible&&!r){toast("The referrer code could not be matched. Check the referrer record.");return;}
- if(eligible&&!$('[data-lead-rate="'+id+'"]',root).value)row.commission_rate=Number(r.commission_rate);
- var q=await db.from("referral_leads").update(row).eq("id",id).select("id");
- if(q.error||!q.data||!q.data.length){toast("Could not save lead: "+(q.error?q.error.message:"No row changed."));return;}await load();toast("Lead and commission updated.");
-}
+async function saveLead(id){var l=leads.filter(function(x){return x.id===id;})[0];if(l)manageLead(l);}
+
 function currencyForCountry(country){
  var c=String(country||"").trim().toLowerCase();
  var map={"nigeria":"NGN","ng":"NGN","kenya":"KES","ke":"KES","ghana":"GHS","gh":"GHS","united arab emirates":"AED","uae":"AED","saudi arabia":"SAR","saudi":"SAR","brazil":"BRL","br":"BRL","mexico":"MXN","mx":"MXN","united states":"USD","usa":"USD","us":"USD","united kingdom":"GBP","uk":"GBP","gb":"GBP"};
@@ -168,32 +155,28 @@ function addClientPayment(id){
  var first=$('[name="amount"]',form);if(first)first.focus();
 }
 async function reviewClientPayment(id,verified){
- var p=payments.filter(function(x){return x.id===id;})[0];if(!p)return;
- if(!window.confirm(verified?"Confirm this payment has cleared in Anaxx's account?":"Reject this payment record?"))return;
- var q=await db.from("referral_client_payments").update({verification_status:verified?"verified":"rejected",verified_at:verified?new Date().toISOString():null}).eq("id",id).eq("verification_status","pending").select("id");
- if(q.error||!q.data||!q.data.length){toast("Could not update payment: "+(q.error?q.error.message:"Already reviewed."));return;}
- if(verified){var total=payments.filter(function(x){return x.lead_id===p.lead_id&&x.verification_status==="verified";}).reduce(function(n,x){return n+Number(x.amount||0);},Number(p.amount));var u=await db.from("referral_leads").update({project_fee:total}).eq("id",p.lead_id);if(u.error){toast("Payment verified; received total update failed: "+u.error.message);await load();return;}}
- await load();toast(verified?"Payment verified; received total updated.":"Payment rejected.");
+ var p=payments.filter(function(x){return x.id===id;})[0];if(!p)return;var l=leads.filter(function(x){return x.id===p.lead_id;})[0]||{};
+ var inner='<div class="ref-modal-field full"><label>Client</label><input value="'+esc(l.business_name||"Unknown client")+'" disabled></div><div class="ref-modal-field"><label>Payment amount</label><input value="'+esc(money(p.amount,p.currency))+'" disabled></div><div class="ref-modal-field"><label>Payment method</label><input value="'+esc(p.payment_method||"")+'" disabled></div><div class="ref-modal-field full"><label>Transaction reference</label><input value="'+esc(p.payment_reference||"Not provided")+'" disabled></div>';
+ openRefModal(verified?"Verify client payment":"Reject payment record",verified?"Confirm this payment has cleared in Anaxx Commerce's account.":"This payment will not count toward the client's verified received total.",inner,"Only verify after checking the actual account or payment channel.","Confirm",async function(data,close){var q=await db.from("referral_client_payments").update({verification_status:verified?"verified":"rejected",verified_at:verified?new Date().toISOString():null}).eq("id",id).eq("verification_status","pending").select("id");if(q.error||!q.data||!q.data.length)throw q.error||new Error("This payment has already been reviewed.");if(verified){var totals=await db.from("referral_client_payments").select("amount").eq("lead_id",p.lead_id).eq("verification_status","verified");if(totals.error)throw totals.error;var total=(totals.data||[]).reduce(function(n,x){return n+Number(x.amount||0);},0);var current=leads.filter(function(x){return x.id===p.lead_id;})[0];if(current){var fee=Number(current.agreed_project_fee||0),full=fee>0&&total+0.00001>=fee,eligible=current.status==="converted"&&full,rate=Number(current.commission_rate||.2);var upd=await db.from("referral_leads").update({project_fee:total,commission_rate:eligible?rate:0,commission_amount:eligible?Math.round(fee*rate*100)/100:0,commission_status:eligible?(current.commission_status==="approved"||current.commission_status==="paid"?current.commission_status:"pending"):"not_eligible"}).eq("id",current.id);if(upd.error)throw upd.error;}}close();await load();toast(verified?"Payment verified and received total recalculated.":"Payment rejected.");},!verified);
 }
+
 async function approveCommission(id){
  var l=leads.filter(function(x){return x.id===id;})[0];if(!l)return;
- if(!window.confirm("Approve "+money(l.commission_amount,l.currency)+" commission for "+l.business_name+"?"))return;
- var r=await db.from("referral_leads").update({commission_status:"approved"}).eq("id",id).eq("status","converted").eq("commission_status","pending").select("id");
- if(r.error||!r.data||!r.data.length){toast("Could not approve commission: "+(r.error?r.error.message:"The lead may have changed."));return;}await load();toast("Commission approved for payout.");
+ var paid=payments.filter(function(p){return p.lead_id===id&&p.verification_status==="verified";}).reduce(function(n,p){return n+Number(p.amount||0);},0),fee=Number(l.agreed_project_fee||0);
+ if(l.status!=="converted"||fee<=0||paid+0.00001<fee){toast("Commission requires a converted client and verified payment of the full agreed fee.");return;}
+ var inner='<div class="ref-modal-field"><label>Agreed project fee</label><input value="'+esc(money(fee,l.currency))+'" disabled></div><div class="ref-modal-field"><label>Verified received</label><input value="'+esc(money(paid,l.currency))+'" disabled></div><div class="ref-modal-field full"><label>Partner commission</label><input value="'+esc(money(l.commission_amount,l.currency))+'" disabled></div>';
+ openRefModal("Approve partner commission","Approve the commission for "+l.business_name+".",inner,"This marks the commission ready for payout. It does not transfer money.","Approve commission",async function(data,close){var q=await db.from("referral_leads").update({commission_status:"approved"}).eq("id",id).eq("status","converted").eq("commission_status","pending").select("id");if(q.error||!q.data||!q.data.length)throw q.error||new Error("Commission could not be approved. Refresh and review the latest record.");close();await load();toast("Commission approved for payout.");});
 }
 async function payCommission(id){
  var l=leads.filter(function(x){return x.id===id;})[0];if(!l)return;
- if(!window.confirm("Record payout of "+money(l.commission_amount,l.currency)+" for "+l.business_name+"?"))return;
- var reference=window.prompt("Payment reference (optional):","");if(reference===null)return;
- var notes=window.prompt("Payout note (optional):","");if(notes===null)return;
- var r=await db.rpc("record_referral_payout",{p_lead_id:id,p_payment_reference:reference,p_notes:notes});
- if(r.error){toast("Payout not recorded: "+r.error.message);return;}await load();activeTab="payouts";render();toast("Payout recorded.");
+ var inner='<div class="ref-modal-field full"><label>Commission amount</label><input value="'+esc(money(l.commission_amount,l.currency))+'" disabled></div><div class="ref-modal-field full"><label for="ref-payout-reference">Payment reference (optional)</label><input id="ref-payout-reference" name="reference" maxlength="120" placeholder="Transfer reference or receipt ID"></div><div class="ref-modal-field full"><label for="ref-payout-notes">Internal note (optional)</label><textarea id="ref-payout-notes" name="notes" maxlength="1000" placeholder="Reconciliation details"></textarea></div>';
+ openRefModal("Record partner payout","Record this commission only after you have actually paid the partner through the agreed payment channel.",inner,"This records the payout in the console; it does not send or transfer money.","Record payout",async function(data,close){var q=await db.rpc("record_referral_payout",{p_lead_id:id,p_payment_reference:String(data.get("reference")||"").trim(),p_notes:String(data.get("notes")||"").trim()});if(q.error)throw q.error;close();await load();activeTab="payouts";render();toast("Partner payout recorded.");});
 }
 function bind(){
  root.addEventListener("click",async function(e){
   var b=e.target.closest("button");if(!b)return;
   try{
-   if(b.dataset.refTab){activeTab=b.dataset.refTab;render();}
+   if(b.dataset.refTab){activeTab=b.dataset.refTab;searchText="";statusFilter="all";$("#ref-search").value="";render();}
    else if(b.id==="ref-refresh"){b.disabled=true;try{await load();message("Referral records refreshed.");}finally{b.disabled=false;}}
    else if(b.dataset.manageLead){var lead=leads.filter(function(x){return x.id===b.dataset.manageLead;})[0];if(lead)manageLead(lead);}
    else if(b.dataset.addClientPayment)await addClientPayment(b.dataset.addClientPayment);
@@ -215,7 +198,7 @@ function bind(){
 async function init(){
  mount();style();db=window.AnaxxDB&&window.AnaxxDB.getClient();if(!db)return;
  bind();
- $("#ref-search").addEventListener("input",render);$("#ref-status-filter").addEventListener("change",render);
+ $("#ref-search").addEventListener("input",function(){searchText=this.value.trim().toLowerCase();render();});$("#ref-status-filter").addEventListener("change",function(){statusFilter=this.value;render();});
  var nav=$("#nav-referrals");
  nav.addEventListener("click",function(){
   all(".view").forEach(function(v){v.style.display=v===root?"":"none";});
