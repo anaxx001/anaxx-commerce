@@ -422,7 +422,7 @@
       if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return;
       var contactForm = $("#vendor-contact-form"), careForm = $("#vendor-care-form");
       if ((contactForm && contactForm.dataset.dirty === "1") || (careForm && careForm.dataset.dirty === "1")) return;
-      try { await loadProducts(); await loadCategories(); await loadVendorContact(); await loadVendorTickets(); }
+      try { await loadProducts(); await loadCategories(); await loadVendorContact(); await loadVendorTickets(); await refreshVendorReplyCount(); }
       catch (err) { if (window.console) console.warn("Targeted vendor refresh failed:", err); }
     }, 15000);
   }
@@ -1311,6 +1311,18 @@
   function ticketStatusLabel(value) {
     return ({open:"Open",in_progress:"In progress",waiting_vendor:"Waiting for you",resolved:"Resolved",closed:"Closed"})[value] || value;
   }
+  async function refreshVendorReplyCount() {
+    if(!db||!state.store)return;
+    try{
+      var r=await db.from("vendor_support_tickets").select("id,vendor_support_messages(author_role,created_at)").eq("store_id",state.store.id).limit(100);
+      if(r.error)throw r.error;
+      var key="anaxx.vendor.support.seen."+state.store.id,seen={};
+      try{seen=JSON.parse(localStorage.getItem(key)||"{}")||{};}catch(e){seen={};}
+      var count=0;(r.data||[]).forEach(function(t){(t.vendor_support_messages||[]).forEach(function(m){if(m.author_role==="admin"&&(!seen[t.id]||new Date(m.created_at).getTime()>new Date(seen[t.id]).getTime()))count++;});});
+      var badge=$("#vendor-alert-count");if(badge)badge.textContent=String(count);
+      var btn=$("#vendor-alerts");if(btn)btn.title=count+" unread Anaxx support replies";
+    }catch(e){if(window.console)console.warn("Vendor reply count failed:",e);}
+  }
   async function loadVendorTickets() {
     if (!state.store) return;
     var el = $("#vendor-care-tickets");
@@ -1322,6 +1334,7 @@
     }
     state.tickets = r.data || [];
     renderVendorTickets();
+    await refreshVendorReplyCount();
   }
   function renderVendorTickets() {
     var el = $("#vendor-care-tickets");
@@ -1379,7 +1392,9 @@
     var body = '<div class="care-thread"><p><strong>' + esc(t.reference) + ' · ' + esc(ticketStatusLabel(t.status)) + '</strong></p><p>' + esc(t.description) + '</p>' + attachmentHtml +
       (r.data || []).map(function(m){return '<div class="care-message"><strong>' + (m.author_role === "admin" ? "Anaxx" : "You") + '</strong><p>' + esc(m.message) + '</p><span class="hint">' + esc(ticketDate(m.created_at)) + '</span></div>';}).join("") +
       '</div><form id="care-reply-form"><div class="field"><label for="care-reply">Add a message</label><textarea id="care-reply" rows="3" maxlength="8000" required></textarea></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="care-close">Close</button><button class="btn btn-primary">Send reply</button></div></form>';
+    try{var key="anaxx.vendor.support.seen."+state.store.id,seen=JSON.parse(localStorage.getItem(key)||"{}")||{};var latest=(r.data||[]).filter(function(m){return m.author_role==="admin";}).reduce(function(max,m){return !max||new Date(m.created_at)>new Date(max)?m.created_at:max;},seen[id]||null);if(latest){seen[id]=latest;localStorage.setItem(key,JSON.stringify(seen));}}catch(e){}
     openModal("Support request · " + t.reference, body);
+    refreshVendorReplyCount();
     $("#care-close").addEventListener("click",closeModal);
     $("#care-reply-form").addEventListener("submit",async function(e){
       e.preventDefault(); var msg=$("#care-reply").value.trim(); if(!msg)return;
@@ -1402,6 +1417,7 @@
   /* ---------- password change ---------- */
   function wirePortal() {
     on("#signout-btn", "click", signOut);
+    on("#vendor-alerts","click",function(){var card=$("#vendor-care-card");if(card)card.scrollIntoView({behavior:"smooth",block:"start"});});
     on("#vendor-store-pick", "change", function () { switchStore(this.value); });
     on("#add-product-btn", "click", function () { productForm(null); });
     on("#modal-close", "click", closeModal);

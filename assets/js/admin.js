@@ -47,6 +47,21 @@
   var db = null, user = null, currentView = "dashboard";
   var cache = { services: [], portfolio: [], pricing: [], faqs: [], testimonials: [], nav: [], socials: [], sections: [], enquiries: [], settings: {}, revisions: [], storeCategories: [], storeCategoriesMissing: false, intakes: [], intakesMissing: false, intakesMessage: "", applications: [], applicationsMissing: false, applicationsMessage: "", internalDocs: [], internalMissing: false, internalMessage: "", supportTickets: [], clientSupportTickets: [] };
 
+  async function refreshAdminAttentionCount() {
+    if (!db || !user) return;
+    try {
+      var results=await Promise.all([
+        db.from("vendor_applications").select("id",{count:"exact",head:true}).eq("status","new"),
+        db.from("enquiries").select("id",{count:"exact",head:true}).eq("status","new"),
+        db.from("client_intakes").select("id",{count:"exact",head:true}).eq("status","new"),
+        db.from("vendor_support_tickets").select("id",{count:"exact",head:true}).in("status",["open","in_progress"])
+      ]);
+      var count=results.reduce(function(n,r){return n+(r.error?0:(r.count||0));},0);
+      var badge=$("#admin-alert-count");if(badge)badge.textContent=String(count);
+      var btn=$("#admin-alerts");if(btn)btn.title=count+" new applications, enquiries, intakes or active vendor support tickets";
+    }catch(e){if(window.console)console.warn("Admin attention count failed:",e);}
+  }
+
   /* ---------- Auth ---------- */
   function showLogin() { $("#login-screen").style.display = ""; $("#app-shell").style.display = "none"; }
   function showApp() { $("#login-screen").style.display = "none"; $("#app-shell").style.display = ""; }
@@ -159,6 +174,7 @@
         if (dirtyForm) return;
         adminRefreshRunning = true;
         try {
+          await refreshAdminAttentionCount();
           if (currentView === "dashboard") {
             var en = await db.from("enquiries").select("*").order("created_at", {ascending:false}).limit(200);
             if (!en.error) { cache.enquiries = en.data || []; await loadApplications(); renderDashboard(); }
@@ -5739,6 +5755,7 @@
         syncTheme();
       });
     }
+    var alertsBtn=$("#admin-alerts");if(alertsBtn)alertsBtn.addEventListener("click",function(){switchView("support");});
     initAuth();
   });
 })();
