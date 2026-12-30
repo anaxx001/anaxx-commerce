@@ -54,7 +54,9 @@
         db.from("vendor_applications").select("id",{count:"exact",head:true}).eq("status","new"),
         db.from("enquiries").select("id",{count:"exact",head:true}).eq("status","new"),
         db.from("client_intakes").select("id",{count:"exact",head:true}).eq("status","new"),
-        db.from("vendor_support_tickets").select("id",{count:"exact",head:true}).in("status",["open","in_progress"])
+        db.from("referral_applications").select("id",{count:"exact",head:true}).eq("status","pending"),
+        db.from("vendor_support_tickets").select("id",{count:"exact",head:true}).in("status",["open","in_progress"]),
+        db.from("client_project_support_tickets").select("id",{count:"exact",head:true}).in("status",["open","in_progress","waiting_client"])
       ]);
       var count=results.reduce(function(n,r){return n+(r.error?0:(r.count||0));},0);
       var badge=$("#admin-alert-count");if(badge)badge.textContent=String(count);
@@ -5755,7 +5757,7 @@
         syncTheme();
       });
     }
-    var alertsBtn=$("#admin-alerts");if(alertsBtn)alertsBtn.addEventListener("click",function(){switchView("support");});
+    var alertsBtn=$("#admin-alerts");if(alertsBtn)alertsBtn.addEventListener("click",function(){switchView("dashboard");});
     initAuth();
   });
 })();
