@@ -69,8 +69,10 @@ function render(){
   head.innerHTML="<tr><th>Paid on</th><th>Business</th><th>Amount</th><th>Reference</th><th>Notes</th></tr>";
   body.innerHTML=payouts.length?payouts.map(function(p){var l=leads.filter(function(x){return x.id===p.lead_id;})[0]||{};var r=referrers.filter(function(x){return x.referral_code===l.referral_code;})[0]||{};return '<tr><td>'+date(p.paid_at)+'</td><td><strong>'+esc(l.business_name||p.lead_id)+'</strong><span class="ref-sub">'+esc(r.full_name||l.referral_code||"Partner unavailable")+'</span></td><td>'+money(p.amount,p.currency)+'</td><td>'+esc(p.payment_reference||"—")+'</td><td>'+esc(p.notes||"—")+'</td></tr>';}).join(""):empty(5,"No partner payouts yet","Recorded commission payments will appear here.");
  }
- var q=searchText,status=statusFilter,rows=all("#ref-table-body tr",root),shown=0;
- rows.forEach(function(row){var visible=(!q||row.textContent.toLowerCase().indexOf(q)>=0)&&(!row.dataset.status||status==="all"||row.dataset.status===status);row.hidden=!visible;if(visible&&!row.classList.contains("ref-empty"))shown++;});
+ var q=searchText,status=statusFilter,rows=all("#ref-table-body tr",root),dataRows=rows.filter(function(row){return !!row.dataset.status;}),shown=0,empty=$("#ref-filter-empty",root);
+ if(empty)empty.remove();
+ rows.forEach(function(row){if(row.classList.contains("ref-empty")){row.hidden=dataRows.length>0;return;}var visible=(!q||row.textContent.toLowerCase().indexOf(q)>=0)&&(status==="all"||row.dataset.status===status);row.hidden=!visible;if(visible)shown++;});
+ if(dataRows.length&&!shown){var tr=document.createElement("tr");tr.id="ref-filter-empty";tr.innerHTML='<td colspan="8" class="ref-empty"><strong>No matching records</strong><span>Try another search term or clear the status filter.</span></td>';body.appendChild(tr);}
  $("#ref-result-count").textContent=shown+" record"+(shown===1?"":"s");
 }
 
