@@ -8,9 +8,6 @@ function hex(b){return Array.from(new Uint8Array(b)).map(function(x){return x.to
 async function hash(s){return hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)));}
 function randomToken(){var b=new Uint8Array(32);crypto.getRandomValues(b);return hex(b);}
 function normalPhone(s){var p=String(s||"").replace(/\D/g,"");if(p.charAt(0)==="0")p="234"+p.slice(1);return p;}
-function relationsContact(){var raw=String(settings&&settings.partner_relations_whatsapp||"").trim(),digits=normalPhone(raw||"2349049787588");if(digits.length<10||digits.length>15)throw new Error("Partner Relations WhatsApp number must be a valid international number.");return {name:String(settings&&settings.partner_relations_display_name||"").trim()||"Anaxx Commerce — Partner Relations",phone:"+"+digits};}
-function appendRelationsContact(message){var contact=relationsContact();return message+"\n\nContact: "+contact.name+"\nWhatsApp: "+contact.phone;}
-window.AnaxxReferralContactLine=function(){var contact=relationsContact();return "\n\nContact: "+contact.name+"\nWhatsApp: "+contact.phone;};
 function date(s){return s?new Date(s).toLocaleString():"—";}
 function portalBase(){var u=String(settings&&settings.private_portal_base_url||"https://anaxx-commerce.pages.dev/referrals/partner/").trim();if(!/^https:\/\//i.test(u))throw new Error("Private portal base URL must begin with https://");return u.endsWith("/")?u:u+"/";}
 function modal(title,body,actions){var old=$("#ref-ops-modal");if(old)old.remove();var w=document.createElement("div");w.id="ref-ops-modal";w.className="ref-modal-backdrop";w.innerHTML='<section class="ref-modal" role="dialog" aria-modal="true"><div class="ref-modal-head"><div><span class="ref-modal-kicker">ANAXX COMMERCE · PARTNER RELATIONS</span><h3>'+esc(title)+'</h3></div><button type="button" class="ref-modal-close" data-ops-close aria-label="Close">×</button></div><div class="ref-ops-modal-body">'+body+'</div><div class="ref-modal-actions">'+(actions||'<button type="button" class="btn btn-outline" data-ops-close>Close</button>')+'</div></section>';document.body.appendChild(w);w.addEventListener("click",function(e){if(e.target===w||e.target.closest("[data-ops-close]"))w.remove();});return w;}
@@ -70,7 +67,7 @@ async function saveSettings(e){
  }catch(e2){$("#ops-settings-message").textContent=e2.message||"Settings could not be saved.";}
  finally{btn.disabled=false;btn.textContent="Save programme settings";}
 }
-function applyTemplate(t,p){return String(t||"").replace(/\{\{(name|rate|code|portal_url|amount|currency|status)\}\}/g,function(_,k){return p[k]||"";});}
+function applyTemplate(t,p){var values={name:p.name||"",commission:p.commission||p.rate||"",rate:p.rate||p.commission||"",code:p.code||"",portal_url:p.portal_url||"",amount:p.amount||"",currency:p.currency||"",status:p.status||""};return String(t||"").replace(/\{\{(name|rate|commission|code|portal_url|amount|currency|status)\}\}|\[(name|rate|commission|code|portal_url|amount|currency|status)\]/gi,function(_,a,b){return values[String(a||b).toLowerCase()]||"";});}
 async function issueLink(e){
  e.preventDefault();var id=$("#ops-partner-select").value,p=partners.filter(function(x){return x.id===id;})[0];if(!p){toast("Select a partner first.");return;}
  var btn=$('button[type="submit"]',e.currentTarget);btn.disabled=true;btn.textContent="Generating…";
@@ -80,7 +77,7 @@ async function issueLink(e){
   var q=await db.rpc("admin_issue_referrer_portal_token",{p_referrer_id:p.id,p_token_hash:tokenHash});if(q.error)throw q.error;
   var url=portalBase()+"?access="+token;
   var msg=applyTemplate(settings.approval_message_template,{name:p.full_name,rate:String(Math.round(Number(p.commission_rate)*100)),code:p.referral_code,portal_url:url});
-  msg=appendRelationsContact(msg)+"\n\nANAXX COMMERCE";
+  msg=msg+"\n\nANAXX COMMERCE";
   var phone=normalPhone(p.whatsapp),wa=phone.length>=10?"https://wa.me/"+phone+"?text="+encodeURIComponent(msg):"";
   var w=modal("Private partner link issued",'<p><strong>'+esc(p.full_name)+'</strong> can use this link to submit referrals and register payout details.</p><p class="ref-ops-help">The previous private link, if any, has now been revoked. Copy and send this new link securely. It will not be shown again after this dialog is closed.</p><span class="ref-ops-token" id="ops-issued-url">'+esc(url)+'</span><p class="ref-ops-help">Link expires: '+esc(date(q.data))+'</p>', '<button type="button" class="btn btn-outline" id="ops-copy-link">Copy private link</button>'+(wa?'<a class="btn btn-primary" href="'+esc(wa)+'" target="_blank" rel="noopener">Open WhatsApp invitation</a>':'')+'<button type="button" class="btn btn-outline" data-ops-close>Close</button>');
   $("#ops-copy-link",w).addEventListener("click",function(){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(function(){toast("Private link copied.");}).catch(function(){toast("Copy failed. Select and copy the link manually.");});}else{toast("Select and copy the link manually.");}});
@@ -95,7 +92,7 @@ function sendDirectMessage(e){
  if(!p){toast("Select a partner.");return;}
  if(!body){toast("Write a message first.");return;}
  var phone=normalPhone(p.whatsapp);if(phone.length<10){toast("This partner's saved WhatsApp number is not valid.");return;}
- var msg=appendRelationsContact(body)+"\n\nANAXX COMMERCE";
+ var msg=body+"\n\nANAXX COMMERCE";
  window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(msg),"_blank","noopener");
 }
 function sendCommissionNotice(e){
@@ -105,7 +102,7 @@ function sendCommissionNotice(e){
  if(!p){toast("Select a partner.");return;}
  if(!Number.isFinite(amount)||amount<=0||["NGN","KES","GHS","AED","SAR","USD","EUR"].indexOf(currency)<0){toast("Enter a valid commission amount and choose a supported currency.");return;}
  var msg=applyTemplate(settings.commission_message_template,{name:p.full_name,amount:amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),currency:currency,status:status==="paid"?"has been paid":"has been approved for payout"});
- msg=appendRelationsContact(msg)+"\n\nANAXX COMMERCE";
+ msg=msg+"\n\nANAXX COMMERCE";
  var phone=normalPhone(p.whatsapp);if(phone.length<10){toast("Partner WhatsApp number is not valid.");return;}
  window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(msg),"_blank","noopener");
 }
