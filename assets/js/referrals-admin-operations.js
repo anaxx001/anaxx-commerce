@@ -8,6 +8,8 @@ function hex(b){return Array.from(new Uint8Array(b)).map(function(x){return x.to
 async function hash(s){return hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)));}
 function randomToken(){var b=new Uint8Array(32);crypto.getRandomValues(b);return hex(b);}
 function normalPhone(s){var p=String(s||"").replace(/\D/g,"");if(p.charAt(0)==="0")p="234"+p.slice(1);return p;}
+function relationsContact(){var raw=String(settings&&settings.partner_relations_whatsapp||"").trim(),digits=normalPhone(raw||"2349049787588");if(digits.length<10||digits.length>15)throw new Error("Partner Relations WhatsApp number must be a valid international number.");return {name:String(settings&&settings.partner_relations_display_name||"").trim()||"Anaxx Commerce — Partner Relations",phone:"+"+digits};}
+function appendRelationsContact(message){var contact=relationsContact();return message+"\n\nContact: "+contact.name+"\nWhatsApp: "+contact.phone;}
 function date(s){return s?new Date(s).toLocaleString():"—";}
 function portalBase(){var u=String(settings&&settings.private_portal_base_url||"https://anaxx-commerce.pages.dev/referrals/partner/").trim();if(!/^https:\/\//i.test(u))throw new Error("Private portal base URL must begin with https://");return u.endsWith("/")?u:u+"/";}
 function modal(title,body,actions){var old=$("#ref-ops-modal");if(old)old.remove();var w=document.createElement("div");w.id="ref-ops-modal";w.className="ref-modal-backdrop";w.innerHTML='<section class="ref-modal" role="dialog" aria-modal="true"><div class="ref-modal-head"><div><span class="ref-modal-kicker">ANAXX COMMERCE · PARTNER RELATIONS</span><h3>'+esc(title)+'</h3></div><button type="button" class="ref-modal-close" data-ops-close aria-label="Close">×</button></div><div class="ref-ops-modal-body">'+body+'</div><div class="ref-modal-actions">'+(actions||'<button type="button" class="btn btn-outline" data-ops-close>Close</button>')+'</div></section>';document.body.appendChild(w);w.addEventListener("click",function(e){if(e.target===w||e.target.closest("[data-ops-close]"))w.remove();});return w;}
@@ -31,7 +33,7 @@ function install(){
 async function refresh(){
  var res=await Promise.all([
   db.from("referral_programme_settings").select("*").eq("id",1).maybeSingle(),
-  db.from("referrers").select("id,full_name,email,whatsapp,country,referral_code,commission_rate,status").order("created_at",{ascending:false}),
+  db.from("referrers").select("id,full_name,email,whatsapp,country,referral_code,commission_rate,is_founding_partner,status").order("created_at",{ascending:false}),
   db.from("referral_partner_payout_profiles").select("*").order("updated_at",{ascending:false}),
   db.from("referral_applications").select("id,full_name,email,agreement_version,agreement_accepted_at,agreement_text_snapshot").order("created_at",{ascending:false})
  ]);
@@ -61,7 +63,8 @@ async function saveSettings(e){
  try{
   var base=$("#ops-portal-base").value.trim();if(!/^https:\/\//i.test(base))throw new Error("Portal URL must use HTTPS.");
   var limit=Number($("#ops-founding-limit").value);if(!Number.isInteger(limit)||limit<0||limit>500)throw new Error("Founding partner limit must be a whole number between 0 and 500.");
-  var row={id:1,partner_relations_display_name:$("#ops-relations-name").value.trim()||"Anaxx Commerce — Partner Relations",partner_relations_whatsapp:$("#ops-relations-phone").value.trim(),private_portal_base_url:base.endsWith("/")?base:base+"/",founding_partner_limit:limit,approval_message_template:$("#ops-approval-template").value.trim(),commission_message_template:$("#ops-commission-template").value.trim(),updated_at:new Date().toISOString()};
+  var relationsPhone=$("#ops-relations-phone").value.trim(),relationsDigits=normalPhone(relationsPhone);if(relationsPhone&&(relationsDigits.length<10||relationsDigits.length>15))throw new Error("Enter a valid international Partner Relations WhatsApp number, or leave it blank to use the default Anaxx number.");
+  var row={id:1,partner_relations_display_name:$("#ops-relations-name").value.trim()||"Anaxx Commerce — Partner Relations",partner_relations_whatsapp:relationsPhone,private_portal_base_url:base.endsWith("/")?base:base+"/",founding_partner_limit:limit,approval_message_template:$("#ops-approval-template").value.trim(),commission_message_template:$("#ops-commission-template").value.trim(),updated_at:new Date().toISOString()};
   var q=await db.from("referral_programme_settings").upsert(row,{onConflict:"id"});if(q.error)throw q.error;settings=row;$("#ops-settings-message").textContent="Programme settings saved.";toast("Programme settings saved.");
  }catch(e2){$("#ops-settings-message").textContent=e2.message||"Settings could not be saved.";}
  finally{btn.disabled=false;btn.textContent="Save programme settings";}
@@ -76,9 +79,7 @@ async function issueLink(e){
   var q=await db.rpc("admin_issue_referrer_portal_token",{p_referrer_id:p.id,p_token_hash:tokenHash});if(q.error)throw q.error;
   var url=portalBase()+"?access="+token;
   var msg=applyTemplate(settings.approval_message_template,{name:p.full_name,rate:String(Math.round(Number(p.commission_rate)*100)),code:p.referral_code,portal_url:url});
-  if(settings.partner_relations_display_name)msg+="\n\nContact: "+settings.partner_relations_display_name;
-  if(settings.partner_relations_whatsapp)msg+="\nWhatsApp: "+settings.partner_relations_whatsapp;
-  msg+="\n\nANAXX COMMERCE";
+  msg=appendRelationsContact(msg)+"\n\nANAXX COMMERCE";
   var phone=normalPhone(p.whatsapp),wa=phone.length>=10?"https://wa.me/"+phone+"?text="+encodeURIComponent(msg):"";
   var w=modal("Private partner link issued",'<p><strong>'+esc(p.full_name)+'</strong> can use this link to submit referrals and register payout details.</p><p class="ref-ops-help">The previous private link, if any, has now been revoked. Copy and send this new link securely. It will not be shown again after this dialog is closed.</p><span class="ref-ops-token" id="ops-issued-url">'+esc(url)+'</span><p class="ref-ops-help">Link expires: '+esc(date(q.data))+'</p>', '<button type="button" class="btn btn-outline" id="ops-copy-link">Copy private link</button>'+(wa?'<a class="btn btn-primary" href="'+esc(wa)+'" target="_blank" rel="noopener">Open WhatsApp invitation</a>':'')+'<button type="button" class="btn btn-outline" data-ops-close>Close</button>');
   $("#ops-copy-link",w).addEventListener("click",function(){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(function(){toast("Private link copied.");}).catch(function(){toast("Copy failed. Select and copy the link manually.");});}else{toast("Select and copy the link manually.");}});
@@ -93,7 +94,7 @@ function sendDirectMessage(e){
  if(!p){toast("Select a partner.");return;}
  if(!body){toast("Write a message first.");return;}
  var phone=normalPhone(p.whatsapp);if(phone.length<10){toast("This partner's saved WhatsApp number is not valid.");return;}
- var msg=body+"\n\nANAXX COMMERCE";
+ var msg=appendRelationsContact(body)+"\n\nANAXX COMMERCE";
  window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(msg),"_blank","noopener");
 }
 function sendCommissionNotice(e){
@@ -103,9 +104,7 @@ function sendCommissionNotice(e){
  if(!p){toast("Select a partner.");return;}
  if(!Number.isFinite(amount)||amount<=0||!/^[A-Z]{3}$/.test(currency)){toast("Enter a valid commission amount and three-letter currency.");return;}
  var msg=applyTemplate(settings.commission_message_template,{name:p.full_name,amount:amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),currency:currency,status:status==="paid"?"has been paid":"has been approved for payout"});
- if(settings.partner_relations_display_name)msg+="\n\n"+settings.partner_relations_display_name;
- if(settings.partner_relations_whatsapp)msg+=" · WhatsApp: "+settings.partner_relations_whatsapp;
- msg+="\n\nANAXX COMMERCE";
+ msg=appendRelationsContact(msg)+"\n\nANAXX COMMERCE";
  var phone=normalPhone(p.whatsapp);if(phone.length<10){toast("Partner WhatsApp number is not valid.");return;}
  window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(msg),"_blank","noopener");
 }
