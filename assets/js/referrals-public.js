@@ -28,10 +28,24 @@ $("#application-form").addEventListener("submit",async function(e){
   if(!db)throw new Error("The form is temporarily unavailable. Please try again later.");
   if(!acceptedAt||!val("agreement-version")||!val("agreement-text-snapshot"))throw new Error("Read and accept the Referral Partner Agreement before applying.");
   var row={full_name:val("app-name"),email:val("app-email").toLowerCase(),whatsapp:val("app-whatsapp"),country:val("app-country"),channels:Array.from(document.querySelectorAll("[name=channel]:checked")).map(function(x){return x.value;}),audience:val("app-audience"),reason:val("app-reason"),agreement_version:val("agreement-version"),agreement_accepted_at:val("agreement-accepted-at"),agreement_text_snapshot:$("#agreement-text-snapshot").value};
-  var r=await db.from("referral_applications").insert([row]);if(r.error)throw r.error;
-  $("#application-form").reset();$("#application-form").hidden=true;$("#agreement-accepted-note").hidden=true;$("#agreement-open").textContent="Read partner agreement & apply";acceptedAt=null;
-  msg("application-message","Thank you for your interest in the Anaxx Commerce Referral Programme. Your application has been received and is now under review. If approved, we will contact you using the WhatsApp number you provided. Please ensure that the number is accurate and active. We appreciate your interest and will be in touch once the review is complete.",true);
- }catch(err){msg("application-message",err.message||"We couldn't submit your application.",false);}
+  var r=await db.from("referral_applications").insert([row]);
+  if(r.error){
+   if(r.error.code==="23505"||String(r.error.message||"").indexOf("referral_applications_email_pending_idx")!==-1){
+    throw new Error("An application using this email address is already awaiting review. Please do not submit another application. We will contact you on the WhatsApp number you provided once a decision has been made.");
+   }
+   if(r.error.code==="23502"||r.error.code==="23514"||r.error.code==="22P02"){
+    throw new Error("Some of the information entered is missing or invalid. Please review the form and correct the highlighted fields before trying again.");
+   }
+   if(r.error.code==="42501"){
+    throw new Error("We couldn't accept the application because of a permissions issue. Please contact Anaxx Commerce for assistance.");
+   }
+   throw new Error("Your application could not be submitted due to a temporary service issue. Your details have not been confirmed as submitted. Please wait a moment and try again. If this continues, contact Anaxx Commerce.");
+  }
+  window.location.assign("application-submitted.html");
+ }catch(err){
+  var message=err&&err.message?err.message:"Your application could not be submitted. Please review your details and try again.";
+  msg("application-message",message,false);
+ }
  finally{busy(btn,false,"Submit application");}
 });
 loadAgreement().catch(function(e){$("#agreement-body").textContent=e.message||"The agreement could not be loaded. Please refresh the page.";});
