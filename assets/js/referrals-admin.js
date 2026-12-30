@@ -55,7 +55,7 @@ function render(){
  function empty(n,t,d){return '<tr><td colspan="'+n+'" class="ref-empty"><strong>'+t+'</strong><span>'+d+'</span></td></tr>';}
  if(activeTab==="applications"){
   head.innerHTML="<tr><th>Applicant</th><th>Contact</th><th>Country</th><th>Channels / audience</th><th>Submitted</th><th>Status</th><th>Actions</th></tr>";
-  body.innerHTML=applications.length?applications.map(function(a){return '<tr data-status="'+esc(a.status)+'"><td><strong>'+esc(a.full_name)+'</strong><span class="ref-sub">'+esc(a.email)+'</span></td><td>'+esc(a.whatsapp)+'</td><td>'+esc(a.country||"—")+'</td><td>'+esc((a.channels||[]).join(", ")||"—")+'<span class="ref-sub">'+esc(a.audience||"")+'</span></td><td>'+date(a.created_at)+'</td><td>'+pill(a.status)+'</td><td><div class="ref-actions">'+(a.status==="pending"?'<button class="btn btn-primary btn-sm" data-approve-app="'+a.id+'">Review</button><button class="btn btn-outline btn-sm" data-reject-app="'+a.id+'">Reject</button>':"—")+'</div></td></tr>';}).join(""):empty(7,"No applications yet","New partner applications will appear here.");
+  body.innerHTML=applications.length?applications.map(function(a){return '<tr data-status="'+esc(a.status)+'"><td><strong>'+esc(a.full_name)+'</strong><span class="ref-sub">'+esc(a.email)+'</span></td><td>'+esc(a.whatsapp)+'</td><td>'+esc(a.country||"—")+'</td><td>'+esc((a.channels||[]).join(", ")||"—")+'<span class="ref-sub">'+esc(a.audience||"")+'</span></td><td>'+date(a.created_at)+'</td><td>'+pill(a.status)+'</td><td><div class="ref-actions">'+(a.status==="pending"?'<button class="btn btn-primary btn-sm" data-approve-app="'+a.id+'">Review</button><button class="btn btn-outline btn-sm" data-reject-app="'+a.id+'">Reject</button>':"")+'<button class="btn btn-danger btn-sm" data-delete-app="'+a.id+'">Permanently delete</button></div></td></tr>';}).join(""):empty(7,"No applications yet","New partner applications will appear here.");
  }else if(activeTab==="referrers"){
   head.innerHTML="<tr><th>Partner</th><th>Referral code</th><th>Commission</th><th>Introductions</th><th>Joined</th><th>Status</th><th>Actions</th></tr>";
   body.innerHTML=referrers.length?referrers.map(function(r){var count=leads.filter(function(l){return l.referral_code===r.referral_code;}).length;var removed=r.status==="removed";return '<tr data-status="'+esc(r.status)+'"><td><strong>'+esc(r.full_name)+'</strong><span class="ref-sub">'+esc(r.email)+' · '+esc(r.whatsapp)+'</span><span class="ref-sub">'+esc(r.country||"Country not specified")+'</span></td><td><span class="ref-code">'+esc(r.referral_code)+'</span><span class="ref-sub">'+(removed?"Inactive code":"Code status follows partner status")+'</span></td><td>'+Math.round(Number(r.commission_rate)*100)+'%</td><td>'+count+'</td><td>'+date(r.created_at)+'</td><td>'+pill(r.status)+'</td><td><div class="ref-actions">'+(removed?'<span class="ref-sub">Access revoked</span>':'<a class="btn btn-primary btn-sm" href="'+esc((function(){var p=String(r.whatsapp||"").replace(/\D/g,"");if(p.charAt(0)==="0")p="234"+p.slice(1);var msg="Congratulations, "+r.full_name+"!\n\nYour application to join the Anaxx Commerce Referral Programme has been approved.\n\nCommission rate: "+Math.round(Number(r.commission_rate)*100)+"%\nReferral code: "+r.referral_code+"\nReferral link: "+location.origin+"/referrals/?code="+encodeURIComponent(r.referral_code)+"\n\nPlease obtain a business contact’s permission before sharing their details. Anaxx Commerce will handle consultation, agreement and delivery.\n\nANAXX COMMERCE";return p.length>=10?"https://wa.me/"+p+"?text="+encodeURIComponent(msg):"#";})())+'" target="_blank" rel="noopener">WhatsApp invite</a><button class="btn btn-outline btn-sm" data-rate-ref="'+r.id+'">Change rate</button><button class="btn btn-outline btn-sm" data-toggle-ref="'+r.id+'">'+(r.status==="active"?"Pause":"Activate")+'</button><button class="btn btn-outline btn-sm" data-remove-ref="'+r.id+'">Remove</button>')+'<button class="btn btn-danger btn-sm" data-delete-ref="'+r.id+'">Delete</button></div></td></tr>';}).join(""):empty(7,"No partners yet","Approved applicants will appear here.");
@@ -92,6 +92,16 @@ async function approve(id){
  var inner='<div class="ref-modal-field full"><label>Applicant</label><input value="'+esc(a.full_name+" · "+a.email)+'" disabled></div><div class="ref-modal-field full"><label for="ref-approve-rate">Commission rate</label><select id="ref-approve-rate" name="rate"><option value="0.2">Standard · 20%</option><option value="0.3">Founding · 30%</option></select></div>';
  openRefModal("Approve referral partner","Approve "+a.full_name+" and create their unique referral code.",inner,"You can send the WhatsApp invitation after approval. The applicant will not receive an automatic message.","Approve partner",async function(data,close){var referralCode=code(),rate=Number(data.get("rate"));var created=await db.from("referrers").insert([{application_id:a.id,full_name:a.full_name,email:a.email,whatsapp:a.whatsapp,country:a.country,referral_code:referralCode,commission_rate:rate,status:"active"}]).select("id").single();if(created.error)throw created.error;var upd=await db.from("referral_applications").update({status:"approved",reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pending").select("id");if(upd.error||!upd.data||!upd.data.length)throw upd.error||new Error("Partner created but application status did not update. Refresh before retrying.");close();await load();activeTab="referrers";render();toast("Partner approved. Code "+referralCode+" created.");});
 }
+async function deleteApplication(id){
+ var a=applications.filter(function(x){return x.id===id;})[0];if(!a)return;
+ var linked=referrers.filter(function(r){return r.application_id===id;})[0];
+ var inner='<div class="ref-modal-field full"><label for="ref-delete-app-confirm">Type DELETE to confirm</label><input id="ref-delete-app-confirm" name="confirm" autocomplete="off" placeholder="DELETE" required></div>';
+ openRefModal("Permanently delete application","This permanently deletes the application submitted by "+a.full_name+" ("+a.email+")."+(linked?" An approved partner profile is linked to this application; deleting the application will not delete that partner profile.":"") ,inner,"This cannot be undone. Use this to clear test or placeholder applications; it does not send a message to the applicant.","Permanently delete",async function(data,close){
+  if(String(data.get("confirm")||"").trim()!=="DELETE")throw new Error("Type DELETE exactly to confirm.");
+  var q=await db.from("referral_applications").delete().eq("id",id).select("id");if(q.error||!q.data||!q.data.length)throw q.error||new Error("Application could not be deleted.");
+  close();await load();toast("Application permanently deleted.");
+ },true);
+}
 async function reject(id){
  var a=applications.filter(function(x){return x.id===id;})[0];if(!a)return;
  var inner='<div class="ref-modal-field full"><label for="ref-reject-reason">Internal reason (optional)</label><textarea id="ref-reject-reason" name="reason" maxlength="500" placeholder="Reason for the decision"></textarea></div>';
@@ -110,10 +120,16 @@ async function removeRef(id){
 }
 async function deleteRef(id){
  var r=referrers.filter(function(x){return x.id===id;})[0];if(!r)return;
- var count=leads.filter(function(l){return l.referral_code===r.referral_code;}).length;
- if(count){toast("Deletion blocked: "+count+" referral record(s) exist. Use Remove to preserve history.");return;}
+ var linkedLeads=leads.filter(function(l){return l.referral_code===r.referral_code;});
+ if(linkedLeads.length){toast("Deletion blocked: "+linkedLeads.length+" referral record(s) are linked. Use Remove to preserve financial and referral history.");return;}
+ var appId=r.application_id||null;
  var inner='<div class="ref-modal-field full"><label for="ref-delete-confirm">Type DELETE to confirm</label><input id="ref-delete-confirm" name="confirm" autocomplete="off" placeholder="DELETE" required></div>';
- openRefModal("Permanently delete partner","This permanently deletes "+r.full_name+"'s partner profile and referral code. Their original application remains in the application history.",inner,"This cannot be undone. The database independently blocks deletion if referral history exists.","Permanently delete",async function(data,close){if(String(data.get("confirm")||"").trim()!=="DELETE")throw new Error("Type DELETE exactly to confirm.");var q=await db.from("referrers").delete().eq("id",id).select("id");if(q.error||!q.data||!q.data.length)throw q.error||new Error("Partner could not be deleted.");close();await load();toast("Partner profile permanently deleted.");},true);
+ openRefModal("Permanently delete partner","This permanently deletes "+r.full_name+"'s partner profile, private payout profile and referral code."+(appId?" The original application will also be deleted.":""),inner,"This cannot be undone. Partners with referral records cannot be hard-deleted; use Remove to preserve their history and outstanding obligations.","Permanently delete",async function(data,close){
+  if(String(data.get("confirm")||"").trim()!=="DELETE")throw new Error("Type DELETE exactly to confirm.");
+  var q=await db.from("referrers").delete().eq("id",id).select("id");if(q.error||!q.data||!q.data.length)throw q.error||new Error("Partner could not be deleted.");
+  if(appId){var a=await db.from("referral_applications").delete().eq("id",appId);if(a.error)throw new Error("Partner was deleted, but its original application could not be removed. Delete the remaining application from Applications.");}
+  close();await load();toast("Partner and linked application permanently deleted.");
+ },true);
 }
 async function saveLead(id){var l=leads.filter(function(x){return x.id===id;})[0];if(l)manageLead(l);}
 
@@ -177,6 +193,7 @@ function bind(){
    else if(b.dataset.addClientPayment)await addClientPayment(b.dataset.addClientPayment);
    else if(b.dataset.approveApp)await approve(b.dataset.approveApp);
    else if(b.dataset.rejectApp)await reject(b.dataset.rejectApp);
+   else if(b.dataset.deleteApp)await deleteApplication(b.dataset.deleteApp);
    else if(b.dataset.rateRef)await changeRate(b.dataset.rateRef);
    else if(b.dataset.toggleRef)await toggleRef(b.dataset.toggleRef);
    else if(b.dataset.removeRef)await removeRef(b.dataset.removeRef);
