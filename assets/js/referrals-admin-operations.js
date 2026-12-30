@@ -26,7 +26,7 @@ function install(){
  view=$("#view-partner-operations");
  if(!view){
   view=document.createElement("section");view.className="view";view.id="view-partner-operations";view.style.display="none";
-  view.innerHTML='<div class="toolbar"><div><h2 style="margin:0">Partner Operations</h2><p class="hint">Programme administration, partner access, payout profiles and agreement records.</p><small class="hint" id="partner-ops-last-refresh">Not refreshed yet</small></div><button type="button" class="btn btn-outline btn-sm" id="ref-ops-refresh">Refresh operations</button></div>';
+  view.innerHTML='<div class="toolbar"><div><h2 style="margin:0">Partner Operations</h2><p class="hint">Programme administration, partner access, payout profiles and agreement records.</p><small class="hint" id="partner-ops-last-refresh">Not refreshed yet</small></div></div>';
   main.appendChild(view);
  }
  var opsNav=$("#nav-partner-operations");
