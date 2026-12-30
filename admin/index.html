@@ -130,6 +130,7 @@
         <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2.5" width="8" height="4" rx="1.2"/><path d="M8.5 11h7M8.5 15h4.5"/></svg></span>
         <span class="nav-txt">Client intakes</span>
       </button>
+      <button class="nav-btn" data-view="support"><span class="nav-ico" aria-hidden="true">✉</span><span class="nav-txt">Vendor Support</span></button>
       <button class="nav-btn" data-view="applications">
         <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 20v-1.6a3.4 3.4 0 00-3.4-3.4H6.4A3.4 3.4 0 003 18.4V20"/><circle cx="9" cy="8" r="3.2"/><path d="M18 8h4M20 6v4"/></svg></span>
         <span class="nav-txt">Applications</span>
@@ -268,6 +269,7 @@
       <div class="store-linkrow" id="store-linkrow" hidden></div>
       <div id="store-wa-warning" class="alert alert-warn" role="status" hidden></div>
 
+      <div class="panel" id="store-contact-panel"><div class="panel-head"><h3>Private vendor contact profile</h3><span class="grow"></span><span class="hint">Not shown on storefront</span></div><div id="store-contact-body"><div class="empty">Loading contact profile…</div></div></div>
       <div class="panel" id="store-vendor-panel">
         <div class="panel-head">
           <h3>Vendor login</h3>
@@ -392,6 +394,16 @@
         <div class="table-fade" aria-hidden="true"></div>
       </div>
       <p class="hint" id="application-foot">An application is only a set of answers. Approving it here does not create a store, a login or a product — that is still done by hand in Stores.</p>
+    </section>
+
+    <!-- VENDOR SUPPORT DESK -->
+    <section class="view" id="view-support" style="display:none">
+      <div class="toolbar">
+        <select id="support-status-filter" class="search"><option value="all">All statuses</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="waiting_vendor">Waiting for vendor</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select>
+        <select id="support-priority-filter" class="search"><option value="all">All priorities</option><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select>
+        <span class="grow hint">Private vendor complaints, technical issues, assistance requests, suggestions and questions.</span>
+      </div>
+      <div class="panel panel-flush"><div class="table-wrap"><table><thead><tr><th>Reference / store</th><th>Request</th><th>Priority</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead><tbody id="support-list"></tbody></table></div></div>
     </section>
 
     <!-- INTERNAL DOCUMENTS — read-only copy of the pack documents that are
