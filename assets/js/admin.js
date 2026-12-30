@@ -2533,11 +2533,13 @@
     if(messages.error) return toast("Could not load conversation: "+messages.error.message);
     var p=contact.data||{}, wa=supportWhatsAppHref(p.whatsapp_number);
     var thread=(messages.data||[]).map(function(m){return '<div class="care-message"><strong>'+ (m.author_role==="admin"?"Anaxx":"Vendor") +'</strong><p>'+esc(m.message)+'</p><span class="hint">'+esc(intakeDate(m.created_at))+'</span></div>';}).join("");
+    var attachments="";
+    for(var ai=0;ai<(t.attachment_urls||[]).length;ai++){var signed=await db.storage.from("vendor-support").createSignedUrl(t.attachment_urls[ai],3600);if(!signed.error&&signed.data&&signed.data.signedUrl)attachments+='<p><a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener">Open supporting image '+(ai+1)+'</a></p>';}
     openModal("Vendor support · "+t.reference,
       '<p><strong>Store:</strong> '+esc(t.stores&&t.stores.name||"Unknown")+'</p>'+
       '<p><strong>Contact:</strong> '+esc(p.full_name||"Not provided")+' · '+(p.contact_email?'<a href="mailto:'+esc(p.contact_email)+'">'+esc(p.contact_email)+'</a>':"No email")+' · '+(wa?'<a href="'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a>':"No WhatsApp")+'</p>'+
       '<p><strong>Category:</strong> '+esc(t.category)+' · <strong>Received:</strong> '+esc(intakeDate(t.created_at))+'</p>'+
-      '<div class="care-thread"><h4>'+esc(t.subject)+'</h4><p>'+esc(t.description)+'</p>'+thread+'</div>'+
+      '<div class="care-thread"><h4>'+esc(t.subject)+'</h4><p>'+esc(t.description)+'</p>'+attachments+thread+'</div>'+
       '<form id="support-reply-form"><div class="two-col"><div class="field"><label for="support-priority">Priority</label><select id="support-priority">'+["low","normal","high","urgent"].map(function(v){return '<option value="'+v+'"'+(t.priority===v?" selected":"")+'>'+v+'</option>';}).join("")+'</select></div>'+
       '<div class="field"><label for="support-status">Status</label><select id="support-status">'+["open","in_progress","waiting_vendor","resolved","closed"].map(function(v){return '<option value="'+v+'"'+(t.status===v?" selected":"")+'>'+v.replace(/_/g," ")+'</option>';}).join("")+'</select></div></div>'+
       '<div class="field"><label for="support-reply">Reply to vendor</label><textarea id="support-reply" rows="4" maxlength="8000" placeholder="Write a response or leave blank to update status only."></textarea></div>'+
