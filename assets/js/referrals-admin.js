@@ -244,6 +244,14 @@ async function init(){
   $("#sidebar").classList.remove("open");
   load().catch(function(e){message("Could not load referral records: "+e.message,true);});
  });
+ if(!window.__anaxxReferralTargetRefresh) {
+  window.__anaxxReferralTargetRefresh=window.setInterval(function(){
+   if(!root||root.style.display==="none"||!db)return;
+   if(document.querySelector(".ref-modal-backdrop"))return;
+   var active=document.activeElement;if(active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))return;
+   refreshActiveSection().catch(function(e){message("Automatic refresh paused: "+e.message,true);});
+  },15000);
+ }
 
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();

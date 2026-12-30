@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
 <link rel="stylesheet" href="assets/css/admin.css?v=console-redesign-v2-20261223">
-<link rel="stylesheet" href="assets/css/vendor.css?v=vendor-care-20261230">
+<link rel="stylesheet" href="assets/css/vendor.css?v=client-support-20261230">
 <script src="assets/js/theme-init.js"></script>
 <script src="assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -139,6 +139,7 @@
         <div class="field"><label for="care-category">What do you need help with?</label><select id="care-category"><option value="complaint">Complaint</option><option value="technical">Technical problem</option><option value="assistance">Assistance request</option><option value="suggestion">Suggestion</option><option value="question">Question</option></select></div>
         <div class="field"><label for="care-subject">Subject</label><input id="care-subject" maxlength="180" required placeholder="Briefly describe the issue"></div>
         <div class="field"><label for="care-description">Details</label><textarea id="care-description" rows="4" maxlength="8000" required placeholder="Explain what happened or what you need."></textarea></div>
+        <div class="field"><label for="care-files">Screenshots / supporting images (up to 3, 5 MB each)</label><input id="care-files" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple><span class="hint">Only attach images relevant to this request. Files are stored privately.</span></div>
         <button class="btn btn-primary" id="care-submit" type="submit">Submit to Anaxx</button>
       </form>
       <div class="care-ticket-list" id="vendor-care-tickets"><div class="empty">Loading your support history…</div></div>
@@ -205,6 +206,6 @@
 
 <script src="assets/js/config.js" defer></script>
 <script src="assets/js/supabase-client.js" defer></script>
-<script src="assets/js/vendor.js?v=vendor-care-20261230" defer></script>
+<script src="assets/js/vendor.js?v=client-support-20261230" defer></script>
 </body>
 </html>
