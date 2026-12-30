@@ -1,0 +1,109 @@
+(function(){
+"use strict";
+var db=null,view=null,settings=null,partners=[],profiles=[],apps=[],observer=null;
+var $=function(s,r){return (r||document).querySelector(s);},all=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function toast(s){var t=$("#toast");if(t){t.textContent=s;t.classList.add("show");setTimeout(function(){t.classList.remove("show");},3500);}}
+function hex(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0");}).join("");}
+async function hash(s){return hex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)));}
+function randomToken(){var b=new Uint8Array(32);crypto.getRandomValues(b);return hex(b);}
+function normalPhone(s){var p=String(s||"").replace(/\D/g,"");if(p.charAt(0)==="0")p="234"+p.slice(1);return p;}
+function date(s){return s?new Date(s).toLocaleString():"—";}
+function portalBase(){var u=String(settings&&settings.private_portal_base_url||"https://anaxx-commerce.pages.dev/referrals/partner/").trim();if(!/^https:\/\//i.test(u))throw new Error("Private portal base URL must begin with https://");return u.endsWith("/")?u:u+"/";}
+function modal(title,body,actions){var old=$("#ref-ops-modal");if(old)old.remove();var w=document.createElement("div");w.id="ref-ops-modal";w.className="ref-modal-backdrop";w.innerHTML='<section class="ref-modal" role="dialog" aria-modal="true"><div class="ref-modal-head"><div><span class="ref-modal-kicker">ANAXX COMMERCE · PARTNER RELATIONS</span><h3>'+esc(title)+'</h3></div><button type="button" class="ref-modal-close" data-ops-close aria-label="Close">×</button></div><div class="ref-ops-modal-body">'+body+'</div><div class="ref-modal-actions">'+(actions||'<button type="button" class="btn btn-outline" data-ops-close>Close</button>')+'</div></section>';document.body.appendChild(w);w.addEventListener("click",function(e){if(e.target===w||e.target.closest("[data-ops-close]"))w.remove();});return w;}
+function style(){if($("#ref-ops-style"))return;var s=document.createElement("style");s.id="ref-ops-style";s.textContent=".ref-ops-panel{margin-top:18px}.ref-ops-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;padding:18px}.ref-ops-card{border:1px solid var(--line);border-radius:13px;padding:16px;background:var(--surface-2);min-width:0}.ref-ops-card h4{margin:0 0 7px;font-size:1rem}.ref-ops-card p{margin:0 0 12px;color:var(--muted);font-size:.8rem;line-height:1.5}.ref-ops-field{display:grid;gap:6px;margin:11px 0}.ref-ops-field label{font-size:.78rem;font-weight:700}.ref-ops-field input,.ref-ops-field textarea,.ref-ops-field select{width:100%;box-sizing:border-box;min-height:40px;padding:9px 11px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:.84rem}.ref-ops-field textarea{min-height:86px;resize:vertical}.ref-ops-wide{grid-column:1/-1}.ref-ops-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.ref-ops-table{width:100%;border-collapse:collapse;font-size:.8rem}.ref-ops-table th,.ref-ops-table td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}.ref-ops-table th{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.ref-ops-table-wrap{overflow:auto}.ref-ops-muted{font-size:.74rem;color:var(--muted);display:block;margin-top:3px}.ref-ops-modal-body{font-size:.86rem;line-height:1.6}.ref-ops-token{display:block;overflow-wrap:anywhere;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);font-family:monospace;font-size:.8rem}.ref-ops-help{font-size:.75rem;color:var(--muted);line-height:1.5}.ref-ops-status{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 8px;font-size:.7rem;color:var(--muted)}@media(max-width:760px){.ref-ops-grid{grid-template-columns:1fr;padding:12px}.ref-ops-wide{grid-column:auto}.ref-ops-table{min-width:680px}}";document.head.appendChild(s);}
+function install(){
+ if(!db)db=window.AnaxxDB&&window.AnaxxDB.getClient();if(!db)return;
+ view=$("#view-referrals");if(!view||$("#ref-ops-panel"))return;
+ style();
+ var panel=document.createElement("section");panel.id="ref-ops-panel";panel.className="panel ref-ops-panel";
+ panel.innerHTML='<div class="panel-head"><div><h3>Partner operations</h3><p class="hint">Private portal access, payout registration and programme-wide settings.</p></div><button type="button" class="btn btn-outline btn-sm" id="ref-ops-refresh">Refresh operations</button></div><div class="ref-ops-grid"><section class="ref-ops-card"><h4>Programme settings</h4><p>Manage the Partner Relations contact, partner message templates, private portal address and founding-partner allocation.</p><form id="ref-ops-settings"><div class="ref-ops-field"><label for="ops-relations-name">Contact display name</label><input id="ops-relations-name" maxlength="100"></div><div class="ref-ops-field"><label for="ops-relations-phone">Partner Relations WhatsApp number</label><input id="ops-relations-phone" maxlength="40" placeholder="International format, e.g. 234…"></div><div class="ref-ops-field"><label for="ops-portal-base">Private portal base URL</label><input id="ops-portal-base" type="url" required></div><div class="ref-ops-field"><label for="ops-founding-limit">Founding partner limit</label><input id="ops-founding-limit" type="number" min="0" max="500" step="1" required></div><div class="ref-ops-field"><label for="ops-approval-template">Approval / onboarding message</label><textarea id="ops-approval-template"></textarea><span class="ref-ops-help">Placeholders: {{name}}, {{rate}}, {{code}}, {{portal_url}}</span></div><div class="ref-ops-field"><label for="ops-commission-template">Commission notification template</label><textarea id="ops-commission-template"></textarea><span class="ref-ops-help">Placeholders: {{name}}, {{amount}}, {{currency}}, {{status}}</span></div><div class="ref-ops-actions"><button class="btn btn-primary" type="submit">Save programme settings</button></div><div id="ops-settings-message" class="ref-ops-help" role="status"></div></form></section><section class="ref-ops-card"><h4>Issue or replace a partner portal link</h4><p>Each link is a private bearer credential. Replacing it immediately revokes the previous link. Share it only with the approved partner.</p><form id="ref-ops-link-form"><div class="ref-ops-field"><label for="ops-partner-select">Approved partner</label><select id="ops-partner-select" required><option value="">Select a partner</option></select></div><div class="ref-ops-actions"><button class="btn btn-primary" type="submit">Generate private portal link</button></div></form><div class="ref-ops-help" style="margin-top:10px">The partner uses this same portal to submit business introductions and register or update bank / mobile-money payout details.</div></section><section class="ref-ops-card ref-ops-wide"><h4>Partner payout profiles</h4><p>Account identifiers are masked in this list. Open an individual record to view the complete payout instructions.</p><div class="ref-ops-table-wrap"><table class="ref-ops-table"><thead><tr><th>Partner</th><th>Country</th><th>Method / provider</th><th>Currency</th><th>Account</th><th>Updated</th><th></th></tr></thead><tbody id="ops-payout-body"><tr><td colspan="7">Loading…</td></tr></tbody></table></div></section><section class="ref-ops-card ref-ops-wide"><h4>Agreement acceptance register</h4><p>Each applicant's accepted agreement version and timestamp are retained. Open a record to inspect the exact text accepted.</p><div class="ref-ops-table-wrap"><table class="ref-ops-table"><thead><tr><th>Applicant</th><th>Agreement version</th><th>Accepted</th><th></th></tr></thead><tbody id="ops-agreement-body"><tr><td colspan="4">Loading…</td></tr></tbody></table></div></section></div>';
+ view.appendChild(panel);
+ $("#ref-ops-refresh").addEventListener("click",function(){refresh().catch(function(e){toast(e.message);});});
+ $("#ref-ops-settings").addEventListener("submit",saveSettings);
+ $("#ref-ops-link-form").addEventListener("submit",issueLink);
+ panel.addEventListener("click",function(e){var b=e.target.closest("[data-ops-view-payout]");if(b)showPayout(b.dataset.opsViewPayout);});
+ document.addEventListener("click",function(e){var b=e.target.closest("[data-ops-partner-link]");if(b){var sel=$("#ops-partner-select");if(sel){sel.value=b.dataset.opsPartnerLink;$("#ref-ops-link-form").scrollIntoView({behavior:"smooth",block:"center"});}}});
+ refresh().catch(function(e){$("#ops-settings-message").textContent="Could not load partner operations: "+e.message;});
+}
+async function refresh(){
+ var res=await Promise.all([
+  db.from("referral_programme_settings").select("*").eq("id",1).maybeSingle(),
+  db.from("referrers").select("id,full_name,whatsapp,country,referral_code,commission_rate,status").order("created_at",{ascending:false}),
+  db.from("referral_partner_payout_profiles").select("*").order("updated_at",{ascending:false}),
+  db.from("referral_applications").select("id,full_name,email,agreement_version,agreement_accepted_at,agreement_text_snapshot").order("created_at",{ascending:false})
+ ]);
+ ["programme settings","partners","payout profiles","agreement acceptances"].forEach(function(n,i){if(res[i].error)throw new Error(n+": "+res[i].error.message);});
+ settings=res[0].data||{id:1,partner_relations_whatsapp:"",partner_relations_display_name:"Anaxx Commerce — Partner Relations",private_portal_base_url:"https://anaxx-commerce.pages.dev/referrals/partner/",founding_partner_limit:10,approval_message_template:"Congratulations, {{name}}! Your application to join the Anaxx Commerce Referral Programme has been approved. Your commission rate is {{rate}}%. Your referral code is {{code}}. Your private partner portal: {{portal_url}}. Use the portal to submit introductions and register your payout details.",commission_message_template:"Hello {{name}}, your referral commission of {{amount}} {{currency}} is now {{status}}. Please contact Partner Relations if you have any questions."};
+ partners=res[1].data||[];profiles=res[2].data||[];apps=res[3].data||[];
+ $("#ops-relations-name").value=settings.partner_relations_display_name||"";$("#ops-relations-phone").value=settings.partner_relations_whatsapp||"";$("#ops-portal-base").value=settings.private_portal_base_url||"";$("#ops-founding-limit").value=settings.founding_partner_limit==null?10:settings.founding_partner_limit;$("#ops-approval-template").value=settings.approval_message_template||"";$("#ops-commission-template").value=settings.commission_message_template||"";
+ $("#ops-partner-select").innerHTML='<option value="">Select a partner</option>'+partners.filter(function(p){return p.status==="active"||p.status==="paused";}).map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.full_name)+' · '+esc(p.referral_code)+' · '+esc(p.status)+'</option>';}).join("");
+ renderPayouts();renderAgreements();
+}
+function renderPayouts(){
+ var body=$("#ops-payout-body");if(!profiles.length){body.innerHTML='<tr><td colspan="7">No payout profiles have been submitted yet.</td></tr>';return;}
+ body.innerHTML=profiles.map(function(p){var r=partners.filter(function(x){return x.id===p.referrer_id;})[0]||{};var account=String(p.account_identifier||"");var masked="•••• "+account.slice(-4);return '<tr><td><strong>'+esc(r.full_name||"Partner unavailable")+'</strong><span class="ref-ops-muted">'+esc(r.email||"")+'</span></td><td>'+esc(p.country)+'</td><td>'+esc(p.payout_method==="bank"?"Bank":"Mobile money")+' · '+esc(p.provider_name)+'</td><td>'+esc(p.currency)+'</td><td>'+esc(masked)+'</td><td>'+date(p.updated_at)+'</td><td><button class="btn btn-outline btn-sm" type="button" data-ops-view-payout="'+esc(p.id)+'">View details</button></td></tr>';}).join("");
+}
+function renderAgreements(){
+ var body=$("#ops-agreement-body");if(!apps.length){body.innerHTML='<tr><td colspan="4">No applications yet.</td></tr>';return;}
+ body.innerHTML=apps.map(function(a){return '<tr><td><strong>'+esc(a.full_name)+'</strong><span class="ref-ops-muted">'+esc(a.email)+'</span></td><td>'+esc(a.agreement_version||"Not recorded")+'</td><td>'+date(a.agreement_accepted_at)+'</td><td>'+(a.agreement_text_snapshot?'<button type="button" class="btn btn-outline btn-sm" data-ops-view-agreement="'+esc(a.id)+'">View accepted text</button>':"—")+'</td></tr>';}).join("");
+}
+async function saveSettings(e){
+ e.preventDefault();var btn=$('button[type="submit"]',e.currentTarget);btn.disabled=true;btn.textContent="Saving…";
+ try{
+  var base=$("#ops-portal-base").value.trim();if(!/^https:\/\//i.test(base))throw new Error("Portal URL must use HTTPS.");
+  var limit=Number($("#ops-founding-limit").value);if(!Number.isInteger(limit)||limit<0||limit>500)throw new Error("Founding partner limit must be a whole number between 0 and 500.");
+  var row={id:1,partner_relations_display_name:$("#ops-relations-name").value.trim()||"Anaxx Commerce — Partner Relations",partner_relations_whatsapp:$("#ops-relations-phone").value.trim(),private_portal_base_url:base.endsWith("/")?base:base+"/",founding_partner_limit:limit,approval_message_template:$("#ops-approval-template").value.trim(),commission_message_template:$("#ops-commission-template").value.trim(),updated_at:new Date().toISOString()};
+  var q=await db.from("referral_programme_settings").upsert(row,{onConflict:"id"});if(q.error)throw q.error;settings=row;$("#ops-settings-message").textContent="Programme settings saved.";toast("Programme settings saved.");
+ }catch(e2){$("#ops-settings-message").textContent=e2.message||"Settings could not be saved.";}
+ finally{btn.disabled=false;btn.textContent="Save programme settings";}
+}
+function applyTemplate(t,p){return String(t||"").replace(/\{\{(name|rate|code|portal_url|amount|currency|status)\}\}/g,function(_,k){return p[k]||"";});}
+async function issueLink(e){
+ e.preventDefault();var id=$("#ops-partner-select").value,p=partners.filter(function(x){return x.id===id;})[0];if(!p){toast("Select a partner first.");return;}
+ var btn=$('button[type="submit"]',e.currentTarget);btn.disabled=true;btn.textContent="Generating…";
+ try{
+  if(!crypto||!crypto.subtle)throw new Error("Secure browser cryptography is unavailable.");
+  var token=randomToken(),tokenHash=await hash(token);
+  var q=await db.rpc("admin_issue_referrer_portal_token",{p_referrer_id:p.id,p_token_hash:tokenHash});if(q.error)throw q.error;
+  var url=portalBase()+"?access="+token;
+  var msg=applyTemplate(settings.approval_message_template,{name:p.full_name,rate:String(Math.round(Number(p.commission_rate)*100)),code:p.referral_code,portal_url:url});
+  if(settings.partner_relations_display_name)msg+="\n\nContact: "+settings.partner_relations_display_name;
+  if(settings.partner_relations_whatsapp)msg+="\nWhatsApp: "+settings.partner_relations_whatsapp;
+  msg+="\n\nANAXX COMMERCE";
+  var phone=normalPhone(p.whatsapp),wa=phone.length>=10?"https://wa.me/"+phone+"?text="+encodeURIComponent(msg):"";
+  var w=modal("Private partner link issued",'<p><strong>'+esc(p.full_name)+'</strong> can use this link to submit referrals and register payout details.</p><p class="ref-ops-help">The previous private link, if any, has now been revoked. Copy and send this new link securely. It will not be shown again after this dialog is closed.</p><span class="ref-ops-token" id="ops-issued-url">'+esc(url)+'</span><p class="ref-ops-help">Link expires: '+esc(date(q.data))+'</p>', '<button type="button" class="btn btn-outline" id="ops-copy-link">Copy private link</button>'+(wa?'<a class="btn btn-primary" href="'+esc(wa)+'" target="_blank" rel="noopener">Open WhatsApp invitation</a>':'')+'<button type="button" class="btn btn-outline" data-ops-close>Close</button>');
+  $("#ops-copy-link",w).addEventListener("click",function(){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(function(){toast("Private link copied.");}).catch(function(){toast("Copy failed. Select and copy the link manually.");});}else{toast("Select and copy the link manually.");}});
+  toast("Private partner link generated. Previous link revoked.");
+ }catch(e2){toast(e2.message||"Could not issue partner link.");}
+ finally{btn.disabled=false;btn.textContent="Generate private portal link";}
+}
+function showPayout(id){
+ var p=profiles.filter(function(x){return x.id===id;})[0];if(!p)return;var r=partners.filter(function(x){return x.id===p.referrer_id;})[0]||{};
+ modal("Partner payout details",'<p><strong>'+esc(r.full_name||"Partner")+'</strong></p><div class="ref-ops-card"><p><strong>Country:</strong> '+esc(p.country)+'</p><p><strong>Method:</strong> '+esc(p.payout_method==="bank"?"Bank account":"Mobile money")+'</p><p><strong>Provider:</strong> '+esc(p.provider_name)+'</p><p><strong>Account holder:</strong> '+esc(p.account_holder_name)+'</p><p><strong>Account identifier:</strong> <span class="ref-ops-token">'+esc(p.account_identifier)+'</span></p><p><strong>Currency:</strong> '+esc(p.currency)+'</p><p><strong>Bank / branch code:</strong> '+esc(p.bank_code||"—")+'</p><p><strong>SWIFT / BIC:</strong> '+esc(p.swift_bic||"—")+'</p><p><strong>Additional instructions:</strong> '+esc(p.additional_instructions||"—")+'</p><p class="ref-ops-help">Last updated: '+esc(date(p.updated_at))+'</p></div>');
+}
+function showAgreement(id){
+ var a=apps.filter(function(x){return x.id===id;})[0];if(!a)return;
+ modal("Accepted partner agreement",'<p><strong>'+esc(a.full_name)+'</strong> · '+esc(a.agreement_version)+' · '+esc(date(a.agreement_accepted_at))+'</p><pre style="white-space:pre-wrap;max-height:55vh;overflow:auto;font:inherit;font-size:.82rem;line-height:1.6">'+esc(a.agreement_text_snapshot||"No agreement snapshot recorded.")+'</pre>');
+}
+function patchPartnerRows(){
+ if(!view)return;
+ all("#ref-table-body tr",view).forEach(function(row){
+  var old=row.querySelector('a[href*="wa.me"]');if(!old)return;
+  old.style.display="none";
+  var refCode=row.querySelector(".ref-code");var partner=partners.filter(function(p){return p.referral_code===(refCode&&refCode.textContent.trim());})[0];if(!partner)return;
+  if(row.querySelector("[data-ops-partner-link]"))return;
+  var b=document.createElement("button");b.type="button";b.className="btn btn-primary btn-sm";b.textContent="Partner portal";b.setAttribute("data-ops-partner-link",partner.id);row.querySelector(".ref-actions").insertBefore(b,row.querySelector(".ref-actions").firstChild);
+ });
+}
+function bindAgreementButtons(){
+ if(view&&view.dataset.opsAgreementBound==="1")return; if(view)view.dataset.opsAgreementBound="1";
+ if(!view)return;
+ view.addEventListener("click",function(e){var b=e.target.closest("[data-ops-view-agreement]");if(b)showAgreement(b.dataset.opsViewAgreement);});
+}
+function watch(){
+ install();
+ if(!observer){observer=new MutationObserver(function(){if(!view||!document.body.contains(view)){view=$("#view-referrals");}if(view){install();patchPartnerRows();bindAgreementButtons();}});observer.observe(document.body,{childList:true,subtree:true});}
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",watch);else watch();
+})();
