@@ -241,7 +241,7 @@ async function init(){
    if($("#ref-custom-modal")||$("#ref-ops-modal"))return;
    var focused=document.activeElement;
    if(focused&&root.contains(focused)&&/^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName))return;
-   load().catch(function(e){message("Background refresh failed: "+e.message,true);});
+   load().then(function(){if(typeof window.AnaxxReferralOpsRefresh==="function")return window.AnaxxReferralOpsRefresh();}).catch(function(e){message("Background refresh failed: "+e.message,true);});
   },10000);
  }
 }
