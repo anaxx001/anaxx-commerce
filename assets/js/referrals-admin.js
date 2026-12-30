@@ -27,7 +27,7 @@ async function refreshActiveSection(){
  if(!db)throw new Error("Database client unavailable.");
  var q;
  if(activeTab==="applications"){q=await db.from("referral_applications").select("*").eq("status","pending").order("created_at",{ascending:false});if(q.error)throw q.error;applications=q.data||[];}
- else if(activeTab==="referrers"){q=await db.from("referrers").select("*").order("created_at",{ascending:false});if(q.error)throw q.error;referrers=q.data||[];if(typeof window.AnaxxReferralOpsRefresh==="function")await window.AnaxxReferralOpsRefresh();}
+ else if(activeTab==="referrers"){q=await db.from("referrers").select("*").order("created_at",{ascending:false});if(q.error)throw q.error;referrers=q.data||[];}
  else if(activeTab==="leads"){q=await db.from("referral_leads").select("*").order("created_at",{ascending:false});if(q.error)throw q.error;leads=q.data||[];}
  else if(activeTab==="payments"){q=await db.from("referral_client_payments").select("*").order("paid_at",{ascending:false});if(q.error)throw q.error;payments=q.data||[];}
  else if(activeTab==="payouts"){q=await db.from("referral_payouts").select("*").order("paid_at",{ascending:false});if(q.error)throw q.error;payouts=q.data||[];}
