@@ -1342,7 +1342,6 @@
       try {
         var ins=await db.from("vendor_support_messages").insert({ticket_id:id,author_id:state.user.id,author_role:"vendor",message:msg});
         if(ins.error)throw ins.error;
-        await db.from("vendor_support_tickets").update({status:"open",updated_at:new Date().toISOString()}).eq("id",id);
         closeModal(); await loadVendorTickets(); toast("Reply sent.");
       } catch(err){toast("Could not send reply: "+((err&&err.message)||"unknown error"));btn.disabled=false;}
     });
