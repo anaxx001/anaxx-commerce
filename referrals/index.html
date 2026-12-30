@@ -5,39 +5,56 @@
 <meta name="theme-color" content="#1C1B18">
 <title>Referral Programme | Anaxx Commerce</title>
 <meta name="description" content="Join the Anaxx Commerce referral programme and earn commission for introducing businesses that become clients.">
-<link rel="icon" href="../assets/images/favicon.svg?v=referrals-2" type="image/svg+xml">
+<link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
 <link rel="manifest" href="../site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <script src="../assets/js/theme-init.js"></script>
-<link rel="stylesheet" href="../assets/css/main.css?v=referrals-2">
-<link rel="stylesheet" href="../assets/css/referrals.css?v=referrals-2">
-
+<link rel="stylesheet" href="../assets/css/main.css">
+<style>
+/* Referral form: minimal page-specific layout using the main site's design tokens. */
+.ref-wrap{width:min(980px,92%);margin:0 auto;padding:48px 0 64px}
+.ref-brand{display:flex;align-items:center;gap:12px;margin-bottom:34px;color:var(--charcoal);text-decoration:none;font-weight:700;letter-spacing:.08em}
+.ref-brand img{width:58px;height:auto}
+.ref-hero{padding:24px 0 22px;max-width:760px}
+.ref-kicker{color:var(--bronze);text-transform:uppercase;letter-spacing:.16em;font-size:.75rem;font-weight:700}
+.ref-hero h1{font-size:clamp(2.25rem,6vw,4.2rem);line-height:1.06;margin:14px 0;color:var(--charcoal)}
+.ref-hero p{color:var(--muted);font-size:1rem;line-height:1.7;max-width:660px}
+.ref-rate{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}
+.rate{border:1px solid var(--line);background:var(--white);border-radius:14px;padding:15px 19px;min-width:150px;box-shadow:var(--shadow)}
+.rate strong{display:block;color:var(--bronze);font-size:1.7rem}.rate span{color:var(--muted);font-size:.85rem}
+.ref-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px}
+.ref-card{min-width:0;background:var(--white);border:1px solid var(--line);border-radius:var(--card-radius);padding:24px;box-shadow:var(--shadow);color:var(--ink)}
+.ref-card h2{font-size:1.55rem;margin:0 0 8px;color:var(--charcoal)}
+.ref-card>p{color:var(--muted);line-height:1.6}
+.field{margin:14px 0}
+.field label{display:block;font-size:.88rem;font-weight:650;color:var(--charcoal);margin-bottom:7px}
+.field input:not([type=checkbox]),.field textarea{display:block;width:100%;min-height:44px;box-sizing:border-box;background:var(--ivory);border:1px solid var(--line);border-radius:9px;padding:11px 12px;color:var(--ink);font:inherit;font-size:.94rem}
+.field textarea{min-height:88px;resize:vertical}
+.field input::placeholder,.field textarea::placeholder{color:var(--muted);opacity:1}
+.field input:focus,.field textarea:focus{outline:2px solid var(--bronze);outline-offset:2px;border-color:var(--bronze)}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-top:8px}
+.checks label{display:flex;align-items:center;gap:9px;min-height:34px;margin:0;color:var(--ink);font-size:.88rem;line-height:1.35;cursor:pointer}
+.checks input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:0 0 18px;width:18px;height:18px;min-width:18px;min-height:18px;margin:0;border:1.5px solid var(--bronze);border-radius:4px;background:var(--white);display:grid;place-items:center}
+.checks input[type=checkbox]:checked{background:var(--bronze);border-color:var(--bronze)}
+.checks input[type=checkbox]:checked::after{content:"";width:8px;height:4px;border-left:2px solid #1C1B18;border-bottom:2px solid #1C1B18;transform:rotate(-45deg) translateY(-1px)}
+.checks input[type=checkbox]:focus-visible{outline:2px solid var(--bronze);outline-offset:3px}
+.ref-btn{border:0;border-radius:var(--btn-radius);padding:13px 18px;background:var(--bronze-2);color:#1C1B18;font-weight:750;cursor:pointer;width:100%;min-height:46px}
+.ref-btn:hover{filter:brightness(.96)}
+.ref-btn:disabled{opacity:.6;cursor:wait}
+.notice{margin-top:12px;padding:12px;border-radius:9px;line-height:1.5;font-size:.9rem}
+.notice[hidden]{display:none}.notice.ok{background:#E8F4EB;color:#164D2B;border:1px solid #A7D3B2}.notice.bad{background:#FBECE9;color:#7D211B;border:1px solid #E6B4AD}
+.ref-terms{margin-top:26px;border-top:1px solid var(--line);padding-top:20px;color:var(--muted);line-height:1.7}
+.ref-terms h2{color:var(--charcoal);font-size:1.5rem}.ref-terms li{margin:7px 0;color:var(--ink)}
+.ref-terms a{color:var(--bronze);text-decoration:underline;text-underline-offset:2px}
+@media(max-width:760px){.ref-wrap{width:92%;padding:28px 0 48px}.ref-brand{margin-bottom:22px}.ref-brand img{width:48px}.ref-grid{grid-template-columns:1fr;gap:14px}.ref-card{padding:20px}.ref-hero{padding:18px 0}.ref-hero h1{font-size:clamp(2.15rem,10vw,3.2rem)}}
+@media(max-width:380px){.checks{grid-template-columns:1fr 1fr}.checks label{font-size:.82rem;gap:7px}}
+</style>
 </head>
-<body class="referral-page">
-<a class="skip-link" href="#referral-main">Skip to content</a>
-<header class="site-header">
-  <div class="container header-inner">
-    <a class="brand" href="../" aria-label="Anaxx Commerce home">
-      <img src="../assets/images/anaxx-mark-121x72.png" alt="Anaxx Commerce logo" width="40" height="40">
-      <span class="brand-text"><span>Anaxx Commerce</span><small>Digital commerce studio</small></span>
-    </a>
-    <div class="header-actions">
-      <a class="header-wa" href="https://wa.me/2349049787588?text=Hello%20Anaxx%20Commerce%2C%20I%27d%20like%20to%20ask%20about%20the%20referral%20programme." target="_blank" rel="noopener" aria-label="Chat on WhatsApp" title="Chat on WhatsApp"><svg class="wa-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.13-.42-2.15-1.33-.79-.71-1.33-1.58-1.48-1.88-.15-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.06 2.88 1.21 3.08c.15.2 2.09 3.19 5.06 4.47.71.31 1.26.49 1.69.63.71.23 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35zM12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.46 1.32 4.96L2 22l5.25-1.38c1.45.79 3.08 1.21 4.75 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01C17.15 3.03 14.66 2 12.04 2zm0 1.67c2.21 0 4.29.86 5.85 2.42 1.56 1.56 2.42 3.64 2.42 5.85 0 4.56-3.71 8.27-8.28 8.27-1.55 0-3.06-.43-4.38-1.25l-.31-.19-3.12.82.83-3.04-.2-.32a8.23 8.23 0 0 1-1.26-4.39c0-4.56 3.71-8.27 8.28-8.27z"/></svg><span class="header-wa-label">WhatsApp</span></a>
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle dark / light mode"><span class="theme-icon" aria-hidden="true">☾</span></button>
-      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Toggle navigation">☰</button>
-    </div>
-    <nav class="main-nav" id="main-nav" aria-label="Main navigation">
-      <a href="../#services">Services</a>
-      <a href="../#portfolio">Portfolio</a>
-      <a href="../#pricing">Pricing</a>
-      <a class="nav-cta" href="../apply/">Get Your Store</a>
-      <a href="../#contact">Contact</a>
-    </nav>
-  </div>
-</header>
-<main class="ref-wrap" id="referral-main">
+<body>
+<main class="ref-wrap">
+<a class="ref-brand" href="../"><img src="../assets/images/anaxx-mark-121x72.png" alt=""> <span>ANAXX COMMERCE</span></a>
 <section class="ref-hero">
 <div class="ref-kicker">Anaxx Commerce · Referral Programme</div>
 <h1>Make introductions.<br>Earn commission.</h1>
@@ -74,17 +91,7 @@
 </form>
 </section>
 </div>
-<section class="ref-terms"><h2>Programme essentials</h2><ul><li>Standard commission is 20% of the eligible project fee received by Anaxx Commerce. A 30% founding rate applies only when confirmed at approval.</li><li>Commission is one-time, paid after the client completes payment. Refunds, cancellations, unpaid balances and pass-through expenses do not qualify.</li><li>Referrals must be new prospects and registered before they enter an active sales conversation with Anaxx Commerce.</li><li>Referrers must not guarantee results or misrepresent our services. Anaxx Commerce handles all pricing, client agreements and project delivery.</li><li>Participation is non-exclusive and does not create employment or agency status.</li></ul><p>Questions? Contact Anaxx Commerce through the <a href="../#contact" >main website</a>.</p></section>
+<section class="ref-terms"><h2>Programme essentials</h2><ul><li>Standard commission is 20% of the eligible project fee received by Anaxx Commerce. A 30% founding rate applies only when confirmed at approval.</li><li>Commission is one-time, paid after the client completes payment. Refunds, cancellations, unpaid balances and pass-through expenses do not qualify.</li><li>Referrals must be new prospects and registered before they enter an active sales conversation with Anaxx Commerce.</li><li>Referrers must not guarantee results or misrepresent our services. Anaxx Commerce handles all pricing, client agreements and project delivery.</li><li>Participation is non-exclusive and does not create employment or agency status.</li></ul><p>Questions? Contact Anaxx Commerce through the <a href="../#contact" style="color:var(--ref-gold)">main website</a>.</p></section>
 </main>
-<footer class="site-footer">
-  <div class="container">
-    <div class="footer-grid">
-      <div><h4>Anaxx Commerce</h4><p>Branded online storefronts for growing businesses.</p></div>
-      <div><h4>Explore</h4><p><a href="../#services">Services</a><br><a href="../#portfolio">Portfolio</a><br><a href="../#pricing">Pricing</a><br><a href="../apply/">Apply to sell</a><br><a href="./">Become a Referral Partner</a><br><a href="../#contact">Contact</a><br><a href="../pack/">Client pack</a><br><a href="../privacy.html">Privacy Policy</a></p></div>
-      <div><h4>Connect</h4><p><a href="https://wa.me/2349049787588" target="_blank" rel="noopener">WhatsApp</a><br><a href="https://www.tiktok.com/@von_anaxx" target="_blank" rel="noopener">TikTok</a><br><a href="https://x.com/von_anaxx" target="_blank" rel="noopener">X</a></p></div>
-    </div>
-    <div class="footer-bottom">© <span id="referral-year"></span> Anaxx Commerce. All rights reserved. · <a href="../privacy.html">Privacy Policy</a> · <a href="../admin/">Admin</a></div>
-  </div>
-</footer>
 <script src="../assets/js/config.js"></script><script src="../assets/js/supabase-client.js"></script><script src="../assets/js/referrals-public.js"></script>
 </body></html>
