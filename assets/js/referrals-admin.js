@@ -233,6 +233,17 @@ async function init(){
   $("#sidebar").classList.remove("open");
   load().catch(function(e){message("Could not load referral records: "+e.message,true);});
  });
+
+ if(!window.AnaxxReferralAutoRefresh){
+  window.AnaxxReferralAutoRefresh=true;
+  window.setInterval(function(){
+   if(!root||!document.body.contains(root)||root.style.display==="none"||document.visibilityState!=="visible")return;
+   if($("#ref-custom-modal")||$("#ref-ops-modal"))return;
+   var focused=document.activeElement;
+   if(focused&&root.contains(focused)&&/^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName))return;
+   load().catch(function(e){message("Background refresh failed: "+e.message,true);});
+  },10000);
+ }
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
