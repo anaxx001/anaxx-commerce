@@ -129,6 +129,7 @@ function bindAgreementButtons(){
  if(!view)return;
  view.addEventListener("click",function(e){var b=e.target.closest("[data-ops-view-agreement]");if(b)showAgreement(b.dataset.opsViewAgreement);});
 }
+window.AnaxxReferralOpsRefresh=function(){return refresh();};
 function watch(){
  install();
  if(!observer){observer=new MutationObserver(function(){if(!view||!document.body.contains(view)){view=$("#view-referrals");}if(view){install();patchPartnerRows();bindAgreementButtons();}});observer.observe(document.body,{childList:true,subtree:true});}
