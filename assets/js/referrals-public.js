@@ -1,5 +1,19 @@
 (function(){
 "use strict";
+var themeButton=document.getElementById("theme-toggle");
+if(themeButton){
+ function syncTheme(){var dark=document.documentElement.getAttribute("data-theme")==="dark";var icon=themeButton.querySelector(".theme-icon");if(icon)icon.textContent=dark?"☀":"☾";themeButton.setAttribute("aria-pressed",String(dark));themeButton.setAttribute("aria-label",dark?"Switch to light mode":"Switch to dark mode");}
+ syncTheme();themeButton.addEventListener("click",function(){var next=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";document.documentElement.setAttribute("data-theme",next);try{localStorage.setItem("anaxx-theme",next);}catch(e){}syncTheme();});
+}
+var navButton=document.getElementById("nav-toggle"),nav=document.getElementById("main-nav");
+if(navButton&&nav){
+ function closeNav(){nav.classList.remove("open");navButton.setAttribute("aria-expanded","false");navButton.setAttribute("aria-label","Toggle navigation");navButton.textContent="☰";document.body.classList.remove("nav-locked");}
+ navButton.addEventListener("click",function(){var open=!nav.classList.contains("open");nav.classList.toggle("open",open);navButton.setAttribute("aria-expanded",String(open));navButton.setAttribute("aria-label",open?"Close navigation":"Toggle navigation");navButton.textContent=open?"✕":"☰";document.body.classList.toggle("nav-locked",open);});
+ nav.addEventListener("click",function(e){if(e.target.closest("a"))closeNav();});
+ document.addEventListener("keydown",function(e){if(e.key==="Escape")closeNav();});
+ window.addEventListener("resize",function(){if(window.innerWidth>860)closeNav();});
+}
+var year=document.getElementById("referral-year");if(year)year.textContent=new Date().getFullYear();
 var db=window.AnaxxDB&&window.AnaxxDB.getClient();
 var $=function(s){return document.querySelector(s);};
 var params=new URLSearchParams(location.search);
