@@ -150,6 +150,28 @@
       else { showLogin(); $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = "This account is not an administrator. Contact the site owner."; $("#login-alert").style.display = ""; }
     } else showLogin();
 
+    if (!window.__anaxxAdminTargetRefresh) {
+      window.__anaxxAdminTargetRefresh = window.setInterval(async function () {
+        if (!user || !db || recoveryMode || $("#modal").classList.contains("open")) return;
+        var active = document.activeElement;
+        if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return;
+        try {
+          if (currentView === "dashboard") {
+            var en = await db.from("enquiries").select("*").order("created_at", {ascending:false}).limit(200);
+            if (!en.error) { cache.enquiries = en.data || []; await loadApplications(); renderDashboard(); }
+          } else if (currentView === "enquiries") {
+            var enq = await db.from("enquiries").select("*").order("created_at", {ascending:false}).limit(200);
+            if (!enq.error) { cache.enquiries = enq.data || []; renderEnquiries(); }
+          } else if (currentView === "intakes") { await loadIntakes(); renderIntakes(); }
+          else if (currentView === "applications") { await loadApplications(); renderApplications(); }
+          else if (currentView === "stores") { await loadStores(); renderStores(); }
+          else if (currentView === "store-detail") { await loadStores(); await renderStoreDetail(); }
+          else if (currentView === "support") { await loadSupportTickets(); renderSupportTickets(); }
+          else if (currentView === "client-support") { await loadClientSupportTickets(); renderClientSupportTickets(); }
+        } catch (err) { if (window.console) console.warn("Targeted admin refresh failed:", err); }
+      }, 15000);
+    }
+
     db.auth.onAuthStateChange(async function (event, sess) {
       if (recoveryMode) return;
       if (sess && sess.user) {
