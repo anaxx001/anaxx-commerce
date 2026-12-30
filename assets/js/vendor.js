@@ -69,7 +69,7 @@
   }
 
   var db = null;
-  var state = { user: null, member: null, memberships: [], store: null, products: [], categories: [], categoriesMissing: false, busy: false };
+  var state = { user: null, member: null, memberships: [], store: null, products: [], categories: [], categoriesMissing: false, contact: null, tickets: [], busy: false };
 
   /* ---------- screens ---------- */
   function show(id) {
@@ -392,6 +392,8 @@
     paintStorePicker();
     await loadProducts();
     await loadCategories();
+    await loadVendorContact();
+    await loadVendorTickets();
   }
 
   async function renderPortal() {
@@ -406,6 +408,8 @@
     paintStorePicker();
     await loadProducts();
     await loadCategories();
+    await loadVendorContact();
+    await loadVendorTickets();
   }
 
   function paintPortal() {
@@ -1227,6 +1231,124 @@
     return pub.data.publicUrl;
   }
 
+
+  /* ---------- Private vendor contact profile ---------- */
+  function contactValue(id) { var el = $("#" + id); return el ? String(el.value || "").trim() : ""; }
+  async function loadVendorContact() {
+    if (!state.store) return;
+    var r = await db.from("vendor_contact_profiles").select("*").eq("store_id", state.store.id).maybeSingle();
+    if (r.error) {
+      stuckAlert("vendor-contact-alert", "Your private contact profile could not load: " + r.error.message, false);
+      return;
+    }
+    state.contact = r.data || {};
+    var p = state.contact;
+    $("#vc-full-name").value = p.full_name || "";
+    $("#vc-email").value = p.contact_email || state.user.email || "";
+    $("#vc-whatsapp").value = p.whatsapp_number || "";
+    $("#vc-alt-phone").value = p.alternate_phone || "";
+    $("#vc-country").value = p.country || "";
+    $("#vc-city").value = p.city || "";
+    $("#vc-preferred").value = p.preferred_contact_method || "whatsapp";
+  }
+  async function saveVendorContact(e) {
+    e.preventDefault();
+    clearAlert("vendor-contact-alert");
+    var btn = $("#vendor-contact-save");
+    var row = {
+      store_id: state.store.id,
+      full_name: contactValue("vc-full-name"),
+      contact_email: contactValue("vc-email"),
+      whatsapp_number: contactValue("vc-whatsapp"),
+      alternate_phone: contactValue("vc-alt-phone"),
+      country: contactValue("vc-country"),
+      city: contactValue("vc-city"),
+      preferred_contact_method: $("#vc-preferred").value
+    };
+    if (!row.full_name || !row.contact_email || !row.whatsapp_number) {
+      return stuckAlert("vendor-contact-alert", "Add your name, contact email and WhatsApp number.", false);
+    }
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(row.contact_email)) {
+      return stuckAlert("vendor-contact-alert", "Enter a valid contact email.", false);
+    }
+    btn.disabled = true; btn.textContent = "Saving…";
+    try {
+      var res = await db.from("vendor_contact_profiles").upsert(row, { onConflict: "store_id" }).select().single();
+      if (res.error) throw res.error;
+      state.contact = res.data;
+      stuckAlert("vendor-contact-alert", "Your private contact details have been saved.", true);
+      toast("Contact profile updated.");
+    } catch (err) {
+      stuckAlert("vendor-contact-alert", "Could not save your details: " + ((err && err.message) || "unknown error"), false);
+    } finally { btn.disabled = false; btn.textContent = "Save contact details"; }
+  }
+
+  /* ---------- Vendor Care Centre ---------- */
+  function ticketDate(value) {
+    if (!value) return "—";
+    try { return new Date(value).toLocaleString(); } catch (e) { return String(value); }
+  }
+  function ticketStatusLabel(value) {
+    return ({open:"Open",in_progress:"In progress",waiting_vendor:"Waiting for you",resolved:"Resolved",closed:"Closed"})[value] || value;
+  }
+  async function loadVendorTickets() {
+    if (!state.store) return;
+    var el = $("#vendor-care-tickets");
+    var r = await db.from("vendor_support_tickets").select("id,reference,category,subject,description,status,priority,created_at,updated_at")
+      .eq("store_id", state.store.id).order("updated_at", { ascending: false }).limit(50);
+    if (r.error) {
+      el.innerHTML = '<div class="empty">Could not load support history: ' + esc(r.error.message) + "</div>";
+      return;
+    }
+    state.tickets = r.data || [];
+    renderVendorTickets();
+  }
+  function renderVendorTickets() {
+    var el = $("#vendor-care-tickets");
+    if (!el) return;
+    if (!state.tickets.length) { el.innerHTML = '<div class="empty">No support requests yet. Your submitted requests will appear here.</div>'; return; }
+    el.innerHTML = '<h3 class="vendor-h2">Your requests</h3>' + state.tickets.map(function(t) {
+      return '<article class="care-ticket"><div class="care-ticket-top"><strong>' + esc(t.reference) + '</strong><span class="badge badge-' + (t.status === "resolved" || t.status === "closed" ? "new" : "draft") + '">' + esc(ticketStatusLabel(t.status)) + '</span></div><strong>' + esc(t.subject) + '</strong><p class="hint">' + esc(t.category) + ' · ' + esc(ticketDate(t.updated_at || t.created_at)) + '</p><button type="button" class="btn btn-outline btn-sm" data-ticket-open="' + esc(t.id) + '">View conversation</button></article>';
+    }).join("");
+    $("button[data-ticket-open]", el).forEach(function(b) { b.addEventListener("click", function(){ openVendorTicket(b.getAttribute("data-ticket-open")); }); });
+  }
+  async function submitVendorTicket(e) {
+    e.preventDefault();
+    clearAlert("vendor-care-alert");
+    var btn = $("#care-submit");
+    var row = { store_id: state.store.id, submitted_by: state.user.id, category: $("#care-category").value, subject: contactValue("care-subject"), description: contactValue("care-description") };
+    if (row.subject.length < 4 || row.description.length < 10) return stuckAlert("vendor-care-alert", "Add a subject and at least 10 characters of detail.", false);
+    btn.disabled = true; btn.textContent = "Submitting…";
+    try {
+      var r = await db.from("vendor_support_tickets").insert(row).select("id,reference").single();
+      if (r.error) throw r.error;
+      $("#vendor-care-form").reset();
+      stuckAlert("vendor-care-alert", "Request submitted. Reference: " + r.data.reference, true);
+      await loadVendorTickets();
+    } catch (err) { stuckAlert("vendor-care-alert", "Could not submit your request: " + ((err && err.message) || "unknown error"), false); }
+    finally { btn.disabled = false; btn.textContent = "Submit to Anaxx"; }
+  }
+  async function openVendorTicket(id) {
+    var t = state.tickets.filter(function(x){return x.id === id;})[0];
+    if (!t) return;
+    var r = await db.from("vendor_support_messages").select("id,author_role,message,created_at").eq("ticket_id",id).order("created_at",{ascending:true});
+    if (r.error) return toast("Could not load conversation: " + r.error.message);
+    var body = '<div class="care-thread"><p><strong>' + esc(t.reference) + ' · ' + esc(ticketStatusLabel(t.status)) + '</strong></p><p>' + esc(t.description) + '</p>' +
+      (r.data || []).map(function(m){return '<div class="care-message"><strong>' + (m.author_role === "admin" ? "Anaxx" : "You") + '</strong><p>' + esc(m.message) + '</p><span class="hint">' + esc(ticketDate(m.created_at)) + '</span></div>';}).join("") +
+      '</div><form id="care-reply-form"><div class="field"><label for="care-reply">Add a message</label><textarea id="care-reply" rows="3" maxlength="8000" required></textarea></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="care-close">Close</button><button class="btn btn-primary">Send reply</button></div></form>';
+    openModal("Support request · " + t.reference, body);
+    $("#care-close").addEventListener("click",closeModal);
+    $("#care-reply-form").addEventListener("submit",async function(e){
+      e.preventDefault(); var msg=$("#care-reply").value.trim(); if(!msg)return;
+      var btn=$("#care-reply-form").querySelector(".btn-primary");btn.disabled=true;
+      try {
+        var ins=await db.from("vendor_support_messages").insert({ticket_id:id,author_id:state.user.id,author_role:"vendor",message:msg});
+        if(ins.error)throw ins.error;
+        closeModal(); await loadVendorTickets(); toast("Reply sent.");
+      } catch(err){toast("Could not send reply: "+((err&&err.message)||"unknown error"));btn.disabled=false;}
+    });
+  }
+
   /* ---------- password change ---------- */
   function wirePortal() {
     on("#signout-btn", "click", signOut);
@@ -1236,6 +1358,11 @@
     on("#modal", "click", function (e) { if (e.target === this) closeModal(); });
     on("#vendor-link-input", "focus", function () { this.select(); });
     on("#pending-signout-btn", "click", signOut);
+
+    var contactForm = $("#vendor-contact-form");
+    if (contactForm) contactForm.addEventListener("submit", saveVendorContact);
+    var careForm = $("#vendor-care-form");
+    if (careForm) careForm.addEventListener("submit", submitVendorTicket);
 
     var pwForm = $("#pw-form");
     if (pwForm) pwForm.addEventListener("submit", async function (e) {

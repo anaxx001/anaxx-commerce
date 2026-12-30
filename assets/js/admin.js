@@ -45,7 +45,7 @@
   function clearAlert(id) { var el = $("#" + id); if (el) { el.style.display = "none"; el.textContent = ""; } }
 
   var db = null, user = null, currentView = "dashboard";
-  var cache = { services: [], portfolio: [], pricing: [], faqs: [], testimonials: [], nav: [], socials: [], sections: [], enquiries: [], settings: {}, revisions: [], storeCategories: [], storeCategoriesMissing: false, intakes: [], intakesMissing: false, intakesMessage: "", applications: [], applicationsMissing: false, applicationsMessage: "", internalDocs: [], internalMissing: false, internalMessage: "" };
+  var cache = { services: [], portfolio: [], pricing: [], faqs: [], testimonials: [], nav: [], socials: [], sections: [], enquiries: [], settings: {}, revisions: [], storeCategories: [], storeCategoriesMissing: false, intakes: [], intakesMissing: false, intakesMessage: "", applications: [], applicationsMissing: false, applicationsMessage: "", internalDocs: [], internalMissing: false, internalMessage: "", supportTickets: [] };
 
   /* ---------- Auth ---------- */
   function showLogin() { $("#login-screen").style.display = ""; $("#app-shell").style.display = "none"; }
@@ -199,6 +199,7 @@
     if (view === "dashboard") renderDashboard();
     if (view === "enquiries") renderEnquiries();
     if (view === "intakes") { renderIntakes(); loadIntakes().then(renderIntakes); }
+    if (view === "support") { $("#support-status-filter").onchange = renderSupportTickets; $("#support-priority-filter").onchange = renderSupportTickets; loadSupportTickets().then(renderSupportTickets); }
     if (view === "applications") { renderApplications(); loadApplications().then(renderApplications); }
     if (view === "internal") { renderInternalDocs(); loadInternalDocs().then(renderInternalDocs); }
     if (view === "sections") renderSections();
@@ -2406,6 +2407,94 @@
     '</details>';
   }
 
+
+  /* ---------- Private vendor contact profile ---------- */
+  function supportWhatsAppHref(value) {
+    var digits = String(value || "").replace(/[^\\d]/g, "");
+    return digits.length >= 7 ? "https://wa.me/" + digits : "";
+  }
+  async function renderStoreContactProfile(store) {
+    var el = $("#store-contact-body");
+    if (!el) return;
+    var r = await db.from("vendor_contact_profiles").select("*").eq("store_id", store.id).maybeSingle();
+    if (r.error) {
+      el.innerHTML = '<div class="empty">Could not load private contact profile: ' + esc(r.error.message) + '</div>';
+      return;
+    }
+    var p = r.data;
+    if (!p || !(p.full_name || p.contact_email || p.whatsapp_number)) {
+      el.innerHTML = '<div class="empty">Vendor has not completed their private contact profile yet. Their vendor login email is ' + esc(store.owner_email || "not recorded") + '.</div>';
+      return;
+    }
+    var wa = supportWhatsAppHref(p.whatsapp_number);
+    var email = String(p.contact_email || "").trim();
+    el.innerHTML = '<div class="store-contact-grid">' +
+      '<div><span class="hint">Full name</span><strong>' + esc(p.full_name || "Not provided") + '</strong></div>' +
+      '<div><span class="hint">Contact email</span><strong>' + (email ? '<a href="mailto:' + esc(email) + '">' + esc(email) + '</a>' : "Not provided") + '</strong></div>' +
+      '<div><span class="hint">WhatsApp</span><strong>' + (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(p.whatsapp_number) + ' · Open chat</a>' : esc(p.whatsapp_number || "Not provided")) + '</strong></div>' +
+      '<div><span class="hint">Alternative phone</span><strong>' + esc(p.alternate_phone || "Not provided") + '</strong></div>' +
+      '<div><span class="hint">Location</span><strong>' + esc([p.city,p.country].filter(Boolean).join(", ") || "Not provided") + '</strong></div>' +
+      '<div><span class="hint">Preferred contact</span><strong>' + esc(p.preferred_contact_method || "Not specified") + '</strong></div>' +
+      '</div><p class="hint">Updated ' + esc(intakeDate(p.updated_at)) + '. These details are private and separate from the storefront order contact.</p>';
+  }
+
+  /* ---------- Vendor Support Desk ---------- */
+  async function loadSupportTickets() {
+    var res = await db.from("vendor_support_tickets").select("id,reference,store_id,category,subject,description,priority,status,created_at,updated_at,stores(name,slug),vendor_support_messages(id,author_role,created_at)")
+      .order("updated_at", {ascending:false}).limit(300);
+    if (res.error) {
+      cache.supportTickets = [];
+      var el = $("#support-list");
+      if (el) el.innerHTML = '<tr><td colspan="6"><div class="empty">Could not load vendor support: ' + esc(res.error.message) + '</div></td></tr>';
+      return;
+    }
+    cache.supportTickets = res.data || [];
+  }
+  function renderSupportTickets() {
+    var el = $("#support-list"); if (!el) return;
+    var status = $("#support-status-filter") ? $("#support-status-filter").value : "all";
+    var priority = $("#support-priority-filter") ? $("#support-priority-filter").value : "all";
+    var rows = cache.supportTickets.filter(function(t){return (status==="all"||t.status===status)&&(priority==="all"||t.priority===priority);});
+    if (!rows.length) { el.innerHTML = '<tr><td colspan="6"><div class="empty">No vendor support requests in this view.</div></td></tr>'; return; }
+    el.innerHTML = rows.map(function(t){
+      return '<tr><td><strong>' + esc(t.reference) + '</strong><br><span class="hint">' + esc(t.stores && t.stores.name || "Store unavailable") + '</span></td>' +
+        '<td><strong>' + esc(t.subject) + '</strong><br><span class="hint">' + esc(t.category) + ' · ' + ((t.vendor_support_messages||[]).length) + ' messages</span></td>' +
+        '<td>' + esc(t.priority) + '</td><td>' + esc(t.status.replace(/_/g," ")) + '</td><td>' + esc(intakeDate(t.updated_at)) + '</td>' +
+        '<td><button class="btn btn-outline btn-sm" type="button" data-support-open="' + esc(t.id) + '">Open</button></td></tr>';
+    }).join("");
+    $("button[data-support-open]",el).forEach(function(b){b.addEventListener("click",function(){openSupportTicket(b.getAttribute("data-support-open"));});});
+  }
+  async function openSupportTicket(id) {
+    var t=cache.supportTickets.filter(function(x){return x.id===id;})[0]; if(!t)return;
+    var [messages,contact]=await Promise.all([
+      db.from("vendor_support_messages").select("id,author_role,message,created_at").eq("ticket_id",id).order("created_at",{ascending:true}),
+      db.from("vendor_contact_profiles").select("full_name,contact_email,whatsapp_number").eq("store_id",t.store_id).maybeSingle()
+    ]);
+    if(messages.error) return toast("Could not load conversation: "+messages.error.message);
+    var p=contact.data||{}, wa=supportWhatsAppHref(p.whatsapp_number);
+    var thread=(messages.data||[]).map(function(m){return '<div class="care-message"><strong>'+ (m.author_role==="admin"?"Anaxx":"Vendor") +'</strong><p>'+esc(m.message)+'</p><span class="hint">'+esc(intakeDate(m.created_at))+'</span></div>';}).join("");
+    openModal("Vendor support · "+t.reference,
+      '<p><strong>Store:</strong> '+esc(t.stores&&t.stores.name||"Unknown")+'</p>'+
+      '<p><strong>Contact:</strong> '+esc(p.full_name||"Not provided")+' · '+(p.contact_email?'<a href="mailto:'+esc(p.contact_email)+'">'+esc(p.contact_email)+'</a>':"No email")+' · '+(wa?'<a href="'+esc(wa)+'" target="_blank" rel="noopener">WhatsApp</a>':"No WhatsApp")+'</p>'+
+      '<p><strong>Category:</strong> '+esc(t.category)+' · <strong>Received:</strong> '+esc(intakeDate(t.created_at))+'</p>'+
+      '<div class="care-thread"><h4>'+esc(t.subject)+'</h4><p>'+esc(t.description)+'</p>'+thread+'</div>'+
+      '<form id="support-reply-form"><div class="two-col"><div class="field"><label for="support-priority">Priority</label><select id="support-priority">'+["low","normal","high","urgent"].map(function(v){return '<option value="'+v+'"'+(t.priority===v?" selected":"")+'>'+v+'</option>';}).join("")+'</select></div>'+
+      '<div class="field"><label for="support-status">Status</label><select id="support-status">'+["open","in_progress","waiting_vendor","resolved","closed"].map(function(v){return '<option value="'+v+'"'+(t.status===v?" selected":"")+'>'+v.replace(/_/g," ")+'</option>';}).join("")+'</select></div></div>'+
+      '<div class="field"><label for="support-reply">Reply to vendor</label><textarea id="support-reply" rows="4" maxlength="8000" placeholder="Write a response or leave blank to update status only."></textarea></div>'+
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="support-close">Close</button><button type="submit" class="btn btn-primary">Save and reply</button></div></form>');
+    $("#support-close").addEventListener("click",closeModal);
+    $("#support-reply-form").addEventListener("submit",async function(e){
+      e.preventDefault(); var btn=$("#support-reply-form").querySelector(".btn-primary");btn.disabled=true;
+      try{
+        var status=$("#support-status").value, priority=$("#support-priority").value, msg=$("#support-reply").value.trim();
+        var upd=await db.from("vendor_support_tickets").update({status:status,priority:priority,updated_at:new Date().toISOString()}).eq("id",id).select("id");
+        if(upd.error||!upd.data||!upd.data.length)throw upd.error||new Error("Ticket update was not saved.");
+        if(msg){var ins=await db.from("vendor_support_messages").insert({ticket_id:id,author_id:user.id,author_role:"admin",message:msg});if(ins.error)throw ins.error;}
+        closeModal();await loadSupportTickets();renderSupportTickets();toast(msg?"Reply sent and ticket updated.":"Ticket updated.");
+      }catch(err){toast("Could not save support update: "+((err&&err.message)||"unknown error"));btn.disabled=false;}
+    });
+  }
+
   async function renderStoreDetail() {
     var s = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
     if (!s) { switchView("stores"); return; }
@@ -2484,6 +2573,7 @@
     }
 
     renderVendorPanel(s);
+    await renderStoreContactProfile(s);
     renderDangerZone(s);
 
     /* The store's own category list (migration_011). Loaded before the

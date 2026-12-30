@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
 <link rel="stylesheet" href="assets/css/admin.css?v=console-redesign-v2-20261223">
-<link rel="stylesheet" href="assets/css/vendor.css?v=console-redesign-v2-20261223">
+<link rel="stylesheet" href="assets/css/vendor.css?v=vendor-care-20261230">
 <script src="assets/js/theme-init.js"></script>
 <script src="assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -113,6 +113,37 @@
       <p class="hint" id="vendor-link-note">Send this link to customers. They order through WhatsApp.</p>
     </section>
 
+    <section class="card vendor-card" id="vendor-contact-card">
+      <h2 class="vendor-h2">Your contact profile</h2>
+      <p class="hint">Private details for Anaxx to reach you. These details are not displayed on your public storefront. Your customer ordering WhatsApp number stays separate.</p>
+      <div id="vendor-contact-alert" class="alert" style="display:none"></div>
+      <form id="vendor-contact-form">
+        <div class="field"><label for="vc-full-name">Full name</label><input id="vc-full-name" maxlength="160" autocomplete="name" required></div>
+        <div class="field"><label for="vc-email">Contact email</label><input id="vc-email" type="email" maxlength="254" autocomplete="email" required></div>
+        <div class="field"><label for="vc-whatsapp">Personal / business WhatsApp</label><input id="vc-whatsapp" type="tel" maxlength="40" autocomplete="tel" placeholder="+234..." required></div>
+        <div class="field"><label for="vc-alt-phone">Alternative phone (optional)</label><input id="vc-alt-phone" type="tel" maxlength="40"></div>
+        <div class="two-col">
+          <div class="field"><label for="vc-country">Country</label><input id="vc-country" maxlength="80" autocomplete="country-name"></div>
+          <div class="field"><label for="vc-city">City</label><input id="vc-city" maxlength="100" autocomplete="address-level2"></div>
+        </div>
+        <div class="field"><label for="vc-preferred">Preferred contact method</label><select id="vc-preferred"><option value="whatsapp">WhatsApp</option><option value="email">Email</option><option value="phone">Phone call</option></select></div>
+        <button class="btn btn-primary" id="vendor-contact-save" type="submit">Save contact details</button>
+      </form>
+    </section>
+
+    <section class="card vendor-card" id="vendor-care-card">
+      <h2 class="vendor-h2">Vendor Care Centre</h2>
+      <p class="hint">For complaints, technical issues, help requests, suggestions and questions about your Anaxx service. This is not for your storefront customers.</p>
+      <div id="vendor-care-alert" class="alert" style="display:none"></div>
+      <form id="vendor-care-form">
+        <div class="field"><label for="care-category">What do you need help with?</label><select id="care-category"><option value="complaint">Complaint</option><option value="technical">Technical problem</option><option value="assistance">Assistance request</option><option value="suggestion">Suggestion</option><option value="question">Question</option></select></div>
+        <div class="field"><label for="care-subject">Subject</label><input id="care-subject" maxlength="180" required placeholder="Briefly describe the issue"></div>
+        <div class="field"><label for="care-description">Details</label><textarea id="care-description" rows="4" maxlength="8000" required placeholder="Explain what happened or what you need."></textarea></div>
+        <button class="btn btn-primary" id="care-submit" type="submit">Submit to Anaxx</button>
+      </form>
+      <div class="care-ticket-list" id="vendor-care-tickets"><div class="empty">Loading your support history…</div></div>
+    </section>
+
     <section class="vendor-products-head">
       <h2 class="vendor-h2">Products <span class="vendor-count" id="vendor-product-count"></span></h2>
       <button class="btn btn-primary btn-sm" id="add-product-btn" type="button">+ Add product</button>
@@ -174,6 +205,6 @@
 
 <script src="assets/js/config.js" defer></script>
 <script src="assets/js/supabase-client.js" defer></script>
-<script src="assets/js/vendor.js?v=console-redesign-v2-20261223" defer></script>
+<script src="assets/js/vendor.js?v=vendor-care-20261230" defer></script>
 </body>
 </html>
