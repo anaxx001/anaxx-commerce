@@ -2,7 +2,7 @@
 "use strict";
 var db=null,root=null,loaded=false,applications=[],referrers=[],leads=[],payouts=[],activeTab="applications";
 var $=function(s,r){return (r||document).querySelector(s);};
-var $=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+var all=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
 var esc=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};
 var money=function(v,c){return (c==="NGN"?"₦":c==="KES"?"KSh ":c==="GHS"?"GH₵ ":c==="USD"?"$":c+" ")+Number(v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});};
 function toast(s){var t=$("#toast");if(t){t.textContent=s;t.classList.add("show");setTimeout(function(){t.classList.remove("show");},3500);}}
@@ -50,7 +50,7 @@ function stats(){
 }
 function render(){
  if(!root)return;stats();
- $$(".ref-tabs [data-ref-tab]",root).forEach(function(b){b.classList.toggle("active",b.getAttribute("data-ref-tab")===activeTab);});
+ all(".ref-tabs [data-ref-tab]",root).forEach(function(b){b.classList.toggle("active",b.getAttribute("data-ref-tab")===activeTab);});
  var head=$("#ref-table-head"),body=$("#ref-table-body");
  if(activeTab==="applications"){
   head.innerHTML="<tr><th>Applicant</th><th>Contact</th><th>Country</th><th>Channels</th><th>Applied</th><th>Action</th></tr>";
@@ -144,8 +144,8 @@ async function init(){
  bind();
  var nav=$("#nav-referrals");
  nav.addEventListener("click",function(){
-  $$(".view").forEach(function(v){v.style.display=v===root?"":"none";});
-  $$(".nav-btn[data-view]").forEach(function(b){b.classList.toggle("active",b===nav);});
+  all(".view").forEach(function(v){v.style.display=v===root?"":"none";});
+  all(".nav-btn[data-view]").forEach(function(b){b.classList.toggle("active",b===nav);});
   $("#view-title").textContent="Referrals";
   $("#sidebar").classList.remove("open");
   load().catch(function(e){message("Could not load referrals: "+e.message);});
