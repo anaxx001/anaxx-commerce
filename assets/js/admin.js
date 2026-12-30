@@ -49,19 +49,47 @@
 
   async function refreshAdminAttentionCount() {
     if (!db || !user) return;
+    var sources = [
+      { label: "Vendor applications", view: "applications", query: db.from("vendor_applications").select("id", { count: "exact", head: true }).eq("status", "new") },
+      { label: "Website enquiries", view: "enquiries", query: db.from("enquiries").select("id", { count: "exact", head: true }).eq("status", "new") },
+      { label: "Client intakes", view: "intakes", query: db.from("client_intakes").select("id", { count: "exact", head: true }).eq("status", "new") },
+      { label: "Referral applications", view: "referrals", query: db.from("referral_applications").select("id", { count: "exact", head: true }).eq("status", "pending") },
+      { label: "Vendor support tickets", view: "support", query: db.from("vendor_support_tickets").select("id", { count: "exact", head: true }).in("status", ["open", "in_progress"]) },
+      { label: "Client project support", view: "client-support", query: db.from("client_project_support_tickets").select("id", { count: "exact", head: true }).in("status", ["open", "in_progress", "waiting_client"]) }
+    ];
     try {
-      var results=await Promise.all([
-        db.from("vendor_applications").select("id",{count:"exact",head:true}).eq("status","new"),
-        db.from("enquiries").select("id",{count:"exact",head:true}).eq("status","new"),
-        db.from("client_intakes").select("id",{count:"exact",head:true}).eq("status","new"),
-        db.from("referral_applications").select("id",{count:"exact",head:true}).eq("status","pending"),
-        db.from("vendor_support_tickets").select("id",{count:"exact",head:true}).in("status",["open","in_progress"]),
-        db.from("client_project_support_tickets").select("id",{count:"exact",head:true}).in("status",["open","in_progress","waiting_client"])
-      ]);
-      var count=results.reduce(function(n,r){return n+(r.error?0:(r.count||0));},0);
-      var badge=$("#admin-alert-count");if(badge)badge.textContent=String(count);
-      var btn=$("#admin-alerts");if(btn)btn.title=count+" new applications, enquiries, intakes or active vendor support tickets";
-    }catch(e){if(window.console)console.warn("Admin attention count failed:",e);}
+      var results = await Promise.all(sources.map(function (source) { return source.query; }));
+      var total = 0, failed = 0, visible = [];
+      results.forEach(function (result, index) {
+        var source = sources[index];
+        if (result.error) {
+          failed++;
+          visible.push({ label: source.label, view: source.view, unavailable: true });
+          if (window.console) console.warn("Action queue could not load " + source.label + ":", result.error);
+          return;
+        }
+        var count = Number(result.count || 0);
+        total += count;
+        if (count > 0) visible.push({ label: source.label, view: source.view, count: count });
+      });
+      var totalEl = $("#admin-attention-total");
+      var list = $("#admin-attention-list");
+      if (totalEl) totalEl.textContent = failed ? (total + (total === 1 ? " item" : " items") + " · partial") : (total + (total === 1 ? " item" : " items"));
+      if (!list) return;
+      if (!visible.length) {
+        list.innerHTML = '<p class="attention-clear">You’re all caught up. No outstanding applications or support items.</p>';
+        return;
+      }
+      list.innerHTML = visible.map(function (item) {
+        if (item.unavailable) return '<div class="attention-row attention-unavailable"><span><strong>' + esc(item.label) + '</strong><small>Could not check this queue. Open the section to verify.</small></span><button class="btn btn-outline btn-sm" type="button" data-attention-view="' + esc(item.view) + '">Open section</button></div>';
+        return '<div class="attention-row"><span><strong>' + esc(item.label) + '</strong><small>' + item.count + (item.count === 1 ? ' item needs' : ' items need') + ' attention</small></span><button class="btn btn-outline btn-sm" type="button" data-attention-view="' + esc(item.view) + '">Review <span aria-hidden="true">→</span></button></div>';
+      }).join("");
+    } catch (e) {
+      var totalEl = $("#admin-attention-total"), list = $("#admin-attention-list");
+      if (totalEl) totalEl.textContent = "Unavailable";
+      if (list) list.innerHTML = '<p class="attention-warning">The action queue could not be refreshed. Open the relevant inbox sections to check for new items.</p>';
+      if (window.console) console.warn("Admin action queue failed:", e);
+    }
   }
 
   /* ---------- Auth ---------- */
@@ -5757,7 +5785,11 @@
         syncTheme();
       });
     }
-    var alertsBtn=$("#admin-alerts");if(alertsBtn)alertsBtn.addEventListener("click",function(){switchView("dashboard");});
+    var attentionList = $("#admin-attention-list");
+    if (attentionList) attentionList.addEventListener("click", function (event) {
+      var button = event.target.closest("[data-attention-view]");
+      if (button) switchView(button.getAttribute("data-attention-view"));
+    });
     initAuth();
   });
 })();
