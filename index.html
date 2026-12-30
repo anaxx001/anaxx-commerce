@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/main.css?v=editable-founder-1">
+<link rel="stylesheet" href="assets/css/main.css?v=offerbar1">
 <script src="assets/js/theme-init.js"></script>
 <script defer src="assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -57,6 +57,52 @@
     <nav class="main-nav" id="main-nav" aria-label="Main navigation"></nav>
   </div>
 </header>
+
+<!-- STICKY OFFER BAR
+     Slim, persistent, pinned directly under the header (position:sticky,
+     top:var(--header-h)) so the live offer stays visible at every scroll
+     position instead of being seen once and scrolled past.
+     Everything inside is data-driven: assets/js/offer-schedule.js resolves
+     site_settings.offer_schedule in West Africa Time and rewrites the kicker,
+     terms, countdown target and CTA for the period that is live right now
+     (Christmas to 31 Dec 2026, New Year 50% 1-15 Jan 2027, and the whole bar
+     hides itself from 16 Jan when standard pricing resumes). The markup below
+     is the no-schedule fallback only.
+     Dismissal is per session (sessionStorage key anaxx.offerbar.dismissed),
+     handled in assets/js/offer-bar.js: it comes back on a new session.
+     This is the ONLY offer strip on the page. The old in-page hero strip was
+     removed so the offer is never advertised twice at the same time. -->
+<div class="offer-bar" id="holiday-offer" role="region" aria-label="Christmas season offer">
+  <div class="container ob-inner">
+    <p class="ob-copy">
+      <span class="ob-kicker"><span class="ob-star" aria-hidden="true">&#10022;</span> <span id="hs-kicker-text">Christmas season offer</span></span>
+      <span class="ob-terms" id="hs-offer"><span class="hs-term"><strong>40%</strong> off <strong>Starter</strong> packs</span><span class="hs-dot" aria-hidden="true">&#8226;</span><span class="hs-term"><strong>25%</strong> off <strong>Growth</strong> packs</span><span class="hs-dot" aria-hidden="true">&#8226;</span><span class="hs-term">Ends <strong>31 Dec 2026</strong></span></span>
+      <span class="sr-only" id="hs-note">Both storefront packages, this season. You still get a clear quotation first, and the discount comes off that agreed price.</span>
+    </p>
+    <!-- Live countdown. data-deadline is the single source of truth: a timestamp
+         with its own offset (23:59 on 31 December 2026, WAT UTC+1), so every
+         visitor's clock resolves to the same instant. Fixed-width tabular digits
+         mean ticking never changes the bar's width. If the script never runs the
+         dashes stay put instead of a fake 00:00:00. See assets/js/offer-countdown.js -->
+    <p class="ob-count hs-count" id="offer-countdown" data-deadline="2026-12-31T23:59:00+01:00">
+      <svg class="hc-ico" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M12 7.4V12l3.1 1.9"/></svg>
+      <span class="hc-lead" id="hc-lead">Offer ends in</span>
+      <span class="hc-clock" id="hc-clock">
+        <span class="hc-u"><span class="hc-n" id="hc-d">--</span><span class="hc-s">d</span></span>
+        <span class="hc-u"><span class="hc-n" id="hc-h">--</span><span class="hc-s">h</span></span>
+        <span class="hc-u"><span class="hc-n" id="hc-m">--</span><span class="hc-s">m</span></span>
+        <span class="hc-u"><span class="hc-n" id="hc-s">--</span><span class="hc-s">s</span></span>
+      </span>
+      <span class="hc-ended" id="hc-ended" hidden>Offer ended</span>
+      <span class="sr-only" id="hc-sr">Offer ends 31 December 2026 at 11:59pm West Africa Time.</span>
+    </p>
+    <a class="ob-cta" id="holiday-cta" data-wa-cta href="https://wa.me/2349049787588?text=Hello%20Anaxx%20Commerce%2C%20I%20saw%20the%20Christmas%20offer%20%2840%25%20off%20Starter%20packs%2C%2025%25%20off%20Growth%20packs%29%20and%20I%27d%20like%20to%20know%20more." target="_blank" rel="noopener">Claim the offer <span class="hs-arrow" aria-hidden="true">&#8594;</span></a>
+    <button type="button" class="ob-close" id="offer-bar-close" aria-label="Dismiss the offer bar" title="Dismiss this offer bar">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</div>
+
 <main id="main">
   <div id="preview-badge" class="container" style="display:none;margin-top:14px">
     <div class="form-msg" style="background:#FFF8E1;color:#8A6D1B;border:1px solid #F0DFA0"><strong>Preview data.</strong> Supabase is not configured yet, so this page is showing built-in sample (preview) content, not your real site content. Connect Supabase (see README) to go live.</div>
@@ -141,49 +187,6 @@
     </div>
   </section>
 
-  <!-- OFFER STRIP (date-driven)
-       Sits directly below the opening stage and above the services.
-       What is written here is the FALLBACK: it is exactly what the site shows
-       when no offer schedule is stored (site_settings.offer_schedule empty or
-       unreadable), so the page can never break or go blank.
-       When a schedule is stored, assets/js/offer-schedule.js picks the period
-       that covers the current instant in West Africa Time (UTC+1) and rewrites
-       the kicker, terms, end date, note, CTA, countdown target and both price
-       ranges from that row. No human has to touch the site at midnight. -->
-  <section class="holiday-strip" id="holiday-offer" aria-label="Christmas season offer">
-    <div class="container hs-inner">
-      <div class="hs-copy">
-        <p class="hs-kicker"><span class="hs-star" aria-hidden="true">✦</span> <span id="hs-kicker-text">Christmas season offer</span></p>
-        <p class="hs-offer" id="hs-offer">
-          <span class="hs-term"><strong>40%</strong> off <strong>Starter</strong> packs</span>
-          <span class="hs-dot" aria-hidden="true">•</span>
-          <span class="hs-term"><strong>25%</strong> off <strong>Growth</strong> packs</span>
-          <span class="hs-term">Ends <strong>31 Dec 2026</strong></span>
-        </p>
-        <p class="hs-note" id="hs-note">Both storefront packages, this season. You still get a clear quotation first, and the discount comes off that agreed price.</p>
-        <!-- Live deadline countdown. data-deadline is the single source of truth:
-             23:59 on 31 December 2026 in Africa/Lagos (WAT, UTC+1, no DST), written
-             with its offset so every visitor's clock resolves to the same instant.
-             The box is reserved in CSS and the digits are tabular + fixed width, so
-             ticking numbers never move the strip. If the script never runs, the
-             dashes stay put rather than a fake 00:00:00. See assets/js/offer-countdown.js -->
-        <p class="hs-count" id="offer-countdown" data-deadline="2026-12-31T23:59:00+01:00">
-          <svg class="hc-ico" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M12 7.4V12l3.1 1.9"/></svg>
-          <span class="hc-lead" id="hc-lead">Offer ends in</span>
-          <span class="hc-clock" id="hc-clock">
-            <span class="hc-u"><span class="hc-n" id="hc-d">--</span><span class="hc-s">d</span></span>
-            <span class="hc-u"><span class="hc-n" id="hc-h">--</span><span class="hc-s">h</span></span>
-            <span class="hc-u"><span class="hc-n" id="hc-m">--</span><span class="hc-s">m</span></span>
-            <span class="hc-u"><span class="hc-n" id="hc-s">--</span><span class="hc-s">s</span></span>
-          </span>
-          <span class="hc-ended" id="hc-ended" hidden>Offer ended</span>
-          <span class="sr-only" id="hc-sr">Offer ends 31 December 2026 at 11:59pm West Africa Time.</span>
-        </p>
-      </div>
-      <a class="hs-cta" id="holiday-cta" data-wa-cta href="https://wa.me/2349049787588?text=Hello%20Anaxx%20Commerce%2C%20I%20saw%20the%20Christmas%20offer%20%2840%25%20off%20Starter%20packs%2C%2025%25%20off%20Growth%20packs%29%20and%20I%27d%20like%20to%20know%20more." target="_blank" rel="noopener">Claim the offer on WhatsApp <span class="hs-arrow" aria-hidden="true">→</span></a>
-    </div>
-  </section>
-
   <!-- v8 capability marquee: deliberate, slow, copper -->
   <div class="v8-marquee" aria-hidden="true">
     <div class="v8-marquee-track">
@@ -213,13 +216,69 @@
     </div>
   </section>
 
-  <!-- PORTFOLIO -->
+  <!-- PORTFOLIO / STOREFRONT DEMOS
+       Image-led gallery of the demo storefronts that are actually live right
+       now (each slug was probed for a 200 before it was added here). Cards are
+       static markup on purpose: one shape, one image ratio, no dependency on a
+       database row, so nothing here can ever render as an empty box or an
+       empty placeholder. Every card links straight to its live demo.
+       Only add a card after checking its URL returns 200. -->
   <section class="section section-sand" id="portfolio" data-section="portfolio">
     <div class="container">
       <p class="eyebrow">Portfolio</p>
-      <h2 data-section-title>See before you decide</h2>
-      <p class="lead" data-section-subtitle>Browse live and upcoming demonstration storefronts. Every card is clearly marked as a demo.</p>
-      <div class="grid grid-2" id="portfolio-grid" style="margin-top:28px"><div class="skeleton"></div></div>
+      <h2 data-section-title>Storefront demos</h2>
+      <p class="lead" data-section-subtitle>Demonstration storefronts showing what your store could look like.</p>
+      <div class="demo-grid" id="portfolio-grid" data-static-cards>
+        <a class="demo-card" href="https://anaxx-storefront-preview.pages.dev/s/velora-hair-growth" target="_blank" rel="noopener">
+          <div class="dc-media">
+            <span class="dc-tier">Growth</span>
+            <img src="assets/images/demos/velora-hair-growth.jpg" alt="Bone straight lace front wig from the Velora Hair demo storefront" width="800" height="1000" loading="lazy" decoding="async">
+          </div>
+          <div class="dc-body">
+            <p class="dc-cat">Hair and wigs</p>
+            <p class="dc-name">Velora Hair</p>
+            <p class="dc-line">Multi-page wig store: category pages, collections, about and FAQ, product pages with length options.</p>
+            <span class="dc-open">Open the demo <span aria-hidden="true">&#8594;</span></span>
+          </div>
+        </a>
+        <a class="demo-card" href="https://anaxx-storefront-preview.pages.dev/s/velora-hair-starter" target="_blank" rel="noopener">
+          <div class="dc-media">
+            <span class="dc-tier">Starter</span>
+            <img src="assets/images/demos/velora-hair-starter.jpg" alt="Glueless bob wig from the Velora Hair Starter demo storefront" width="800" height="1000" loading="lazy" decoding="async">
+          </div>
+          <div class="dc-body">
+            <p class="dc-cat">Hair and wigs</p>
+            <p class="dc-name">Velora Hair</p>
+            <p class="dc-line">Single-page wig store: searchable shop, category filters and product pages on one clean home page.</p>
+            <span class="dc-open">Open the demo <span aria-hidden="true">&#8594;</span></span>
+          </div>
+        </a>
+        <a class="demo-card" href="https://anaxx-storefront-preview.pages.dev/s/neria-skin" target="_blank" rel="noopener">
+          <div class="dc-media">
+            <span class="dc-tier">Growth</span>
+            <img src="assets/images/demos/neria-skin.jpg" alt="Model with radiant skin from the Neria Skin demo storefront" width="800" height="1000" loading="lazy" decoding="async">
+          </div>
+          <div class="dc-body">
+            <p class="dc-cat">Skincare</p>
+            <p class="dc-name">Neria Skin</p>
+            <p class="dc-line">Multi-page skincare store: routine bundles, collections, category pages and a full shop.</p>
+            <span class="dc-open">Open the demo <span aria-hidden="true">&#8594;</span></span>
+          </div>
+        </a>
+        <a class="demo-card" href="https://anaxx-storefront-preview.pages.dev/s/neria-skin-starter" target="_blank" rel="noopener">
+          <div class="dc-media">
+            <span class="dc-tier">Starter</span>
+            <img src="assets/images/demos/neria-skin-starter.jpg" alt="Vitamin C serum bottle from the Neria Skin Starter demo storefront" width="800" height="1000" loading="lazy" decoding="async">
+          </div>
+          <div class="dc-body">
+            <p class="dc-cat">Skincare</p>
+            <p class="dc-name">Neria Skin</p>
+            <p class="dc-line">Single-page skincare store: a short product grid with its own product pages and cart.</p>
+            <span class="dc-open">Open the demo <span aria-hidden="true">&#8594;</span></span>
+          </div>
+        </a>
+      </div>
+      <p class="demo-note">All four are demonstration storefronts built by Anaxx Commerce, not client work. Product photography is placeholder imagery for now.</p>
     </div>
   </section>
 
@@ -448,12 +507,13 @@
 </button>
 
 <script defer src="assets/js/footer-year.js"></script>
-<script defer src="assets/js/offer-schedule.js?v=offers1"></script>
-<script defer src="assets/js/offer-countdown.js?v=offer2"></script>
+<script defer src="assets/js/offer-schedule.js?v=offerbar1"></script>
+<script defer src="assets/js/offer-countdown.js?v=offerbar1"></script>
 <script defer src="assets/js/hero-scene.js"></script>
 <script defer src="assets/js/config.js"></script>
 <script defer src="assets/js/supabase-client.js"></script>
 <script defer src="assets/js/seed.js?v=sitecopy2"></script>
-<script defer src="assets/js/public.js?v=offers1"></script>
+<script defer src="assets/js/offer-bar.js?v=offerbar1"></script>
+<script defer src="assets/js/public.js?v=offerbar1"></script>
 </body>
 </html>

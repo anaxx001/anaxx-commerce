@@ -321,8 +321,13 @@
   }
   function renderPortfolio() {
     var el = $("#portfolio-grid"); if (!el) return;
+    /* The home page ships the demo gallery as hand-built, image-led cards in
+       index.html, one per demo storefront that is actually live. Those cards are
+       the source of truth there, so the database renderer stays out of it
+       instead of overwriting them. Other pages/previews keep the renderer. */
+    if (el.hasAttribute("data-static-cards")) return;
     var items = state.portfolio.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
-    if (!items.length) { el.innerHTML = '<div class="empty">Portfolio coming soon.</div>'; return; }
+    if (!items.length) { el.innerHTML = ""; return; }
     /* v8 showcase cards. Each project is previewed as a mini storefront in the
        brand's own palette, built from data we already store (title, tier,
        category). Nothing is invented: the tiles and the "bar" are pure CSS
@@ -347,9 +352,11 @@
             '<div class="showcase-bar">Order on WhatsApp</div>' +
           "</div>";
       var projectUrl = p.project_url || "";
+      /* A project with no live URL gets no link at all: this section never
+         advertises something that does not open. */
       var link = projectUrl
         ? '<a class="showcase-link" href="' + esc(projectUrl) + '" target="_blank" rel="noopener">Open the live demo <span class="arrow">→</span></a>'
-        : '<span class="showcase-link is-muted">Demo coming soon</span>';
+        : "";
       return '<article class="showcase reveal" data-brand="' + esc(brand) + '">' + preview +
         '<div class="showcase-body">' +
           '<div class="showcase-tags">' + tierChip + demo + draft + "</div>" +

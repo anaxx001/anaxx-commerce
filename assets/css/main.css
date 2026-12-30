@@ -2637,3 +2637,323 @@ body{
   .site-header .header-wa-label{display:none}
   .site-header .theme-toggle{width:38px;height:38px}
 }
+
+
+/* one honest, quiet line under the gallery: what these are */
+.demo-note{
+  margin:18px 0 0;
+  font-family:var(--hx-sans);
+  font-size:.76rem;line-height:1.6;
+  letter-spacing:.01em;
+  color:rgba(245,241,232,.5);
+  max-width:64ch;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   STICKY OFFER BAR  (.offer-bar / #holiday-offer)
+   Sits directly under the header, sticks below it for the whole scroll.
+   Brand palette only: charcoal ground, copper rule, gold accent, ivory type.
+   Slim: 46px on desktop, 44px on phones. No wrapping, no layout shift: the bar
+   occupies its space in flow before any script runs, and the countdown uses
+   fixed-width tabular digits so ticking never changes its width.
+   Words + countdown target are schedule-driven (assets/js/offer-schedule.js).
+   Dismissal is assets/js/offer-bar.js (sessionStorage).
+   ══════════════════════════════════════════════════════════════════════════ */
+.offer-bar{
+  position:sticky;
+  top:var(--header-h,64px);
+  z-index:47; /* under header (60), under mobile nav panel (55) and its backdrop (48) */
+  isolation:isolate;
+  background:#141210;
+  color:#F5F1E8;
+  border-bottom:1px solid rgba(192,131,80,.24);
+  box-shadow:0 1px 0 rgba(255,255,255,.02), 0 10px 24px rgba(10,10,10,.20);
+}
+/* gold/copper hairline along the top edge, the only "ornament" the bar gets */
+.offer-bar::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:1px;z-index:0;
+  background:linear-gradient(90deg,
+    rgba(201,162,39,0) 0%,
+    rgba(201,162,39,.55) 18%,
+    rgba(192,131,80,.85) 50%,
+    rgba(201,162,39,.55) 82%,
+    rgba(201,162,39,0) 100%);
+}
+.offer-bar[data-dismissed="1"]{display:none!important}
+
+.ob-inner{
+  position:relative;z-index:1;
+  display:flex;align-items:center;gap:16px;
+  min-height:46px;padding-top:0;padding-bottom:0;
+}
+
+/* left block: kicker + terms, one line, clipped rather than wrapped */
+.ob-copy{
+  flex:1 1 auto;min-width:0;margin:0;
+  display:flex;align-items:center;gap:12px;
+  font-family:var(--hx-sans);
+  line-height:1.2;
+}
+.ob-kicker{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;
+  font-size:.6rem;font-weight:800;letter-spacing:.2em;text-transform:uppercase;
+  color:#C9A227;white-space:nowrap;
+}
+.ob-kicker .ob-star{font-size:.8em;line-height:1;color:#C08350}
+
+.ob-terms{
+  display:block;min-width:0;
+  margin:0;
+  font-size:.78rem;font-weight:500;line-height:1.2;
+  letter-spacing:.004em;
+  color:rgba(245,241,232,.9);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.ob-terms strong{color:#E4B183;font-weight:800}
+.ob-terms .hs-dot{color:rgba(192,131,80,.7);font-weight:400;margin:0 .5em;display:inline}
+
+/* live countdown */
+.ob-count{
+  flex:0 0 auto;
+  margin:0;
+  display:flex;align-items:center;gap:7px;
+  font-family:var(--hx-sans);
+  font-size:.74rem;font-weight:600;line-height:1;
+  color:rgba(245,241,232,.72);
+  white-space:nowrap;
+}
+.ob-count .hc-ico{flex:0 0 auto;color:#C08350;opacity:.9}
+.ob-count .hc-lead{
+  font-size:.58rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
+  color:rgba(192,131,80,.95);
+}
+.ob-count .hc-clock{display:inline-flex;align-items:baseline;gap:6px}
+.ob-count .hc-u{display:inline-flex;align-items:baseline;gap:1px}
+.ob-count .hc-n{
+  display:inline-block;min-width:2ch;text-align:right;
+  font-size:.82rem;font-weight:800;line-height:1;
+  font-variant-numeric:tabular-nums;letter-spacing:.02em;
+  color:#F5F1E8;
+}
+.ob-count .hc-s{
+  font-size:.56rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  color:rgba(201,162,39,.85);
+}
+.ob-count .hc-ended{
+  font-size:.6rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+  color:#C9A227;border:1px solid rgba(201,162,39,.4);border-radius:999px;
+  padding:2px 8px;line-height:1.4;
+}
+.ob-count [hidden]{display:none!important}
+
+/* compact CTA: text link, not a button, so the bar stays a bar */
+.ob-cta{
+  flex:0 0 auto;
+  display:inline-flex;align-items:center;gap:6px;
+  font-family:var(--hx-sans);
+  font-size:.66rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+  color:#E4B183;text-decoration:none;white-space:nowrap;
+  padding:5px 0 5px 14px;
+  border-left:1px solid rgba(192,131,80,.28);
+  transition:color .18s ease;
+}
+.ob-cta:hover{color:#F5F1E8;text-decoration:none}
+.ob-cta:focus-visible{outline:2px solid #C9A227;outline-offset:3px}
+.ob-cta .hs-arrow{font-size:1em;line-height:1;transition:transform .18s ease}
+.ob-cta:hover .hs-arrow{transform:translateX(2px)}
+
+/* dismiss */
+.ob-close{
+  flex:0 0 auto;
+  width:30px;height:30px;padding:0;
+  display:grid;place-items:center;
+  border-radius:50%;
+  border:1px solid rgba(245,241,232,.20);
+  background:transparent;
+  color:rgba(245,241,232,.66);
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:color .18s ease,border-color .18s ease,background .18s ease;
+}
+.ob-close:hover{
+  color:#F5F1E8;background:rgba(201,162,39,.14);border-color:rgba(201,162,39,.55);
+}
+.ob-close:focus-visible{outline:2px solid #C9A227;outline-offset:3px}
+.ob-close svg{width:10px;height:10px;display:block}
+
+@media(max-width:1180px){
+  .ob-inner{gap:12px}
+  .ob-copy{gap:10px}
+  .ob-terms{font-size:.74rem}
+}
+@media(max-width:900px){
+  /* the CTA is the first thing to go: the whole bar is already a link to the same
+     WhatsApp conversation via the pricing block below, and 390 has no room. */
+  .ob-cta{display:none}
+  .ob-count .hc-lead{display:none}
+  .ob-count .hc-ico{display:none}
+}
+@media(max-width:640px){
+  .ob-inner{min-height:44px;gap:10px}
+  .ob-kicker{display:none}
+  .ob-terms{font-size:.72rem}
+  .ob-terms .hs-dot{margin:0 .34em}
+  .ob-count{gap:5px;font-size:.7rem}
+  .ob-count .hc-clock{gap:4px}
+  .ob-count .hc-n{font-size:.76rem}
+  .ob-count .hc-s{font-size:.52rem}
+  .ob-close{width:32px;height:32px;margin-right:-2px}
+  .ob-close svg{width:11px;height:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  .ob-cta,.ob-cta .hs-arrow,.ob-close{transition:none}
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   STOREFRONT DEMO GALLERY  (.demo-grid / .demo-card)
+   One card shape, image on top at a fixed 4:5 ratio (width+height attributes
+   plus aspect-ratio = no layout shift), category, store name, one line, and
+   the whole card links to the live demo. 3-up desktop, 2-up tablet, 1-up phone.
+   Hover lift only where a real pointer exists.
+   ══════════════════════════════════════════════════════════════════════════ */
+.demo-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:22px;
+  margin-top:30px;
+}
+.demo-card{
+  display:flex;flex-direction:column;
+  min-width:0;
+  background:#1A1714;
+  border:1px solid rgba(192,131,80,.20);
+  border-radius:18px;
+  overflow:hidden;
+  text-decoration:none;color:inherit;
+  transition:transform .4s cubic-bezier(.22,1,.36,1),box-shadow .4s cubic-bezier(.22,1,.36,1),border-color .4s ease;
+  will-change:transform;
+}
+.demo-card .dc-media{
+  position:relative;display:block;
+  aspect-ratio:4/5;
+  background:#12100D;
+  overflow:hidden;
+}
+.demo-card .dc-media img{
+  display:block;width:100%;height:100%;
+  object-fit:cover;object-position:center top;
+  transition:transform .7s cubic-bezier(.22,1,.36,1);
+}
+.demo-card .dc-media::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(10,10,10,0) 58%,rgba(10,10,10,.50) 100%);
+}
+.dc-tier{
+  position:absolute;top:12px;right:12px;z-index:2;
+  font-family:var(--hx-sans);
+  font-size:.56rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
+  padding:5px 9px;border-radius:999px;
+  color:#E4B183;
+  background:rgba(12,11,9,.72);
+  border:1px solid rgba(192,131,80,.38);
+}
+.dc-body{
+  display:flex;flex-direction:column;gap:5px;
+  flex:1 1 auto;
+  padding:16px 18px 18px;
+}
+.dc-cat{
+  margin:0;
+  font-family:var(--hx-sans);
+  font-size:.58rem;font-weight:800;letter-spacing:.2em;text-transform:uppercase;
+  color:#C08350;
+}
+.dc-name{
+  margin:0;
+  font-family:var(--heading-font,"Playfair Display",Georgia,serif);
+  font-size:1.22rem;line-height:1.2;font-weight:600;
+  color:#F5F1E8;
+}
+.dc-line{
+  margin:2px 0 0;
+  font-size:.84rem;line-height:1.5;
+  color:rgba(245,241,232,.64);
+}
+.dc-open{
+  margin-top:auto;padding-top:12px;
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:var(--hx-sans);
+  font-size:.62rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
+  color:#B87333;
+}
+.dc-open span{transition:transform .3s ease}
+@media(hover:hover) and (pointer:fine){
+  .demo-card:hover{
+    transform:translateY(-6px);
+    border-color:rgba(201,162,39,.42);
+    box-shadow:0 26px 54px rgba(10,10,10,.55);
+  }
+  .demo-card:hover .dc-media img{transform:scale(1.045)}
+  .demo-card:hover .dc-open{color:#C9A227}
+  .demo-card:hover .dc-open span{transform:translateX(3px)}
+}
+.demo-card:focus-visible{outline:2px solid #C9A227;outline-offset:3px}
+@media(max-width:1024px){
+  .demo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+}
+@media(max-width:620px){
+  .demo-grid{grid-template-columns:1fr;gap:18px;margin-top:22px}
+  .demo-card .dc-media{aspect-ratio:4/5}
+  .dc-body{padding:14px 16px 16px}
+  .dc-name{font-size:1.16rem}
+  .dc-line{font-size:.86rem}
+  .dc-open{font-size:.6rem;padding-top:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .demo-card,.demo-card .dc-media img,.dc-open span{transition:none}
+  .demo-card:hover{transform:none}
+  .demo-card:hover .dc-media img{transform:none}
+}
+
+/* in-page anchors clear the header AND the pinned offer bar */
+section[id]{scroll-margin-top:var(--anchor-offset,92px)}
+
+/* The mobile rule further up turns #portfolio-grid into a horizontal scroller
+   (splashed flex row at 88vw). The demo gallery is a vertical grid at every
+   width now, so ID-level overrides live here where they win. */
+@media(max-width:1024px){
+  #portfolio #portfolio-grid{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    overflow:visible;overflow-x:visible;
+    margin-left:0;margin-right:0;padding:0;
+    scroll-snap-type:none;gap:18px;
+  }
+}
+@media(max-width:620px){
+  #portfolio #portfolio-grid{
+    display:grid;grid-template-columns:1fr;
+    overflow:visible;margin-left:0;margin-right:0;padding:0;gap:18px;
+  }
+}
+
+/* deadline repeated by the countdown: dropped so the discount itself fits */
+.offer-bar .hs-term.is-ends{display:none}
+@media(max-width:620px){
+  .offer-bar .ob-terms{font-size:clamp(.68rem,2.9vw,.78rem)}
+  /* seconds would push the terms into an ellipsis at 390; the bar still ticks every minute */
+  .offer-bar .hc-u:last-child .hc-s{display:none}
+  .offer-bar .ob-inner{gap:8px}
+  .offer-bar .ob-close{width:28px;height:28px}
+}
+
+.offer-bar .ob-inner{gap:12px}
+.offer-bar .ob-terms{font-size:.76rem}
+@media(max-width:620px){
+  /* At phone width one row cannot hold the discount, a live countdown and the
+     dismiss control without clipping, so the bar uses two short rows and stays
+     inside the same slim height band. */
+  .offer-bar .ob-inner{display:block;position:relative;padding:6px 36px 6px 0;min-height:0}
+  .offer-bar .ob-copy{display:block}
+  .offer-bar .ob-count{margin-top:3px}
+  .offer-bar .ob-close{position:absolute;right:0;top:50%;transform:translateY(-50%)}
+}
