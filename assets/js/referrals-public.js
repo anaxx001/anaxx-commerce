@@ -14,7 +14,7 @@ $("#application-form").addEventListener("submit",async function(e){
  try{
   if(!db) throw new Error("The form is temporarily unavailable. Please try again later.");
   var row={full_name:val("app-name"),email:val("app-email").toLowerCase(),whatsapp:val("app-whatsapp"),country:val("app-country"),channels:Array.from(document.querySelectorAll("[name=channel]:checked")).map(function(x){return x.value;}),audience:val("app-audience"),reason:val("app-reason")};
-  var r=await db.from("referral_applications").insert([row]).select("id");
+  var r=await db.from("referral_applications").insert([row]);
   if(r.error) throw r.error;
   $("#application-form").reset();msg("application-message","Application received. We'll review it and contact you with the next steps.",true);
  }catch(err){msg("application-message",err.message||"We couldn't submit your application.",false);}
