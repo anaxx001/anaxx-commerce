@@ -199,7 +199,7 @@
     if (view === "dashboard") renderDashboard();
     if (view === "enquiries") renderEnquiries();
     if (view === "intakes") { renderIntakes(); loadIntakes().then(renderIntakes); }
-    if (view === "support") { loadSupportTickets().then(renderSupportTickets); }
+    if (view === "support") { $("#support-status-filter").onchange = renderSupportTickets; $("#support-priority-filter").onchange = renderSupportTickets; loadSupportTickets().then(renderSupportTickets); }
     if (view === "applications") { renderApplications(); loadApplications().then(renderApplications); }
     if (view === "internal") { renderInternalDocs(); loadInternalDocs().then(renderInternalDocs); }
     if (view === "sections") renderSections();
