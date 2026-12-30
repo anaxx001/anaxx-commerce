@@ -1312,16 +1312,37 @@
     return ({open:"Open",in_progress:"In progress",waiting_vendor:"Waiting for you",resolved:"Resolved",closed:"Closed"})[value] || value;
   }
   async function refreshVendorReplyCount() {
-    if(!db||!state.store)return;
+    if(!db||!state.store||!state.user)return;
     try{
-      var r=await db.from("vendor_support_tickets").select("id,vendor_support_messages(author_role,created_at)").eq("store_id",state.store.id).limit(100);
+      var r=await db.from("vendor_support_tickets")
+        .select("id,vendor_support_messages(id,author_role,vendor_support_message_reads(user_id))")
+        .eq("store_id",state.store.id).limit(100);
       if(r.error)throw r.error;
-      var key="anaxx.vendor.support.seen."+state.store.id,seen={};
-      try{seen=JSON.parse(localStorage.getItem(key)||"{}")||{};}catch(e){seen={};}
-      var count=0;(r.data||[]).forEach(function(t){(t.vendor_support_messages||[]).forEach(function(m){if(m.author_role==="admin"&&(!seen[t.id]||new Date(m.created_at).getTime()>new Date(seen[t.id]).getTime()))count++;});});
+      var count=0;
+      (r.data||[]).forEach(function(t){
+        (t.vendor_support_messages||[]).forEach(function(m){
+          var read=(m.vendor_support_message_reads||[]).some(function(x){return x.user_id===state.user.id;});
+          if(m.author_role==="admin"&&!read)count++;
+        });
+      });
       var badge=$("#vendor-alert-count");if(badge)badge.textContent=String(count);
       var btn=$("#vendor-alerts");if(btn)btn.title=count+" unread Anaxx support replies";
     }catch(e){if(window.console)console.warn("Vendor reply count failed:",e);}
+  }
+  async function markVendorTicketRepliesRead(ticketId,messages) {
+    if(!db||!state.user)return;
+    var ids=(messages||[]).filter(function(m){return m.author_role==="admin";}).map(function(m){return m.id;});
+    if(!ids.length)return;
+    var existing=await db.from("vendor_support_message_reads").select("message_id")
+      .eq("user_id",state.user.id).in("message_id",ids);
+    if(existing.error)throw existing.error;
+    var already={};(existing.data||[]).forEach(function(row){already[row.message_id]=true;});
+    var missing=ids.filter(function(id){return !already[id];});
+    if(!missing.length)return;
+    var inserted=await db.from("vendor_support_message_reads").insert(missing.map(function(id){
+      return {message_id:id,user_id:state.user.id};
+    }));
+    if(inserted.error)throw inserted.error;
   }
   async function loadVendorTickets() {
     if (!state.store) return;
@@ -1392,7 +1413,7 @@
     var body = '<div class="care-thread"><p><strong>' + esc(t.reference) + ' · ' + esc(ticketStatusLabel(t.status)) + '</strong></p><p>' + esc(t.description) + '</p>' + attachmentHtml +
       (r.data || []).map(function(m){return '<div class="care-message"><strong>' + (m.author_role === "admin" ? "Anaxx" : "You") + '</strong><p>' + esc(m.message) + '</p><span class="hint">' + esc(ticketDate(m.created_at)) + '</span></div>';}).join("") +
       '</div><form id="care-reply-form"><div class="field"><label for="care-reply">Add a message</label><textarea id="care-reply" rows="3" maxlength="8000" required></textarea></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="care-close">Close</button><button class="btn btn-primary">Send reply</button></div></form>';
-    try{var key="anaxx.vendor.support.seen."+state.store.id,seen=JSON.parse(localStorage.getItem(key)||"{}")||{};var latest=(r.data||[]).filter(function(m){return m.author_role==="admin";}).reduce(function(max,m){return !max||new Date(m.created_at)>new Date(max)?m.created_at:max;},seen[id]||null);if(latest){seen[id]=latest;localStorage.setItem(key,JSON.stringify(seen));}}catch(e){}
+    try{await markVendorTicketRepliesRead(id,r.data||[]);}catch(e){if(window.console)console.warn("Could not sync support reply read status:",e);toast("Conversation opened, but read status could not sync. Please try again.");}
     openModal("Support request · " + t.reference, body);
     refreshVendorReplyCount();
     $("#care-close").addEventListener("click",closeModal);
