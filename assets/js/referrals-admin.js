@@ -145,7 +145,7 @@ async function init(){
  var nav=$("#nav-referrals");
  nav.addEventListener("click",function(){
   $$(".view").forEach(function(v){v.style.display=v===root?"":"none";});
-  $(".nav-btn[data-view]").forEach(function(b){b.classList.toggle("active",b===nav);});
+  $$(".nav-btn[data-view]").forEach(function(b){b.classList.toggle("active",b===nav);});
   $("#view-title").textContent="Referrals";
   $("#sidebar").classList.remove("open");
   load().catch(function(e){message("Could not load referrals: "+e.message);});
