@@ -7,7 +7,7 @@
 <title>Anaxx Commerce — Admin</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
-<link rel="stylesheet" href="../assets/css/admin.css?v=client-support-20261230">
+<link rel="stylesheet" href="../assets/css/admin.css?v=action-queue-20261230">
 <script src="../assets/js/theme-init.js"></script>
 <script src="../assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -55,7 +55,7 @@
       <h2 id="view-title">Dashboard</h2>
     </div>
     <div class="topbar-actions">
-      <button class="btn btn-outline btn-sm" id="admin-alerts" type="button" title="Open support items needing attention">Needs attention <span id="admin-alert-count" aria-live="polite">0</span></button>
+      
       <button class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle dark / light mode"><span class="theme-icon" aria-hidden="true">☾</span></button>
       <a class="btn btn-ghost btn-sm topbar-link" href="../" target="_blank" rel="noopener">Live site <span aria-hidden="true">↗</span></a>
       <a class="btn btn-outline btn-sm topbar-link" href="../?preview=draft" target="_blank" rel="noopener">Preview drafts</a>
@@ -182,6 +182,13 @@
         <div class="stat"><div class="num" id="stat-applications">—</div><div class="lbl">New applications</div></div>
         <div class="stat"><div class="num" id="stat-enquiries">—</div><div class="lbl">New enquiries</div></div>
       </div>
+      <section class="panel attention-panel" aria-labelledby="attention-title">
+        <div class="attention-head">
+          <div><p class="attention-kicker">OPERATIONS</p><h3 id="attention-title">Action queue</h3><p class="hint">Items that need a review or response, grouped by where they belong.</p></div>
+          <span class="attention-total" id="admin-attention-total" aria-live="polite">Checking…</span>
+        </div>
+        <div class="attention-list" id="admin-attention-list" aria-live="polite"><p class="hint">Loading outstanding items…</p></div>
+      </section>
       <div class="panel">
         <h3>Website content status</h3>
         <p id="content-status"></p>
