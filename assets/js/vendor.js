@@ -1265,6 +1265,7 @@
     $("#vc-country").value = p.country || "";
     $("#vc-city").value = p.city || "";
     $("#vc-preferred").value = p.preferred_contact_method || "whatsapp";
+    $("#vendor-contact-form").dataset.dirty = "0";
   }
   async function saveVendorContact(e) {
     e.preventDefault();
@@ -1283,7 +1284,7 @@
     if (!row.full_name || !row.contact_email || !row.whatsapp_number) {
       return stuckAlert("vendor-contact-alert", "Add your name, contact email and WhatsApp number.", false);
     }
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(row.contact_email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.contact_email)) {
       return stuckAlert("vendor-contact-alert", "Enter a valid contact email.", false);
     }
     btn.disabled = true; btn.textContent = "Saving…";
