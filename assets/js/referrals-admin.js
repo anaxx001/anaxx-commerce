@@ -22,6 +22,17 @@ function mount(){
  root=$("#view-referrals");
 }
 
+function infoLabel(tab){return ({applications:"Applications",referrers:"Partners",leads:"Business referrals",payments:"Client payments",payouts:"Partner payouts"})[tab]||"Section";}
+async function refreshActiveSection(){
+ if(!db)throw new Error("Database client unavailable.");
+ var q;
+ if(activeTab==="applications"){q=await db.from("referral_applications").select("*").eq("status","pending").order("created_at",{ascending:false});if(q.error)throw q.error;applications=q.data||[];}
+ else if(activeTab==="referrers"){q=await db.from("referrers").select("*").order("created_at",{ascending:false});if(q.error)throw q.error;referrers=q.data||[];if(typeof window.AnaxxReferralOpsRefresh==="function")await window.AnaxxReferralOpsRefresh();}
+ else if(activeTab==="leads"){q=await db.from("referral_leads").select("*").order("created_at",{ascending:false});if(q.error)throw q.error;leads=q.data||[];}
+ else if(activeTab==="payments"){q=await db.from("referral_client_payments").select("*").order("paid_at",{ascending:false});if(q.error)throw q.error;payments=q.data||[];}
+ else if(activeTab==="payouts"){q=await db.from("referral_payouts").select("*").order("paid_at",{ascending:false});if(q.error)throw q.error;payouts=q.data||[];}
+ $("#ref-last-refresh").textContent=infoLabel(activeTab)+" checked "+new Date().toLocaleTimeString();render();
+}
 async function load(){
  if(!db)throw new Error("Database client unavailable.");
  var results=await Promise.all([
@@ -34,7 +45,7 @@ async function load(){
  var names=["applications","referrers","leads","client payments","payouts"];
  results.forEach(function(r,i){if(r.error)throw new Error(names[i]+": "+r.error.message);});
  applications=results[0].data||[];referrers=results[1].data||[];leads=results[2].data||[];payments=results[3].data||[];payouts=results[4].data||[];
- loaded=true;$("#ref-last-refresh").textContent="Auto-refresh on · Last checked "+new Date().toLocaleTimeString();render();
+ loaded=true;$("#ref-last-refresh").textContent="Last loaded "+new Date().toLocaleTimeString();render();
 }
 function stats(){
  $("#ref-stat-apps").textContent=applications.filter(function(x){return x.status==="pending";}).length;
@@ -47,7 +58,7 @@ function stats(){
 function render(){
  if(!root)return;stats();
  var info={applications:["Applications","Only applications awaiting your decision.",["pending"]],referrers:["Partners","Manage partner status, referral codes, commission rates and relationship actions.",["active","paused","removed"]],leads:["Business referrals","Track lead progress, agreed fees, verified payments and commission eligibility.",["new","contacted","qualified","converted","lost","duplicate"]],payments:["Client payments","Record and reconcile payments received outside the console. Only verified payments count.",["pending","verified","rejected"]],payouts:["Partner payouts","Historical records of referral commissions paid to partners.",[]]}[activeTab];
- $("#ref-section-title").textContent=info[0];$("#ref-section-help").textContent=info[1];
+ $("#ref-section-title").textContent=info[0];$("#ref-section-help").textContent=info[1];$("#ref-refresh").textContent="Refresh "+({applications:"applications",referrers:"partners",leads:"business referrals",payments:"client payments",payouts:"partner payouts"}[activeTab]||"section");
  all(".ref-tabs [data-ref-tab]",root).forEach(function(b){b.classList.toggle("active",b.dataset.refTab===activeTab);});
  var filter=$("#ref-status-filter");filter.innerHTML='<option value="all">All statuses</option>'+info[2].map(function(s){return '<option value="'+s+'">'+s.charAt(0).toUpperCase()+s.slice(1)+'</option>';}).join("");filter.value=statusFilter;
  var head=$("#ref-table-head"),body=$("#ref-table-body");
@@ -91,7 +102,7 @@ function manageLead(l){
 async function approve(id){
  var a=applications.filter(function(x){return x.id===id;})[0];if(!a)return;
  var inner='<div class="ref-modal-field full"><label>Applicant</label><input value="'+esc(a.full_name+" · "+a.email)+'" disabled></div><div class="ref-modal-field full"><label for="ref-approve-rate">Commission rate</label><select id="ref-approve-rate" name="rate"><option value="0.2">Standard · 20%</option><option value="0.3">Founding · 30%</option></select></div>';
- openRefModal("Approve referral partner","Approve "+a.full_name+" and create their unique referral code.",inner,"You can send the WhatsApp invitation after approval. The applicant will not receive an automatic message.","Approve partner",async function(data,close){var existing=referrers.filter(function(r){return r.application_id===a.id;})[0];if(existing){var cleanup=await db.from("referral_applications").delete().eq("id",id).select("id");if(cleanup.error||!cleanup.data||!cleanup.data.length)throw cleanup.error||new Error("Existing partner found, but application cleanup failed.");close();await load();activeTab="referrers";render();toast("Existing partner moved out of Applications.");return;}var referralCode=code(),rate=Number(data.get("rate"));var created=await db.from("referrers").insert([{application_id:a.id,full_name:a.full_name,email:a.email,whatsapp:a.whatsapp,country:a.country,referral_code:referralCode,commission_rate:rate,is_founding_partner:rate>=0.3,agreement_version:a.agreement_version,agreement_accepted_at:a.agreement_accepted_at,agreement_text_snapshot:a.agreement_text_snapshot,status:"active"}]).select("id").single();if(created.error)throw created.error;var upd=await db.from("referral_applications").delete().eq("id",id).select("id");if(upd.error||!upd.data||!upd.data.length)throw upd.error||new Error("Partner created but application could not be cleared. Refresh before retrying.");close();await load();activeTab="referrers";render();toast("Partner approved. Code "+referralCode+" created.");});
+ openRefModal("Approve referral partner","Approve "+a.full_name+" and create their unique referral code.",inner,"You can send the WhatsApp invitation after approval. The applicant will not receive an automatic message.","Approve partner",async function(data,close){var existing=referrers.filter(function(r){return r.application_id===a.id;})[0];if(existing){var cleanup=await db.from("referral_applications").delete().eq("id",id).select("id");if(cleanup.error||!cleanup.data||!cleanup.data.length)throw cleanup.error||new Error("Existing partner found, but application cleanup failed.");close();await load();activeTab="referrers";render();toast("Existing partner moved out of Applications.");return;}var referralCode=code(),rate=Number(data.get("rate"));var created=await db.from("referrers").insert([{application_id:a.id,full_name:a.full_name,email:a.email,whatsapp:a.whatsapp,country:a.country,referral_code:referralCode,commission_rate:rate,is_founding_partner:rate>=0.3,agreement_version:a.agreement_version,agreement_accepted_at:a.agreement_accepted_at,agreement_text_snapshot:a.agreement_text_snapshot,agreement_signature:a.agreement_signature,status:"active"}]).select("id").single();if(created.error)throw created.error;var upd=await db.from("referral_applications").delete().eq("id",id).select("id");if(upd.error||!upd.data||!upd.data.length)throw upd.error||new Error("Partner created but application could not be cleared. Refresh before retrying.");close();await load();activeTab="referrers";render();toast("Partner approved. Code "+referralCode+" created.");});
 }
 async function deleteApplication(id){
  var a=applications.filter(function(x){return x.id===id;})[0];if(!a)return;
@@ -202,7 +213,7 @@ function bind(){
   var b=e.target.closest("button");if(!b)return;
   try{
    if(b.dataset.refTab){activeTab=b.dataset.refTab;searchText="";statusFilter="all";$("#ref-search").value="";render();}
-   else if(b.id==="ref-refresh"){b.disabled=true;try{await load();message("Referral records refreshed.");}finally{b.disabled=false;}}
+   else if(b.id==="ref-refresh"){b.disabled=true;var label=b.textContent;try{await refreshActiveSection();message(infoLabel(activeTab)+" refreshed.");}finally{b.disabled=false;b.textContent=label;}}
    else if(b.dataset.manageLead){var lead=leads.filter(function(x){return x.id===b.dataset.manageLead;})[0];if(lead)manageLead(lead);}
    else if(b.dataset.addClientPayment)await addClientPayment(b.dataset.addClientPayment);
    else if(b.dataset.approveApp)await approve(b.dataset.approveApp);
@@ -234,16 +245,6 @@ async function init(){
   load().catch(function(e){message("Could not load referral records: "+e.message,true);});
  });
 
- if(!window.AnaxxReferralAutoRefresh){
-  window.AnaxxReferralAutoRefresh=true;
-  window.setInterval(function(){
-   if(!root||!document.body.contains(root)||root.style.display==="none"||document.visibilityState!=="visible")return;
-   if($("#ref-custom-modal")||$("#ref-ops-modal"))return;
-   var focused=document.activeElement;
-   if(focused&&root.contains(focused)&&/^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName))return;
-   load().then(function(){if(typeof window.AnaxxReferralOpsRefresh==="function")return window.AnaxxReferralOpsRefresh();}).catch(function(e){message("Background refresh failed: "+e.message,true);});
-  },10000);
- }
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
