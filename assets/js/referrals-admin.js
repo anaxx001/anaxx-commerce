@@ -107,6 +107,20 @@ async function reject(id){
  var inner='<div class="ref-modal-field full"><label for="ref-reject-reason">Internal reason (optional)</label><textarea id="ref-reject-reason" name="reason" maxlength="500" placeholder="Reason for the decision"></textarea></div>';
  openRefModal("Reject application","Reject "+a.full_name+"'s referral partner application. The application record will remain in history.",inner,"No automatic message will be sent to the applicant.","Reject application",async function(data,close){var q=await db.from("referral_applications").update({status:"rejected",reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pending").select("id");if(q.error||!q.data||!q.data.length)throw q.error||new Error("Application was already reviewed.");close();await load();toast("Application rejected.");},true);
 }
+async function changeRate(id){
+ var r=referrers.filter(function(x){return x.id===id;})[0];if(!r||r.status==="removed")return;
+ var current=Number(r.commission_rate||0.2);
+ var inner='<div class="ref-modal-field full"><label for="ref-change-rate">Commission rate</label><select id="ref-change-rate" name="rate"><option value="0.2" '+(current===0.2?"selected":"")+'>Standard · 20%</option><option value="0.3" '+(current===0.3?"selected":"")+'>30%</option></select></div>';
+ openRefModal("Change partner commission rate","Update the commission rate for "+r.full_name+".",inner,"This changes the partner's commission rate only. It does not grant or remove founding-partner status or consume a founding allocation. Existing referral records retain their recorded rate.","Save rate",async function(data,close){
+  var rate=Number(data.get("rate"));if(rate!==0.2&&rate!==0.3)throw new Error("Choose a valid commission rate.");
+  if(rate===current){close();return;}
+  var freeze=await db.from("referral_leads").update({commission_rate:current}).eq("referral_code",r.referral_code).or("commission_rate.is.null,commission_rate.eq.0");
+  if(freeze.error)throw new Error("Could not preserve the existing referral rates: "+freeze.error.message);
+  var q=await db.from("referrers").update({commission_rate:rate}).eq("id",id).neq("status","removed").select("id");
+  if(q.error||!q.data||!q.data.length)throw q.error||new Error("Partner rate could not be updated.");
+  close();await load();toast("Partner commission rate updated to "+Math.round(rate*100)+"%.");
+ });
+}
 async function saveRef(id){return changeRate(id);}
 async function toggleRef(id){
  var r=referrers.filter(function(x){return x.id===id;})[0];if(!r||r.status==="removed")return;var next=r.status==="active"?"paused":"active";
