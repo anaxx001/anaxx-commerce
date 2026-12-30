@@ -152,7 +152,7 @@
 
     if (!window.__anaxxAdminTargetRefresh) {
       window.__anaxxAdminTargetRefresh = window.setInterval(async function () {
-        if (!user || !db || recoveryMode || $("#modal").classList.contains("open")) return;
+        if (!user || !db || recoveryMode || $("#modal").classList.contains("open") || ($("#view-referrals") && $("#view-referrals").style.display !== "none")) return;
         var active = document.activeElement;
         if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return;
         try {
