@@ -7,7 +7,7 @@
 <title>Anaxx Commerce — Admin</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
-<link rel="stylesheet" href="../assets/css/admin.css?v=console-redesign-v2-20261223">
+<link rel="stylesheet" href="../assets/css/admin.css?v=editable-founder-1">
 <script src="../assets/js/theme-init.js"></script>
 <script src="../assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -415,7 +415,7 @@
         <h3>Business &amp; Hero</h3>
         <div class="two-col">
           <div class="field"><label>Business name</label><input id="set-business"></div>
-          <div class="field"><label>Tagline</label><input id="set-tagline"></div>
+          <div class="field"><label>Tagline (header + footer)</label><input id="set-tagline"></div>
         </div>
         <div class="field"><label>Hero title</label><input id="set-hero-title"></div>
         <div class="field"><label>Hero subtitle</label><textarea id="set-hero-sub" rows="3"></textarea></div>
@@ -424,15 +424,59 @@
           <div class="field"><label>Primary CTA URL</label><input id="set-hero-p1u"></div>
           <div class="field"><label>Secondary CTA label</label><input id="set-hero-p2"></div>
           <div class="field"><label>Secondary CTA URL</label><input id="set-hero-p2u"></div>
+          <div class="field"><label>Gold CTA label (hero, middle button)</label><input id="set-hero-p3"></div>
+          <div class="field"><label>Gold CTA URL</label><input id="set-hero-p3u"></div>
         </div>
+        <div class="two-col">
+          <div class="field"><label>Hero eyebrow (small line above the headline)</label><input id="set-hero-eyebrow" placeholder="A digital commerce studio for growing brands">
+            <span class="hint">Rendered in capitals. Leave empty to keep the built-in line.</span></div>
+          <div class="field"><label>Hero badge (pill line under the eyebrow)</label><input id="set-hero-badge" placeholder="Your own branded storefront"></div>
+        </div>
+        <div class="field"><label>Hero proof line 1</label><input id="set-hero-proof-1" placeholder="10–15 working days after deposit and complete materials"></div>
+        <div class="two-col">
+          <div class="field"><label>Hero proof line 2</label><input id="set-hero-proof-2" placeholder="WhatsApp ordering built in"></div>
+          <div class="field"><label>Hero proof line 3</label><input id="set-hero-proof-3" placeholder="Your brand and catalogue stay yours"></div>
+        </div>
+        <div class="field"><label>Storefront showcase caption (under the hero screenshots)</label><textarea id="set-hero-caption" rows="2" placeholder="A demonstration storefront by Anaxx Commerce · Your own store is designed around your brand."></textarea></div>
         <div class="field"><label>Hero image URL (optional — replaces the illustrative storefront mock)</label><input id="set-hero-img" placeholder="https://..."></div>
         <div class="field"><label>Or upload hero image</label><input type="file" id="hero-img-upload" accept="image/*"></div>
+      </div>
+      <div class="panel">
+        <h3>Founder &amp; founder photo</h3>
+        <p class="hint">This is the circular portrait with the gold ring in the About section, and the text under it. Until you upload a photo or type a name, the page keeps the current headshot and the “The founder, Anaxx Commerce” caption.</p>
+        <div class="founder-row">
+          <div class="founder-preview" id="founder-preview">
+            <img id="founder-preview-img" alt="" width="120" height="120">
+            <p class="hint" id="founder-preview-note"></p>
+          </div>
+          <div class="grow">
+            <div class="field"><label>Founder photo URL</label><input id="set-founder-img" placeholder="Leave empty to keep assets/founder.jpg"></div>
+            <div class="field"><label>Upload a new founder photo</label><input type="file" id="founder-img-upload" accept="image/*">
+              <span class="hint">JPG, PNG, WebP, AVIF or GIF up to 5 MB. Large photos are compressed in the browser, stored in the site’s media bucket, and saved when you click Save &amp; publish settings.</span></div>
+            <div class="save-row" style="justify-content:flex-start">
+              <button class="btn btn-outline btn-sm" id="founder-img-remove" type="button">Remove photo (back to the bundled headshot)</button>
+            </div>
+          </div>
+        </div>
+        <div class="field"><label>Founder photo alt text (read by screen readers)</label><input id="set-founder-alt" placeholder="The founder of Anaxx Commerce"></div>
+        <div class="two-col">
+          <div class="field"><label>Founder name</label><input id="set-founder-name" placeholder="The founder, Anaxx Commerce">
+            <span class="hint">Shown under the portrait. Empty keeps the current “The founder, Anaxx Commerce”.</span></div>
+          <div class="field"><label>Founder role / title</label><input id="set-founder-role" placeholder="e.g. Founder &amp; Lead Designer">
+            <span class="hint">Optional. Empty hides the line.</span></div>
+        </div>
+        <div class="field"><label>Founder short bio</label><textarea id="set-founder-bio" rows="3" placeholder="One or two sentences under the name. Optional — empty hides it."></textarea></div>
       </div>
       <div class="panel">
         <h3>About</h3>
         <div class="field"><label>About title</label><input id="set-about-title"></div>
         <div class="field"><label>About body</label><textarea id="set-about-body" rows="6"></textarea></div>
         <div class="field"><label>Mission</label><textarea id="set-mission" rows="3"></textarea></div>
+        <div class="field"><label>Studio line (above the About heading)</label><input id="set-founder-studio" placeholder="A founder-led digital commerce studio"></div>
+        <div class="two-col">
+          <div class="field"><label>“Who we work with” heading</label><input id="set-clients-title" placeholder="Who we work with"></div>
+          <div class="field"><label>“Who we work with” body</label><textarea id="set-clients-body" rows="2"></textarea></div>
+        </div>
       </div>
       <div class="panel">
         <h3>Contact</h3>
@@ -530,7 +574,7 @@
 <script src="../assets/js/supabase-client.js"></script>
 <script src="../assets/js/whatsapp-number.js"></script>
 <script src="../assets/js/storefront-text.js?v=1"></script>
-<script src="../assets/js/admin.js?v=dashboard13"></script>
+<script src="../assets/js/admin.js?v=editable-founder-1"></script>
 <script src="../assets/js/referrals-admin.js?v=1"></script>
 </body>
 </html>

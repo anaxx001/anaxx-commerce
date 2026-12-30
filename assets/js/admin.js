@@ -1346,6 +1346,16 @@
   }
 
   /* ---------- Settings ---------- */
+  /* ---------- Founder photo preview ----------
+     Shows the photo the live site will use: the uploaded file when one is
+     stored, otherwise the bundled assets/founder.jpg, so the owner can see
+     exactly what the circular portrait gets. */
+  function renderFounderPreview(url) {
+    var img = $("#founder-preview-img"), note = $("#founder-preview-note");
+    var src = url || "../assets/founder.jpg";
+    if (img) img.src = src;
+    if (note) note.textContent = url ? "Current photo (uploaded to storage)." : "Current photo: the bundled headshot. Upload to replace it.";
+  }
   function renderSettings() {
     var s = cache.settings;
     $("#set-business").value = s.business_name || "";
@@ -1357,6 +1367,22 @@
     $("#set-hero-p2").value = s.hero_secondary_cta_label || "";
     $("#set-hero-p2u").value = s.hero_secondary_cta_url || "";
     var hi = $("#set-hero-img"); if (hi) hi.value = s.hero_image_url || "";
+    /* Hero copy that used to be hardcoded in the markup. Empty is allowed: the
+       public page then keeps its built-in default string. */
+    var heroExtra = {
+      "#set-hero-p3": s.hero_gold_cta_label, "#set-hero-p3u": s.hero_gold_cta_url,
+      "#set-hero-eyebrow": s.hero_eyebrow, "#set-hero-badge": s.hero_badge,
+      "#set-hero-proof-1": s.hero_proof_1, "#set-hero-proof-2": s.hero_proof_2, "#set-hero-proof-3": s.hero_proof_3,
+      "#set-hero-caption": s.hero_showcase_caption,
+      "#set-founder-studio": s.founder_studio_line,
+      "#set-clients-title": s.about_clients_title, "#set-clients-body": s.about_clients_body,
+      "#set-founder-img": s.founder_image_url, "#set-founder-alt": s.founder_image_alt,
+      "#set-founder-name": s.founder_name, "#set-founder-role": s.founder_role, "#set-founder-bio": s.founder_bio
+    };
+    Object.keys(heroExtra).forEach(function (sel) {
+      var el = $(sel); if (el) el.value = heroExtra[sel] || "";
+    });
+    renderFounderPreview(s.founder_image_url || "");
     $("#set-about-title").value = s.about_title || "";
     $("#set-about-body").value = s.about_body || "";
     $("#set-mission").value = s.about_mission || "";
@@ -1390,6 +1416,14 @@
       hero_primary_cta_label: $("#set-hero-p1").value, hero_primary_cta_url: $("#set-hero-p1u").value,
       hero_secondary_cta_label: $("#set-hero-p2").value, hero_secondary_cta_url: $("#set-hero-p2u").value,
       hero_image_url: $("#set-hero-img") ? $("#set-hero-img").value : "",
+      hero_gold_cta_label: $("#set-hero-p3").value, hero_gold_cta_url: $("#set-hero-p3u").value,
+      hero_eyebrow: $("#set-hero-eyebrow").value, hero_badge: $("#set-hero-badge").value,
+      hero_proof_1: $("#set-hero-proof-1").value, hero_proof_2: $("#set-hero-proof-2").value, hero_proof_3: $("#set-hero-proof-3").value,
+      hero_showcase_caption: $("#set-hero-caption").value,
+      founder_studio_line: $("#set-founder-studio").value,
+      about_clients_title: $("#set-clients-title").value, about_clients_body: $("#set-clients-body").value,
+      founder_image_url: $("#set-founder-img").value, founder_image_alt: $("#set-founder-alt").value,
+      founder_name: $("#set-founder-name").value, founder_role: $("#set-founder-role").value, founder_bio: $("#set-founder-bio").value,
       about_title: $("#set-about-title").value, about_body: $("#set-about-body").value, about_mission: $("#set-mission").value,
       whatsapp_number: $("#set-whatsapp").value, email: $("#set-email").value, address: $("#set-address").value,
       seo_title: $("#set-seo-title").value, seo_description: $("#set-seo-desc").value,
@@ -5278,6 +5312,32 @@
       try { var url = await uploadImage(f, "library"); $("#set-hero-img").value = url; toast("Hero image uploaded — click Save settings to publish."); }
       catch (err) { toast("Error: " + err.message); }
       this.value = "";
+    });
+    /* Founder photo: upload fills the URL field and the preview; the value is
+       written to site_settings by Save settings like every other field, so it
+       survives a reload and shows on the live site. */
+    var founderUp = $("#founder-img-upload");
+    if (founderUp) founderUp.addEventListener("change", async function () {
+      var f = this.files[0]; if (!f) return;
+      var note = $("#founder-preview-note");
+      try {
+        if (note) note.textContent = "Uploading…";
+        var url = await uploadImage(f, "founder");
+        $("#set-founder-img").value = url;
+        renderFounderPreview(url);
+        if (!$("#set-founder-alt").value.trim()) $("#set-founder-alt").value = "The founder of " + ((cache.settings && cache.settings.business_name) || "Anaxx Commerce");
+        toast("Founder photo uploaded — click Save & publish settings.");
+      } catch (err) {
+        renderFounderPreview($("#set-founder-img").value.trim());
+        toast("Upload failed: " + err.message);
+      }
+      this.value = "";
+    });
+    var founderRemove = $("#founder-img-remove");
+    if (founderRemove) founderRemove.addEventListener("click", function () {
+      $("#set-founder-img").value = "";
+      renderFounderPreview("");
+      toast("Founder photo cleared in this form — click Save & publish settings to put the bundled headshot back.");
     });
     /* Media library upload */
     var mediaUp = $("#media-upload");

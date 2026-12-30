@@ -160,6 +160,49 @@
     var aboutBody = $("#about-body");
     if (aboutBody && s.about_body) aboutBody.innerHTML = esc(s.about_body).split(/\n{2,}/).map(function (p) { return "<p>" + p.replace(/\n/g, "<br>") + "</p>"; }).join("");
     var mission = $("#about-mission"); if (mission) mission.textContent = s.about_mission || "";
+
+    /* ---------- Previously hardcoded marketing copy ----------
+       Every one of these renders from site_settings when a value is stored and
+       keeps the string that already ships in the markup otherwise, so a site
+       whose settings are empty looks exactly as it did before these fields
+       existed. */
+    var eyebrow = $("#hero-eyebrow"); if (eyebrow) eyebrow.textContent = s.hero_eyebrow || "A digital commerce studio for growing brands";
+    var badge = $("#hero-badge"); if (badge) badge.textContent = s.hero_badge || "Your own branded storefront";
+    var p3 = $("#hero-apply-cta");
+    if (p3) {
+      p3.textContent = s.hero_gold_cta_label || "Explore Storefronts";
+      p3.setAttribute("href", s.hero_gold_cta_url || "#portfolio");
+    }
+    var proofs = [[$("#hero-proof-1"), s.hero_proof_1, "10\u201315 working days after deposit and complete materials"],
+                  [$("#hero-proof-2"), s.hero_proof_2, "WhatsApp ordering built in"],
+                  [$("#hero-proof-3"), s.hero_proof_3, "Your brand and catalogue stay yours"]];
+    proofs.forEach(function (row) { if (row[0]) row[0].textContent = row[1] || row[2]; });
+    var sc = $("#hero-showcase-caption");
+    if (sc) sc.textContent = s.hero_showcase_caption || "A demonstration storefront by Anaxx Commerce \u00b7 Your own store is designed around your brand.";
+
+    var studio = $("#about-studio"); if (studio) studio.textContent = s.founder_studio_line || "A founder-led digital commerce studio";
+    var ct = $("#about-clients-title"); if (ct) ct.textContent = s.about_clients_title || "Who we work with";
+    var cb = $("#about-clients-body"); if (cb) cb.textContent = s.about_clients_body || "Small and medium-sized businesses across different industries, from wig vendors and skincare brands to retailers, makers, and service businesses ready to sell online.";
+
+    /* Founder block: photo, alt text, name, role and short bio. The bundled
+       assets/founder.jpg and the "The founder, Anaxx Commerce" caption stay the
+       defaults until the owner uploads his own photo or types his name. */
+    var fImg = $("#founder-image");
+    if (fImg) {
+      if (s.founder_image_url) fImg.src = s.founder_image_url;
+      fImg.alt = s.founder_image_alt || "The founder of Anaxx Commerce";
+    }
+    var fName = $("#founder-name"); if (fName) fName.textContent = s.founder_name || "The founder, Anaxx Commerce";
+    var fRole = $("#founder-role");
+    if (fRole) {
+      var roleText = String(s.founder_role || "").trim();
+      if (roleText) { fRole.textContent = roleText; fRole.hidden = false; } else { fRole.textContent = ""; fRole.hidden = true; }
+    }
+    var fBio = $("#founder-bio");
+    if (fBio) {
+      var bioText = String(s.founder_bio || "").trim();
+      if (bioText) { fBio.textContent = bioText; fBio.hidden = false; } else { fBio.textContent = ""; fBio.hidden = true; }
+    }
   }
 
   function renderNav() {

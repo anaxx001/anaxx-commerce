@@ -240,6 +240,13 @@ html[data-theme="dark"] .btn-danger{background:#B3352C;color:#fff}
 }
 .search:focus{outline:none;border-color:var(--bronze);box-shadow:var(--ring)}
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+/* Founder photo block in Settings: a round preview of the photo the live site
+   will use, next to the URL field and the upload control. */
+.founder-row{display:flex;gap:20px;align-items:flex-start;margin:0 0 14px;flex-wrap:wrap}
+.founder-preview{flex:0 0 132px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.founder-preview img{width:120px;height:120px;border-radius:50%;object-fit:cover;object-position:50% 20%;background:var(--surface-2);border:1px solid var(--line);padding:5px;box-shadow:0 6px 18px rgba(0,0,0,.10)}
+.founder-preview .hint{font-size:.74rem;line-height:1.35;text-align:center}
+@media(max-width:760px){.founder-row{flex-direction:column;align-items:stretch}.founder-preview{flex-direction:row;align-items:center;gap:12px}.founder-preview .hint{text-align:left}}
 .color-input{display:flex;align-items:center;gap:10px}
 .color-input input:not([type=color]){flex:1;min-width:0}
 

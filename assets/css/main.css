@@ -1869,6 +1869,11 @@ html[data-theme="dark"] .footer-ornament{color:rgba(228,177,131,.36)}
 .portrait-frame{width:100%;height:100%;border-radius:50%;overflow:hidden;background:#fff;box-shadow:0 0 0 4px #fff, 0 0 22px rgba(0,0,0,.14) inset}
 .portrait-frame img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
 .portrait-caption{margin:0;font-size:13px;letter-spacing:.02em;opacity:.78;text-align:center}
+/* Optional founder role + short bio, both editable in the admin console.
+   Empty settings leave these hidden, so the block renders as before. */
+.portrait-caption .portrait-role{display:block;margin-top:2px;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
+.portrait-bio{margin:0;max-width:320px;font-size:13px;line-height:1.6;text-align:center;opacity:.75}
+@media(max-width:860px){.portrait-bio{max-width:280px;font-size:12.5px}}
 @media(max-width:860px){.about-media{order:-1;margin-bottom:6px}.portrait-ring{max-width:230px;padding:7px}.portrait-ring::after{inset:-10px}}
 
 /* ============================================================

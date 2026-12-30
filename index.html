@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/main.css?v=desktop-nav-tight">
+<link rel="stylesheet" href="assets/css/main.css?v=editable-founder-1">
 <script src="assets/js/theme-init.js"></script>
 <script defer src="assets/js/vendor/supabase-2.120.0.min.js"></script>
 </head>
@@ -87,12 +87,12 @@
       <div class="hero-copy">
         <p class="hero-eyebrow hero-anim" style="--d:.05s">
           <span class="he-rule" aria-hidden="true"></span>
-          <span class="he-text">A digital commerce studio for growing brands</span>
+          <span class="he-text" id="hero-eyebrow">A digital commerce studio for growing brands</span>
           <span class="he-rule" aria-hidden="true"></span>
         </p>
         <p class="hero-season hero-anim" style="--d:.1s">
           <svg class="hse-mark" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M12 3.2 14.2 9.8 20.8 12 14.2 14.2 12 20.8 9.8 14.2 3.2 12 9.8 9.8Z"/></svg>
-          <span class="hse-text">Your own branded storefront</span>
+          <span class="hse-text" id="hero-badge">Your own branded storefront</span>
         </p>
         <h1 id="hero-title" class="hero-anim" style="--d:.15s">Your business deserves its own <span class="hero-accent">space online.</span></h1>
         <!-- The subtitle ships in the markup with the same default string the
@@ -107,11 +107,11 @@
           <a class="btn btn-outline btn-lg" id="hero-secondary-cta" href="#how-it-works">How it works</a>
         </div>
         <div class="hero-glass hero-anim" style="--d:.45s">
-          <span class="hg-item"><span class="hg-dot hg-dot-em" aria-hidden="true"></span>10–15 working days after deposit and complete materials</span>
+          <span class="hg-item"><span class="hg-dot hg-dot-em" aria-hidden="true"></span><span id="hero-proof-1">10–15 working days after deposit and complete materials</span></span>
           <span class="hg-sep" aria-hidden="true"></span>
-          <span class="hg-item"><span class="hg-dot hg-dot-cu" aria-hidden="true"></span>WhatsApp ordering built in</span>
+          <span class="hg-item"><span class="hg-dot hg-dot-cu" aria-hidden="true"></span><span id="hero-proof-2">WhatsApp ordering built in</span></span>
           <span class="hg-sep" aria-hidden="true"></span>
-          <span class="hg-item"><span class="hg-dot hg-dot-em" aria-hidden="true"></span>Your brand and catalogue stay yours</span>
+          <span class="hg-item"><span class="hg-dot hg-dot-em" aria-hidden="true"></span><span id="hero-proof-3">Your brand and catalogue stay yours</span></span>
         </div>
       </div>
       <div class="hero-visual hero-anim" style="--d:.3s">
@@ -296,10 +296,11 @@
       <div class="about-media">
         <div class="portrait-ring">
           <div class="portrait-frame">
-            <img src="assets/founder.jpg" alt="The founder of Anaxx Commerce" width="1109" height="1280" loading="lazy" decoding="async">
+            <img id="founder-image" src="assets/founder.jpg" alt="The founder of Anaxx Commerce" width="1109" height="1280" loading="lazy" decoding="async">
           </div>
         </div>
-        <p class="portrait-caption">The founder, Anaxx Commerce</p>
+        <p class="portrait-caption"><span id="founder-name">The founder, Anaxx Commerce</span><span class="portrait-role" id="founder-role" hidden></span></p>
+        <p class="portrait-bio" id="founder-bio" hidden></p>
       </div>
       <div>
         <p class="eyebrow">About</p>
@@ -310,8 +311,8 @@
       <div>
         <div class="mission-box"><p class="eyebrow">Our mission</p><p id="about-mission" style="margin:0"></p></div>
         <div class="card" style="margin-top:16px">
-          <h3>Who we work with</h3>
-          <p>Small and medium-sized businesses across different industries, from wig vendors and skincare brands to retailers, makers, and service businesses ready to sell online.</p>
+          <h3 id="about-clients-title">Who we work with</h3>
+          <p id="about-clients-body">Small and medium-sized businesses across different industries, from wig vendors and skincare brands to retailers, makers, and service businesses ready to sell online.</p>
         </div>
       </div>
     </div>
@@ -446,6 +447,6 @@
 <script defer src="assets/js/config.js"></script>
 <script defer src="assets/js/supabase-client.js"></script>
 <script defer src="assets/js/seed.js?v=sitecopy2"></script>
-<script defer src="assets/js/public.js?v=sitecopy2"></script>
+<script defer src="assets/js/public.js?v=editable-founder-1"></script>
 </body>
 </html>
