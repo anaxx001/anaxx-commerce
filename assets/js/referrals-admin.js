@@ -34,7 +34,7 @@ async function load(){
  var names=["applications","referrers","leads","client payments","payouts"];
  results.forEach(function(r,i){if(r.error)throw new Error(names[i]+": "+r.error.message);});
  applications=results[0].data||[];referrers=results[1].data||[];leads=results[2].data||[];payments=results[3].data||[];payouts=results[4].data||[];
- loaded=true;render();
+ loaded=true;$("#ref-last-refresh").textContent="Last refreshed "+new Date().toLocaleString();render();
 }
 function stats(){
  $("#ref-stat-apps").textContent=applications.filter(function(x){return x.status==="pending";}).length;
@@ -138,7 +138,7 @@ function addClientPayment(id){
   e.preventDefault();var data=new FormData(form),amount=Number(data.get("amount")),currency=String(data.get("currency")||""),method=String(data.get("method")||""),paidAt=String(data.get("paid_at")||"");
   if(!Number.isFinite(amount)||amount<=0){toast("Enter a valid payment amount.");return;}
   if(currency==="OTHER"){currency=String(data.get("other_currency")||"").trim().toUpperCase();if(!/^[A-Z]{3}$/.test(currency)){toast("Enter a valid three-letter currency code.");return;}}
-  var expectedCurrency=String(lead.currency||selected).toUpperCase();if(currency!==expectedCurrency){toast("Payment currency must match the agreed project currency ("+expectedCurrency+"). Update the project currency under Manage first; no exchange-rate conversion is applied.");return;}if(!paidAt){toast("Choose the date the payment was received.");return;}
+  var expectedCurrency=String(lead.currency||selected).toUpperCase();if(currency!==expectedCurrency){toast("Payment currency must match the agreed project currency ("+expectedCurrency+"). Update the project currency under Manage first; no exchange-rate conversion is applied.");return;}var expected=String(lead.currency||selected).toUpperCase();if(currency!==expected){toast("Payment currency must match the project currency ("+expected+"). Update the lead currency first; no exchange-rate conversion is applied.");return;}if(!paidAt){toast("Choose the date the payment was received.");return;}
   var submit=$('button[type="submit"]',form);submit.disabled=true;submit.textContent="Saving…";
   try{
    var q=await db.from("referral_client_payments").insert([{lead_id:id,amount:amount,currency:currency,payment_method:method,payment_reference:String(data.get("reference")||"").trim()||null,paid_at:new Date(paidAt+"T12:00:00").toISOString(),notes:String(data.get("notes")||"").trim()||null}]).select("id");
