@@ -320,14 +320,15 @@
   function applyAdminBranding() {
     var settings = cache.settings || {};
     var configured = String(settings.logo_url || "").trim();
-    var bundledLockup = /anaxx-logo(-sm)?\\.jpg$/i.test(configured);
+    var lowerLogo = configured.toLowerCase();
+    var bundledLockup = lowerLogo.endsWith("anaxx-logo.jpg") || lowerLogo.endsWith("anaxx-logo-sm.jpg");
     var logoUrl = configured && !bundledLockup ? configured : "../assets/images/favicon.svg";
-    $(".admin-shell .monogram img, #login-screen .monogram img").forEach(function(img) {
+    Array.prototype.forEach.call(document.querySelectorAll(".admin-shell .monogram img, #login-screen .monogram img"), function(img) {
       img.src = logoUrl;
       img.alt = "Anaxx Commerce logo";
     });
     var brandName = settings.business_name || "Anaxx Commerce";
-    $(".login-brand-name, .topbar-brand .brand, .sidebar-brand .brand").forEach(function(el) {
+    Array.prototype.forEach.call(document.querySelectorAll(".login-brand-name, .topbar-brand .brand, .sidebar-brand .brand"), function(el) {
       el.textContent = brandName;
     });
   }
