@@ -270,25 +270,40 @@
   function renderNav() {
     var nav = $("#main-nav"); if (!nav) return;
     var items = state.nav.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
-    var html = items.map(function (n) {
-      /* Every nav item is a plain link. Contact used to be given .nav-cta
-         (a filled pill) and read differently from the rest; the agreed
-         header rule is one row of identical text links at every width. */
-      var isApply = /apply/i.test(String(n.url || ""));
-      var label = isApply ? "Get Your Store" : n.label;
-      return '<a href="' + esc(n.url) + '"' + (isApply ? ' class="nav-cta"' : "") + '>' + esc(label) + "</a>";
-    }).join("");
-    /* The client pack is a static page, not a database row, so it is added
-       here rather than through the admin nav editor. Skip it if a nav row
-       already points at it, so the header never shows it twice. */
-    var hasPack = items.some(function (n) { return String(n.url || "").indexOf("pack") > -1; });
-    if (!hasPack) html += '<a href="pack/" data-static="1">Client pack</a>';
-    /* /apply is static too. This is the one link a stranger needs: it opens
-       the vendor application form. Last in the row, plain text like the
-       others, so the header stays one line on desktop. */
-    var hasApply = items.some(function (n) { return String(n.url || "").indexOf("apply") > -1; });
-    if (!hasApply) html += '<a href="apply/" class="nav-cta" data-static="1">Get Your Store</a>';
-    nav.innerHTML = html;
+    var primary = [], more = [];
+    function keyOf(item) {
+      var label = String(item.label || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      var url = String(item.url || "").toLowerCase();
+      if (label === "home" || url === "#home" || url === "/" || /index\.html$/.test(url)) return "home";
+      if (/how it works|process/.test(label) || /how-it-works/.test(url)) return "how";
+      if (label === "about" || /#about(?:$|[?#])/.test(url)) return "about";
+      return "";
+    }
+    items.forEach(function (item) {
+      var key = keyOf(item);
+      if (key && !primary.some(function (x) { return x.key === key; })) primary.push({ key:key, label:key === "home" ? "Home" : key === "how" ? "How it works" : "About", url:item.url });
+      else if (!key) more.push(item);
+    });
+    [["home","Home","#home"],["how","How it works","#how-it-works"],["about","About","#about"]].forEach(function (fallback) {
+      if (!primary.some(function (x) { return x.key === fallback[0]; })) primary.push({key:fallback[0],label:fallback[1],url:fallback[2]});
+    });
+    var staticMore = [
+      {label:"Services",url:"#services"},{label:"Storefronts",url:"#portfolio"},
+      {label:"Pricing",url:"#pricing"},{label:"Contact",url:"#contact"},
+      {label:"Get Your Store",url:"apply/"},{label:"Client pack",url:"pack/"},
+      {label:"Privacy Policy",url:"privacy.html"},{label:"Affiliate Programme",url:"referrals/"},
+      {label:"Business Partnerships",url:"business-partners/"}
+    ];
+    staticMore.forEach(function (item) {
+      var exists = more.some(function (x) { return String(x.url || "").replace(/\/$/,"") === item.url.replace(/\/$/,"") || String(x.label || "").toLowerCase() === item.label.toLowerCase(); });
+      if (!exists) more.push(item);
+    });
+    function link(item, extra) {
+      return '<a href="' + esc(item.url || "#") + '"' + (extra ? ' class="' + extra + '"' : "") + '>' + esc(item.label || "Explore") + '</a>';
+    }
+    nav.innerHTML = primary.map(function (item) { return link(item); }).join("") +
+      '<details class="nav-more"><summary aria-label="More website links">More <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="m3.5 6 4.5 4 4.5-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>' +
+      '<div class="nav-more-menu">' + more.map(function (item) { return link(item); }).join("") + '</div></details>';
   }
   function renderServices() {
     var el = $("#services-grid"); if (!el) return;
@@ -608,7 +623,9 @@
     function sync() {
       var dark = document.documentElement.getAttribute("data-theme") === "dark";
       var icon = btn.querySelector(".theme-icon");
-      if (icon) icon.textContent = dark ? "☀" : "☾";
+      if (icon) icon.innerHTML = dark
+        ? '<svg class="theme-glyph theme-glyph-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><path d="M12 2.5v2M12 19.5v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2.5 12h2M19.5 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg>'
+        : '<svg class="theme-glyph theme-glyph-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.2 15.1A7.8 7.8 0 0 1 8.9 4.8 8.2 8.2 0 1 0 19.2 15.1Z"/><path d="M16.8 4.2v3.2M15.2 5.8h3.2"/></svg>';
       btn.setAttribute("aria-pressed", String(dark));
       btn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
       btn.title = dark ? "Switch to light mode" : "Switch to dark mode";
@@ -668,7 +685,7 @@
         if (e.key === "Escape" && nav.classList.contains("open")) { setMenu(false); toggle.focus(); }
       });
     }
-    if (nav) nav.addEventListener("click", function (e) { if (e.target.tagName === "A") { setMenu(false); } });
+    if (nav) nav.addEventListener("click", function (e) { var link = e.target.closest ? e.target.closest("a") : null; if (link) { var more = nav.querySelector(".nav-more"); if (more) more.open = false; setMenu(false); } });
     if (backdrop) backdrop.addEventListener("click", function () { setMenu(false); });
     window.addEventListener("resize", function () { if (window.innerWidth > 1023) setMenu(false); });
   }
