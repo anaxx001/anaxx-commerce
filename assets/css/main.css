@@ -3284,3 +3284,123 @@ html[data-theme="light"] .site-header .nav-more-menu a:hover{
 @media(max-width:1023px){
   .site-header .nav-toggle{display:grid!important;place-items:center}
 }
+
+
+/* FINAL DESKTOP HEADER + FOUNDER ALIGNMENT
+   Desktop keeps the full horizontal navigation and both action buttons visible.
+   The hamburger is reserved for narrow/mobile layouts only. */
+@media(min-width:861px){
+  .site-header .header-inner{
+    display:grid!important;
+    grid-template-columns:minmax(190px,auto) minmax(0,1fr) auto;
+    align-items:center;
+    justify-content:stretch;
+    gap:clamp(12px,1.45vw,22px);
+    width:min(94%,1440px);
+    min-height:82px;
+  }
+  .site-header .brand{grid-column:1;grid-row:1;display:flex!important;visibility:visible!important;min-width:0}
+  .site-header .main-nav{
+    grid-column:2;grid-row:1;
+    display:flex!important;visibility:visible!important;opacity:1!important;
+    position:static!important;transform:none!important;
+    flex-direction:row!important;flex-wrap:nowrap!important;
+    align-items:center;justify-content:center;
+    width:100%;min-width:0;max-width:none;
+    margin:0!important;padding:0!important;gap:clamp(11px,1.35vw,21px);
+    overflow:visible!important;max-height:none!important;
+    background:transparent!important;border:0!important;box-shadow:none!important;
+  }
+  .site-header .main-nav>a,
+  .site-header .nav-more>summary{
+    display:inline-flex!important;visibility:visible!important;opacity:1!important;
+    flex:0 0 auto;white-space:nowrap;font-size:clamp(.76rem,.88vw,.91rem);
+  }
+  .site-header .header-actions{
+    grid-column:3;grid-row:1;
+    display:flex!important;visibility:visible!important;opacity:1!important;
+    align-items:center;justify-content:flex-end;gap:11px;
+    margin:0!important;padding:0;min-width:100px;flex:0 0 auto;
+  }
+  .site-header #header-whatsapp-btn,
+  .site-header #theme-toggle{
+    display:grid!important;visibility:visible!important;opacity:1!important;
+    position:relative;z-index:2;
+  }
+  .site-header .nav-toggle{display:none!important;visibility:hidden!important}
+}
+@media(min-width:861px) and (max-width:1100px){
+  .site-header .header-inner{grid-template-columns:minmax(168px,auto) minmax(0,1fr) auto;gap:10px;width:96%}
+  .site-header #brand-name{font-size:1.02rem}
+  .site-header .brand img{width:36px;height:36px;min-width:36px;flex-basis:36px}
+  .site-header .main-nav{gap:10px}
+  .site-header .main-nav>a,.site-header .nav-more>summary{font-size:.74rem}
+  .site-header .header-actions{gap:7px;min-width:88px}
+  .site-header .header-wa,.site-header .theme-toggle{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;max-width:40px!important;max-height:40px!important;flex-basis:40px!important}
+}
+@media(max-width:860px){
+  .site-header .nav-toggle{display:grid!important;visibility:visible!important}
+}
+
+/* Founder identity is a centered feature row on desktop, not a left-hand
+   sidebar. The About copy and mission continue below in balanced columns. */
+@media(min-width:861px){
+  #about>.container.split{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    column-gap:clamp(28px,4vw,64px);
+    row-gap:clamp(28px,3.5vw,48px);
+    align-items:start;
+  }
+  #about>.container.split>.about-media{
+    grid-column:1/-1;
+    grid-row:1;
+    justify-self:center;
+    align-self:center;
+    width:min(100%,520px);
+    margin:0 auto;
+    text-align:center;
+    gap:13px;
+  }
+  #about>.container.split>.about-media .portrait-caption,
+  #about>.container.split>.about-media .portrait-bio{
+    width:100%;max-width:460px;margin-inline:auto;text-align:center;
+  }
+  #about>.container.split>.about-media .portrait-caption{
+    color:var(--ink);font-size:1rem;font-weight:750;line-height:1.45;
+    opacity:1;letter-spacing:.015em;
+  }
+  #about>.container.split>.about-media .portrait-role{
+    color:var(--bronze);font-size:.72rem;font-weight:800;letter-spacing:.16em;
+    opacity:1;margin-top:5px;
+  }
+  #about>.container.split>.about-media .portrait-bio{
+    color:var(--muted);font-size:.9rem;line-height:1.75;opacity:1;
+  }
+  #about>.container.split>div:nth-child(2){grid-column:1;grid-row:2}
+  #about>.container.split>div:nth-child(3){grid-column:2;grid-row:2}
+}
+@media(max-width:860px){
+  #about>.container.split>.about-media{margin-inline:auto;text-align:center}
+}
+
+/* Bright-mode midnight motion: a very restrained deep-charcoal/indigo
+   aurora drifts behind the warm paper surface. Content stays fully legible. */
+html[data-theme="light"] body{
+  background-color:#FAF7F1;
+  background-image:
+    radial-gradient(ellipse 54% 34% at 4% 12%,rgba(17,25,43,.075),transparent 72%),
+    radial-gradient(ellipse 46% 32% at 94% 42%,rgba(34,28,25,.055),transparent 74%),
+    radial-gradient(ellipse 42% 30% at 52% 96%,rgba(94,66,43,.055),transparent 76%),
+    radial-gradient(ellipse 28% 22% at 68% 8%,rgba(201,169,106,.10),transparent 78%);
+  background-size:170% 170%,160% 160%,180% 180%,150% 150%;
+  background-position:0% 0%,100% 20%,40% 100%,70% 0%;
+  animation:anaxxBrightNebula 42s ease-in-out infinite alternate;
+}
+@keyframes anaxxBrightNebula{
+  0%{background-position:0% 0%,100% 20%,40% 100%,70% 0%}
+  50%{background-position:38% 24%,55% 0%,75% 65%,15% 35%}
+  100%{background-position:100% 65%,0% 80%,12% 0%,90% 100%}
+}
+@media(prefers-reduced-motion:reduce){
+  html[data-theme="light"] body{animation:none!important}
+}
