@@ -41,18 +41,38 @@
     modern: '"Segoe UI",Inter,Roboto,Arial,sans-serif'
   };
 
+  var PUBLIC_THEME_PALETTES = {
+    "copper-gold": {
+      light: { primary: "#1C1B18", secondary: "#A67C44", accent: "#C9A96A", bg: "#FAF7F1", surface: "#FFFFFF" },
+      dark:  { primary: "#1C1B18", secondary: "#C08350", accent: "#E8BD91", bg: "#FAF7F1", surface: "#FFFFFF" }
+    },
+    "off-white-deep-night": {
+      light: { primary: "#171717", secondary: "#A66F45", accent: "#D9B77B", bg: "#F7F6F1", surface: "#FFFFFF" },
+      dark:  { primary: "#171717", secondary: "#C08350", accent: "#E8BD91", bg: "#050505", surface: "#101010" }
+    }
+  };
   function applyDesign(s) {
     var root = document.documentElement.style;
-    var primary = s.brand_primary || DESIGN_DEFAULTS.brand_primary;
-    var secondary = s.brand_secondary || DESIGN_DEFAULTS.brand_secondary;
-    var accent = s.brand_accent || DESIGN_DEFAULTS.brand_accent;
-    var bg = s.brand_bg || DESIGN_DEFAULTS.brand_bg;
-    var surface = s.brand_surface || DESIGN_DEFAULTS.brand_surface;
-    root.setProperty("--brand-primary", primary);
-    root.setProperty("--brand-secondary", secondary);
-    root.setProperty("--brand-accent", accent);
-    root.setProperty("--brand-bg", bg);
-    root.setProperty("--brand-surface", surface);
+    var themeKey = s.public_site_theme === "off-white-deep-night" ? "off-white-deep-night" : "copper-gold";
+    var mode = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    var palette = PUBLIC_THEME_PALETTES[themeKey][mode];
+    document.documentElement.setAttribute("data-site-theme", themeKey);
+    root.setProperty("--brand-primary", palette.primary);
+    root.setProperty("--brand-secondary", palette.secondary);
+    root.setProperty("--brand-accent", palette.accent);
+    root.setProperty("--brand-bg", palette.bg);
+    root.setProperty("--brand-surface", palette.surface);
+    if (themeKey === "off-white-deep-night" && mode === "dark") {
+      var darkVars = {
+        "--ivory": "#050505", "--ivory-2": "#101010", "--sand": "#0B0B0B",
+        "--charcoal": "#050505", "--ink": "#F3EEE5", "--line": "#252525",
+        "--white": "#101010", "--muted": "#B8B1A5",
+        "--shadow": "0 10px 30px rgba(0,0,0,.62)", "--shadow-lg": "0 24px 60px rgba(0,0,0,.72)"
+      };
+      Object.keys(darkVars).forEach(function (key) { root.setProperty(key, darkVars[key]); });
+    } else {
+      ["--ivory","--ivory-2","--sand","--charcoal","--ink","--line","--white","--muted","--shadow","--shadow-lg"].forEach(function (key) { root.removeProperty(key); });
+    }
     root.setProperty("--heading-font", FONT_MAP[s.heading_font] || FONT_MAP.serif);
     root.setProperty("--body-font", FONT_MAP[s.body_font] || FONT_MAP.sans);
     var radius = s.border_radius == null || s.border_radius === "" ? DESIGN_DEFAULTS.border_radius : s.border_radius;
@@ -604,6 +624,7 @@
       var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
       try { localStorage.setItem("anaxx-theme", next); } catch (e) {}
+      applyDesign(state.settings || {});
       sync();
     });
   }
