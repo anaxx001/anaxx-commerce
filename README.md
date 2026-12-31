@@ -57,7 +57,7 @@ anaxx-commerce/
    - **Project URL** → `SUPABASE_URL`
    - **anon public key** → `SUPABASE_ANON_KEY`
 7. Edit `assets/js/config.js` and paste those two values (see §6 for the accurate Cloudflare method — Pages does **not** auto-inject env vars into static JS).
-8. In **Authentication → Providers → Email**, ensure Email is enabled. In **Authentication → URL Configuration**, add your site URL to allowed redirect URLs (needed for password recovery).
+8. In **Authentication → Providers → Email**, ensure Email is enabled. In **Authentication → URL Configuration**, add your site URL and the exact client support redirect `https://anaxx-commerce.pages.dev/client-support/` to allowed redirect URLs (needed for client magic-link sign-in and password recovery).
 
 > ⚠️ Never use the `service_role` key in frontend code — it bypasses RLS and gives full database access. The **anon/publishable key** is designed to be public: it only identifies your project. What actually protects data is **Row Level Security** (`policies.sql`) — public visitors can only `SELECT` published rows and `INSERT` enquiries; all writes require an authenticated admin in `admin_users`. Without correct RLS, the anon key alone grants nothing.
 
