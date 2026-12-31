@@ -759,32 +759,36 @@
   /* ---------- Portfolio ---------- */
   function renderPortfolio() {
     var el = $("#portfolio-list");
-    if (!cache.portfolio.length) { el.innerHTML = '<div class="empty">No projects yet.</div>'; return; }
-    el.innerHTML = cache.portfolio.map(function (p, i) {
-      return "<tr><td>" + (p.image_url ? '<img class="thumb" src="' + esc(p.image_url) + '" alt=""> ' : "") + "<strong>" + esc(p.title) + "</strong>" + (p.is_demo ? ' <span class="badge badge-draft">DEMO</span>' : "") + '<br><span class="hint">' + esc(p.category || "") + "</span></td><td>" + statusBadge(p.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
+    var demos = cache.portfolio.filter(function (p) { return p.is_demo === true; });
+    if (!demos.length) { el.innerHTML = '<tr><td colspan="3"><div class="empty">No demo stores yet. Add your first demo store.</div></td></tr>'; return; }
+    el.innerHTML = demos.map(function (p) {
+      var i = cache.portfolio.indexOf(p);
+      return "<tr><td>" + (p.image_url ? '<img class="thumb" src="' + esc(p.image_url) + '" alt=""> ' : "") + "<strong>" + esc(p.title) + "</strong>" + (p.is_featured ? ' <span class="badge badge-published">FEATURED</span>' : "") + '<br><span class="hint">' + esc(p.category || "") + "</span></td><td>" + statusBadge(p.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="feature" data-i="' + i + '">' + (p.is_featured ? "Unfeature" : "Feature") + '</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
     }).join("");
     $$("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
       var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), p = cache.portfolio[i];
       if (act === "up") return moveRow(cache.portfolio, i, -1, "portfolio_projects");
       if (act === "down") return moveRow(cache.portfolio, i, 1, "portfolio_projects");
       if (act === "edit") return portfolioForm(p);
+      if (act === "feature") { var next = !p.is_featured; try { await saveRow("portfolio_projects", Object.assign({}, p, { is_featured: next })); await loadAll(); renderPortfolio(); toast(next ? "Demo featured." : "Demo unfeatured."); } catch (err) { toast("Error: " + err.message); } return; }
       if (act === "status") return toggleStatus(cache.portfolio, i, "portfolio_projects");
-      if (act === "del") confirmDelete("Delete project “" + p.title + "”?", async function () { await deleteRow("portfolio_projects", p.id); await loadAll(); renderPortfolio(); toast("Deleted."); });
+      if (act === "del") confirmDelete("Delete demo “" + p.title + "”?", async function () { await deleteRow("portfolio_projects", p.id); await loadAll(); renderPortfolio(); toast("Demo deleted."); });
     }); });
   }
   function portfolioForm(p) {
-    p = p || { title: "", category: "", description: "", image_url: "", project_url: "", is_demo: false, status: "published", sort_order: (cache.portfolio.length + 1) * 10 };
-    openModal(p.id ? "Edit project" : "Add project",
-      '<form id="pf-form"><div class="field"><label>Title *</label><input id="pf-title" required value="' + esc(p.title) + '"></div><div class="field"><label>Category</label><input id="pf-cat" value="' + esc(p.category || "") + '"></div><div class="field"><label>Description</label><textarea id="pf-desc" rows="3">' + esc(p.description || "") + '</textarea></div><div class="field"><label>Image URL (or upload)</label><input id="pf-img" value="' + esc(p.image_url || "") + '"><input type="file" id="pf-file" accept="image/*" style="margin-top:8px"></div><div class="field"><label>Project URL</label><input id="pf-url" value="' + esc(p.project_url || "") + '"></div><div class="two-col"><div class="field"><label><input type="checkbox" id="pf-demo"' + (p.is_demo ? " checked" : "") + '> Demonstration project</label></div><div class="field"><label>Status</label><select id="pf-status"><option value="published"' + (p.status === "published" ? " selected" : "") + '>Published</option><option value="draft"' + (p.status === "draft" ? " selected" : "") + '>Draft</option></select></div></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="pf-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
+    p = p || { title: "", category: "", description: "", image_url: "", project_url: "", is_demo: true, is_featured: false, status: "published", sort_order: (cache.portfolio.length + 1) * 10 };
+    openModal(p.id ? "Edit demo store" : "Add demo store",
+      '<form id="pf-form"><div class="field"><label>Demo name *</label><input id="pf-title" required value="' + esc(p.title) + '"></div><div class="field"><label>Category</label><input id="pf-cat" value="' + esc(p.category || "") + '"></div><div class="field"><label>Description</label><textarea id="pf-desc" rows="3">' + esc(p.description || "") + '</textarea></div><div class="field"><label>Thumbnail URL (or upload)</label><input id="pf-img" value="' + esc(p.image_url || "") + '"><input type="file" id="pf-file" accept="image/*" style="margin-top:8px"></div><div class="field"><label>Live demo URL</label><input id="pf-url" type="url" value="' + esc(p.project_url || "") + '"></div><div class="two-col"><div class="field"><label><input type="checkbox" id="pf-featured"' + (p.is_featured ? " checked" : "") + '> Featured demo</label></div><div class="field"><label>Status</label><select id="pf-status"><option value="published"' + (p.status === "published" ? " selected" : "") + '>Published</option><option value="draft"' + (p.status === "draft" ? " selected" : "") + '>Draft</option></select></div></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="pf-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
     $("#pf-cancel").addEventListener("click", closeModal);
     $("#pf-form").addEventListener("submit", async function (e) {
       e.preventDefault();
       try {
-        var imgUrl = $("#pf-img").value.trim(); var f = $("#pf-file").files[0]; if (f) imgUrl = await uploadImage(f, "portfolio");
-        var row = { title: $("#pf-title").value.trim(), category: $("#pf-cat").value.trim(), description: $("#pf-desc").value.trim(), image_url: imgUrl, project_url: $("#pf-url").value.trim(), is_demo: $("#pf-demo").checked, status: $("#pf-status").value, sort_order: p.sort_order || 0 };
+        var imgUrl = $("#pf-img").value.trim(), f = $("#pf-file").files[0];
+        if (f) imgUrl = await uploadImage(f, "portfolio");
+        var row = { title: $("#pf-title").value.trim(), category: $("#pf-cat").value.trim(), description: $("#pf-desc").value.trim(), image_url: imgUrl, project_url: $("#pf-url").value.trim(), is_demo: true, is_featured: $("#pf-featured").checked, status: $("#pf-status").value, sort_order: p.sort_order || 0 };
         if (p.id) row.id = p.id;
         var saved = await saveRow("portfolio_projects", row); await snapshotAfterChange("portfolio_projects", saved.id, saved, "Saved");
-        closeModal(); await loadAll(); renderPortfolio(); toast("Project saved.");
+        closeModal(); await loadAll(); renderPortfolio(); toast("Demo store saved.");
       } catch (err) { toast("Error: " + err.message); }
     });
   }
