@@ -3944,3 +3944,204 @@ input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]),
 .badge,.chip,.bp-chip,.portal-chip,.hero-badge{border-radius:999px;}
 @media(prefers-reduced-motion:no-preference){.card,.bp-card,.portal-card{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}.card:hover,.bp-card:hover,.portal-card:hover{transform:translateY(-2px);}}
 @media(prefers-reduced-motion:reduce){.card,.bp-card,.portal-card,.btn{transition:none!important;}}
+
+
+/* ============================================================
+   v12 — Public-site visual system refinement
+   A consistent paper / deep-night palette across public pages.
+   Keeps the existing layout, copy, pricing, controls and motion
+   intact; this pass changes colour treatment and surface finish.
+   ============================================================ */
+:root{
+  --site-paper:#F8F7F3;
+  --site-paper-raised:#FFFDF8;
+  --site-night:#07090D;
+  --site-night-raised:#11151C;
+  --site-night-line:#29313C;
+  --site-text:#282722;
+  --site-muted:#68665E;
+}
+html:not([data-theme="dark"]){
+  --ivory:var(--site-paper);
+  --white:var(--site-paper-raised);
+  --ink:var(--site-text);
+  --muted:var(--site-muted);
+}
+html:not([data-theme="dark"]) body{background:var(--site-paper)}
+html:not([data-theme="dark"]) .section-sand{background:#F1F0EA!important}
+html:not([data-theme="dark"]) .card,
+html:not([data-theme="dark"]) .form-card,
+html:not([data-theme="dark"]) .step,
+html:not([data-theme="dark"]) .faq-item{
+  border-color:rgba(68,59,44,.13);
+}
+html:not([data-theme="dark"]) .site-header{
+  background:rgba(8,13,23,.94);
+  border-bottom-color:rgba(232,189,145,.20);
+}
+html:not([data-theme="dark"]) .main-nav{background:#080D17}
+html:not([data-theme="dark"]) .nav-toggle{
+  background:rgba(255,255,255,.06);
+  border-color:rgba(232,189,145,.28);
+  color:#F7F0E5;
+}
+html:not([data-theme="dark"]) .theme-toggle{
+  background:rgba(255,255,255,.07);
+  border-color:#E8BD91;
+  color:#F7F0E5;
+}
+html:not([data-theme="dark"]) .site-header .brand,
+html:not([data-theme="dark"]) .site-header .main-nav a{color:#F7F0E5}
+html:not([data-theme="dark"]) .site-header .main-nav a:hover,
+html:not([data-theme="dark"]) .site-header .main-nav a.active{color:#E8BD91}
+html:not([data-theme="dark"]) .site-header .theme-toggle:hover{
+  background:rgba(232,189,145,.14);color:#FFF;border-color:#F1D0AA;
+}
+
+/* Deep Night: true near-black foundations, cool neutral text, same copper brand. */
+html[data-theme="dark"]{
+  --ivory:#07090D;
+  --ivory-2:#11151C;
+  --sand:#0D1118;
+  --ink:#ECEFF3;
+  --line:#29313C;
+  --white:#11151C;
+  --muted:#B7C0CC;
+  --shadow:0 12px 34px rgba(0,0,0,.48);
+  --shadow-lg:0 28px 68px rgba(0,0,0,.62);
+  color-scheme:dark;
+}
+html[data-theme="dark"] body{background:#07090D;color:#ECEFF3}
+html[data-theme="dark"] .site-header{
+  background:rgba(5,7,10,.96);
+  border-bottom-color:rgba(232,189,145,.18);
+}
+html[data-theme="dark"] .main-nav{background:#07090D}
+html[data-theme="dark"] .nav-toggle,
+html[data-theme="dark"] .theme-toggle{
+  background:#11151C;border-color:#8F7457;color:#F3EEE5;
+}
+html[data-theme="dark"] .nav-toggle:hover,
+html[data-theme="dark"] .theme-toggle:hover{background:#1A202A;border-color:#C9A477}
+html[data-theme="dark"] .site-header .brand,
+html[data-theme="dark"] .site-header .main-nav a{color:#F3EEE5}
+html[data-theme="dark"] .site-header .main-nav a:hover,
+html[data-theme="dark"] .site-header .main-nav a.active{color:#E8BD91}
+html[data-theme="dark"] .section-sand,
+html[data-theme="dark"] .section-bronze{
+  background:#0D1118!important;
+}
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .form-card,
+html[data-theme="dark"] .step,
+html[data-theme="dark"] .faq-item,
+html[data-theme="dark"] .mission-box,
+html[data-theme="dark"] .storefront-mock,
+html[data-theme="dark"] .mock-card{
+  background:#11151C!important;
+  border-color:#29313C!important;
+  color:#ECEFF3;
+}
+html[data-theme="dark"] .card h3,
+html[data-theme="dark"] .step h3,
+html[data-theme="dark"] .faq-q,
+html[data-theme="dark"] .mission-box h3{color:#F3EEE5}
+html[data-theme="dark"] .card p,
+html[data-theme="dark"] .step p,
+html[data-theme="dark"] .faq-a,
+html[data-theme="dark"] .mission-box p{color:#C3CBD5}
+html[data-theme="dark"] .card-icon{
+  background:#202630;color:#E8BD91;border:1px solid rgba(232,189,145,.12);
+}
+html[data-theme="dark"] .field input,
+html[data-theme="dark"] .field textarea,
+html[data-theme="dark"] .field select{
+  background:#090C11;color:#F3EEE5;border-color:#343D49;
+}
+html[data-theme="dark"] .field input:focus,
+html[data-theme="dark"] .field textarea:focus,
+html[data-theme="dark"] .field select:focus{
+  border-color:#C08350;box-shadow:0 0 0 3px rgba(192,131,80,.16);
+}
+html[data-theme="dark"] .section-charcoal,
+html[data-theme="dark"] #portfolio,
+html[data-theme="dark"] #contact{
+  background:linear-gradient(155deg,#080B10 0%,#0D1118 100%)!important;
+}
+html[data-theme="dark"] #portfolio .showcase{
+  background:#11151C!important;border-color:#303946;
+}
+html[data-theme="dark"] #portfolio .showcase-body{
+  background:linear-gradient(155deg,#151A22,#10141B);
+}
+html[data-theme="dark"] #pricing .price-card,
+html[data-theme="dark"] #faq .faq-item{
+  background:linear-gradient(155deg,#141A23 0%,#10151D 100%)!important;
+  border-color:#303946!important;
+  color:#ECEFF3!important;
+}
+html[data-theme="dark"] #pricing .price-card h3,
+html[data-theme="dark"] #faq .faq-q{color:#F3EEE5!important}
+html[data-theme="dark"] #pricing .price-card .price{color:#E8BD91!important}
+html[data-theme="dark"] #pricing .price-card>p,
+html[data-theme="dark"] #pricing .price-card .check-list li,
+html[data-theme="dark"] #faq .faq-a{color:#C3CBD5!important}
+html[data-theme="dark"] #pricing .price-card .check-list li::before{
+  background:rgba(232,189,145,.12);color:#E8BD91;
+}
+html[data-theme="dark"] #pricing .price-card .btn{
+  background:linear-gradient(145deg,#E8BD91,#C08350);
+  color:#17130F;border-color:rgba(232,189,145,.25);
+}
+html[data-theme="dark"] #pricing .price-card .btn:hover{color:#17130F}
+html[data-theme="dark"] #pricing .pricing-offer{
+  background:linear-gradient(155deg,#151A22,#10151D);
+  border-color:#38404B;
+}
+html[data-theme="dark"] #pricing .pricing-offer .po-line{color:#ECEFF3}
+html[data-theme="dark"] #pricing .pricing-offer .po-sub{color:#B7C0CC}
+html[data-theme="dark"] #about-body p{color:#D4DAE2!important}
+html[data-theme="dark"] #about .mission-box{background:#11151C!important;color:#ECEFF3}
+html[data-theme="dark"] #about .mission-box p{color:#C3CBD5!important}
+html[data-theme="dark"] #about .card{background:#11151C!important}
+html[data-theme="dark"] #about .card p{color:#C3CBD5!important}
+html[data-theme="dark"] #benefits .card{
+  background:linear-gradient(155deg,#141A23,#10151D);
+  border-color:#303946;
+}
+html[data-theme="dark"] #benefits .card h3{color:#F3EEE5}
+html[data-theme="dark"] #benefits .card p{color:#C3CBD5}
+html[data-theme="dark"] #contact .form-card,
+html[data-theme="dark"] #contact .card{
+  background:#11151C;border-color:#303946;
+}
+html[data-theme="dark"] #contact .field input,
+html[data-theme="dark"] #contact .field textarea,
+html[data-theme="dark"] #contact .field select{background:#080B10;border-color:#39424E}
+html[data-theme="dark"] .industry-strip{
+  background:#090D14;border-color:rgba(232,189,145,.16);
+}
+html[data-theme="dark"] .site-footer{
+  background:linear-gradient(180deg,#05070A,#030406);
+  border-top-color:rgba(232,189,145,.16);
+}
+html[data-theme="dark"] .offer-bar{
+  background:#080B10;border-bottom-color:rgba(192,131,80,.28);
+}
+html[data-theme="dark"] .empty{
+  background:#11151C;border-color:#39424E;color:#B7C0CC;
+}
+html[data-theme="dark"] .back-to-top{
+  background:linear-gradient(145deg,#E8BD91,#C08350);color:#17130F;
+}
+
+/* Keep all focus indicators visible against both palette foundations. */
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{
+  outline-color:#B77A49;
+}
+html[data-theme="dark"] :where(a,button,input,select,textarea,[tabindex]):focus-visible{
+  outline-color:#E8BD91;
+}
+
+/* The palette refinement is intentionally motion-neutral. Existing animation
+   and reduced-motion behaviour are left exactly as they were. */
