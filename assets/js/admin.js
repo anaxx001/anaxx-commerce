@@ -2309,12 +2309,13 @@
   function storeOpenUrl(s) {
     if (!s) return "";
     var live = (s.live_url || "").trim();
-    if (live) return live;
-    var u = runtimeLiveUrl(s.slug);
-    /* A draft store is only served behind ?preview=1. Handing the vendor (or
-       the owner) the bare address opened a 404, so the "view store" link and
-       the copyable value carry the flag until the store is published. */
-    if ((s.status || "draft") !== "live") u += "?preview=1";
+    var u = live || runtimeLiveUrl(s.slug);
+    /* A draft store is only served behind ?preview=1, and the address saved at
+       creation is the bare one, so every runtime link on an unpublished store
+       carries the flag (an exempted or hand-registered address is left alone). */
+    if ((s.status || "draft") !== "live" && isRuntimeUrl(u) && !/[?&]preview=1/.test(u)) {
+      u += (u.indexOf("?") === -1 ? "?" : "&") + "preview=1";
+    }
     return u;
   }
   /* The canonical public address of a store the shared runtime serves. This is

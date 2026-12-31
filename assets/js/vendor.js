@@ -60,11 +60,13 @@
   function storeLink(s) {
     if (!s) return "";
     var live = (s.live_url || "").trim();
-    if (live) return live;
-    var u = storeUrl(s.slug);
+    var u = live || storeUrl(s.slug);
     /* a draft store is only served behind ?preview=1, so the vendor's own
-       "open my store" button must carry it */
-    if ((s.status || "draft") !== "live") u += "?preview=1";
+       "open my store" link must carry it */
+    var base = (window.STOREFRONT_RUNTIME_ORIGIN || STORE_RUNTIME_BASE).replace(/\/+$/, "");
+    if ((s.status || "draft") !== "live" && u.indexOf(base) === 0 && !/[?&]preview=1/.test(u)) {
+      u += (u.indexOf("?") === -1 ? "?" : "&") + "preview=1";
+    }
     return u;
   }
   function storeUrl(slug) {
