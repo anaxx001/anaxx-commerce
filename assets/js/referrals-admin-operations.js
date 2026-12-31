@@ -20,13 +20,13 @@ function install(){
  var referralNav=$("#nav-referrals");
  if(referralNav&&!$("#nav-partner-operations")){
   var nav=document.createElement("button");nav.type="button";nav.className="nav-btn";nav.id="nav-partner-operations";nav.setAttribute("data-view","partner-operations");
-  nav.innerHTML='<span class="nav-ico" aria-hidden="true">⚙</span><span class="nav-txt">Partner Operations</span>';
+  nav.innerHTML='<span class="nav-ico" aria-hidden="true">⚙</span><span class="nav-txt">Affiliate Programme</span>';
   referralNav.insertAdjacentElement("afterend",nav);
  }
  view=$("#view-partner-operations");
  if(!view){
   view=document.createElement("section");view.className="view";view.id="view-partner-operations";view.style.display="none";
-  view.innerHTML='<div class="toolbar"><div><h2 style="margin:0">Partner Operations</h2><p class="hint">Programme administration, partner access, payout profiles and agreement records.</p><small class="hint" id="partner-ops-last-refresh">Not refreshed yet</small></div></div>';
+  view.innerHTML='<div class="toolbar"><div><h2 style="margin:0">Affiliate Programme</h2><p class="hint">Manage individual affiliate applications, participants, referral codes, commissions, agreements and payouts.</p><small class="hint" id="partner-ops-last-refresh">Not refreshed yet</small></div></div>';
   main.appendChild(view);
  }
  var opsNav=$("#nav-partner-operations");
