@@ -5053,7 +5053,7 @@
         '<label><input type="checkbox" id="st-card-hide-text"' + (heroCardFromTheme(s.theme).hide_text ? " checked" : "") + '> Hide the supporting text</label><br>' +
         '<div class="field"><label for="st-card-button">Button text</label><input id="st-card-button" maxlength="40" value="' + esc(heroCardFromTheme(s.theme).button_text || "") + '" placeholder="Blank = no button"></div>' +
         '<div class="field"><label for="st-card-url">Button destination</label><input id="st-card-url" value="' + esc(heroCardFromTheme(s.theme).button_url || "") + '" placeholder="/shop, https://… or whatsapp"></div></div>' +
-      '<details class="panel" id="st-decorative-wrap"' + (!(DECORATIVE_IMAGE_SLOTS[currentTemplateId(s.theme)] || []).length ? " hidden" : "") + '><summary style="cursor:pointer;font-weight:600;padding:4px 0">Decorative &amp; campaign images</summary><p class="hint" style="margin-top:8px">Optional replacements for template campaign and section photos. Product images are managed separately. Blank restores the template default.</p>' +
+      '<details class="panel" id="st-decorative-wrap"' + (!(DECORATIVE_IMAGE_SLOTS[currentTemplateId(s.theme)] || []).length ? " hidden" : "") + '><summary style="cursor:pointer;font-weight:600;padding:4px 0">Decorative &amp; campaign images</summary><p class="hint" style="margin-top:8px">Optional campaign and section images. Product images are managed separately. Leave a URL blank or remove an uploaded image to keep that section image-free.</p>' +
         '<div id="st-decorative-controls">' + decorativeImagesBlock(currentTemplateId(s.theme), s.theme) + '</div></details>' +
       '<div class="panel"><div class="panel-head"><h3>All other storefront wording</h3><p class="hint">Each box shows the current text. Change it to replace it; clear it to restore the default. This store only.</p></div>' +
         '<div class="field"><input id="st-text-search" type="search" placeholder="Search wording…" aria-label="Search wording"></div>' +
@@ -5161,7 +5161,7 @@
           delete decorativeDraft[slot.key];
           input.value = "";
           if (fileEl) fileEl.value = "";
-          setPreview(id + "-preview", "", "Restored to template default on save.", "done");
+          setPreview(id + "-preview", "", "Image will be removed on save.", "done");
         });
       });
     }
