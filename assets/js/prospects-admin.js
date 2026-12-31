@@ -25,6 +25,10 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  function safeUrl(value) {
+    var s = String(value || "").trim();
+    return /^https?:\/\//i.test(s) ? s : "";
+  }
   function statusLabel(value) {
     var found = STATUSES.filter(function (s) { return s[0] === value; })[0];
     return found ? found[1] : String(value || "Researching");
@@ -82,7 +86,8 @@
       setValue("prospect-business", row.business_name);
       setValue("prospect-contact", row.contact_name);
       setValue("prospect-category", row.category);
-      setValue("prospect-country", row.country || row.city_state);
+      setValue("prospect-country", row.country);
+      setValue("prospect-city", row.city_state);
       setValue("prospect-whatsapp", row.whatsapp);
       setValue("prospect-email", row.email);
       setValue("prospect-website", row.website_url);
@@ -127,8 +132,8 @@
       return "<tr>" +
         "<td><strong>" + esc(r.business_name) + "</strong>" +
           (details ? '<br><span class="hint">' + esc(details) + "</span>" : "") +
-          (r.website_url ? '<br><a href="' + esc(r.website_url) + '" target="_blank" rel="noopener">Website ↗</a>' : "") +
-          (r.public_profile_url ? '<br><a href="' + esc(r.public_profile_url) + '" target="_blank" rel="noopener">Public profile ↗</a>' : "") +
+          (safeUrl(r.website_url) ? '<br><a href="' + esc(safeUrl(r.website_url)) + '" target="_blank" rel="noopener">Website ↗</a>' : "") +
+          (safeUrl(r.public_profile_url) ? '<br><a href="' + esc(safeUrl(r.public_profile_url)) + '" target="_blank" rel="noopener">Public profile ↗</a>' : "") +
         "</td>" +
         "<td>" + (contact ? esc(contact) : "—") + "</td>" +
         "<td>" + esc(statusLabel(r.status)) + "</td>" +
@@ -197,6 +202,7 @@
         contact_name: $("prospect-contact").value.trim() || null,
         category: $("prospect-category").value.trim() || null,
         country: $("prospect-country").value.trim() || null,
+        city_state: $("prospect-city").value.trim() || null,
         whatsapp: $("prospect-whatsapp").value.trim() || null,
         email: $("prospect-email").value.trim() || null,
         website_url: $("prospect-website").value.trim() || null,
