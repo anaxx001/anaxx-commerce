@@ -136,6 +136,10 @@
         <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2.5" width="8" height="4" rx="1.2"/><path d="M8.5 11h7M8.5 15h4.5"/></svg></span>
         <span class="nav-txt">Client intakes</span>
       </button>
+      <button class="nav-btn" data-view="prospects">
+        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20v-1.3A4.7 4.7 0 018.2 14h1.6a4.7 4.7 0 014.7 4.7V20"/><path d="M17 8h4M19 6v4M17 14.5h4"/></svg></span>
+        <span class="nav-txt">Prospects</span>
+      </button>
       <button class="nav-btn" data-view="support"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.8 7 8.2 6 8.2-6"/></svg></span><span class="nav-txt">Vendor Support</span></button>
       <button class="nav-btn" data-view="client-support"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V6A1.5 1.5 0 0 1 5 4.5Z"/><path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h5"/></svg></span><span class="nav-txt">Client Support Inbox</span></button>
       <button class="nav-btn" data-view="applications">
@@ -385,6 +389,67 @@
         <div class="table-fade" aria-hidden="true"></div>
       </div>
       <p class="hint" id="intake-foot">Sending the /intake link never creates a store or an account. A row here is only a set of answers to read.</p>
+    </section>
+
+    <!-- PRIVATE OUTBOUND PROSPECT PIPELINE -->
+    <section class="view" id="view-prospects" style="display:none">
+      <div class="toolbar">
+        <select id="prospect-filter" class="search">
+          <option value="all">All stages</option>
+          <option value="researching">Researching</option>
+          <option value="ready_to_contact">Ready to contact</option>
+          <option value="contacted">Contacted</option>
+          <option value="replied">Replied</option>
+          <option value="interested">Interested</option>
+          <option value="follow_up">Follow-up</option>
+          <option value="quoted">Quoted</option>
+          <option value="won">Won</option>
+          <option value="lost">Lost</option>
+        </select>
+        <input id="prospect-search" class="search" type="search" placeholder="Search businesses">
+        <span class="grow hint">Private outbound prospects. Separate from enquiries, client intakes and referral programmes.</span>
+        <button class="btn btn-primary btn-sm" id="prospect-add" type="button">Add prospect</button>
+      </div>
+      <div class="panel" id="prospect-editor" hidden>
+        <div class="panel-head"><h3 id="prospect-editor-title">Add prospect</h3><span class="grow"></span><button class="btn btn-ghost btn-sm" id="prospect-cancel" type="button">Close</button></div>
+        <form id="prospect-form">
+          <input type="hidden" id="prospect-id">
+          <div class="two-col">
+            <div class="field"><label for="prospect-business">Business name *</label><input id="prospect-business" required maxlength="180"></div>
+            <div class="field"><label for="prospect-contact">Contact person</label><input id="prospect-contact" maxlength="160"></div>
+          </div>
+          <div class="two-col">
+            <div class="field"><label for="prospect-category">Business category</label><input id="prospect-category" placeholder="e.g. Wig vendor"></div>
+            <div class="field"><label for="prospect-country">Country / location</label><input id="prospect-country" placeholder="e.g. Nigeria · Port Harcourt"></div>
+          </div>
+          <div class="two-col">
+            <div class="field"><label for="prospect-whatsapp">Public business WhatsApp / phone</label><input id="prospect-whatsapp" type="tel"></div>
+            <div class="field"><label for="prospect-email">Public business email</label><input id="prospect-email" type="email"></div>
+          </div>
+          <div class="two-col">
+            <div class="field"><label for="prospect-website">Website URL</label><input id="prospect-website" type="url"></div>
+            <div class="field"><label for="prospect-profile">Public business profile URL</label><input id="prospect-profile" type="url"></div>
+          </div>
+          <div class="two-col">
+            <div class="field"><label for="prospect-source">How found</label><select id="prospect-source"><option value="manual">Manual research</option><option value="public_research">Public research</option><option value="website_enquiry">Website enquiry</option><option value="other">Other</option></select></div>
+            <div class="field"><label for="prospect-status">Pipeline stage</label><select id="prospect-status"><option value="researching">Researching</option><option value="ready_to_contact">Ready to contact</option><option value="contacted">Contacted</option><option value="replied">Replied</option><option value="interested">Interested</option><option value="follow_up">Follow-up</option><option value="quoted">Quoted</option><option value="won">Won</option><option value="lost">Lost</option></select></div>
+          </div>
+          <div class="two-col">
+            <div class="field"><label for="prospect-last-contacted">Last contacted</label><input id="prospect-last-contacted" type="datetime-local"></div>
+            <div class="field"><label for="prospect-follow-up">Next follow-up date</label><input id="prospect-follow-up" type="date"></div>
+          </div>
+          <div class="field"><label for="prospect-response">Latest response / conversation summary</label><textarea id="prospect-response" rows="2"></textarea></div>
+          <div class="field"><label for="prospect-next-action">Next action</label><input id="prospect-next-action" placeholder="e.g. Follow up after they review the demo"></div>
+          <div class="field"><label for="prospect-notes">Internal notes</label><textarea id="prospect-notes" rows="3"></textarea></div>
+          <div class="modal-actions"><button class="btn btn-ghost" id="prospect-cancel-bottom" type="button">Cancel</button><button class="btn btn-primary" id="prospect-save" type="submit">Save prospect</button></div>
+          <p class="hint" id="prospect-form-message" role="status"></p>
+        </form>
+      </div>
+      <div class="panel panel-flush">
+        <div class="table-wrap"><table><thead><tr><th>Business</th><th>Contact</th><th>Stage</th><th>Next follow-up</th><th>Actions</th></tr></thead><tbody id="prospects-list"><tr><td colspan="5"><div class="empty">Loading prospects…</div></td></tr></tbody></table></div>
+        <div class="table-fade" aria-hidden="true"></div>
+      </div>
+      <p class="hint">Only record public business contact details or information you have permission to retain. This tracker does not send messages automatically.</p>
     </section>
 
     <!-- APPLICATIONS — inbound from the public /apply page on the site.
@@ -694,6 +759,7 @@
 <script src="../assets/js/offer-schedule.js?v=offers1"></script>
 <script src="../assets/js/product-variants-editor.js?v=variation-editor-20261230"></script>
 <script src="../assets/js/admin.js?v=public-themes-manager-20261231"></script>
+<script src="../assets/js/prospects-admin.js?v=prospect-pipeline-20261231"></script>
 <script src="../assets/js/referrals-admin.js?v=referral-signature-refresh-20261230"></script>
 <script src="../assets/js/referrals-admin-operations.js?v=partner-operations-page-20261230"></script>
 <script src="../assets/js/business-partners-admin.js?v=isolated-business-partner-dashboard-20261231"></script>
