@@ -1755,3 +1755,17 @@ html[data-theme="dark"] .admin-shell .panel-head{background:rgba(24,21,16,.72)!i
 .admin-shell .modal{border-radius:22px;}
 .admin-shell input,.admin-shell select,.admin-shell textarea,.vendor-body input,.vendor-body select,.vendor-body textarea{border-radius:12px;}
 @media(max-width:760px){.admin-shell .toolbar{align-items:stretch;}.admin-shell .toolbar>.btn{width:100%;}}
+
+
+/* 2026-12-31 SITE-WIDE FINISH — consistent round brand mark and pill controls. */
+.admin-shell .monogram img,.vendor-body .monogram img{width:100%;height:100%;aspect-ratio:1/1;object-fit:contain;object-position:center;border-radius:50%;background:#0B0A09;padding:0;border:0;}
+.admin-shell .btn,.vendor-body .btn{border-radius:999px!important;}
+.admin-shell .nav-btn{border-radius:12px;}
+.admin-shell .nav-btn.active{box-shadow:inset 3px 0 0 var(--bronze-2),0 6px 18px rgba(0,0,0,.08);}
+.admin-shell .nav-ico{display:inline-grid;place-items:center;flex:0 0 22px;width:22px;height:22px;border-radius:7px;}
+.admin-shell .nav-ico svg{width:18px;height:18px;display:block;}
+.admin-shell .toolbar{align-items:center;gap:12px;}
+.admin-shell .panel,.admin-shell .stat{border-radius:18px;}
+.admin-shell .modal{border-radius:22px;}
+.admin-shell input,.admin-shell select,.admin-shell textarea,.vendor-body input,.vendor-body select,.vendor-body textarea{border-radius:12px;}
+@media(max-width:760px){.admin-shell .toolbar{align-items:stretch;}.admin-shell .toolbar>.btn{width:100%;}}
