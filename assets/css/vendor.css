@@ -427,3 +427,26 @@ html[data-theme="dark"] .vendor-body .login-card{border:1px solid rgba(201,169,1
 
 #care-files{width:100%;padding:10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2);color:var(--ink)}
 #vendor-care-form .hint{display:block;margin-top:6px}
+
+
+/* Shared premium glass treatment — vendor console. Preserve the compact,
+   mobile-first single-column workflow and existing vendor controls. */
+.vendor-shell{background:radial-gradient(ellipse at 12% 0%,rgba(201,169,106,.10),transparent 42%),var(--ivory)}
+.vendor-topbar{
+ background:rgba(250,247,241,.78)!important;
+ border-bottom:1px solid rgba(166,124,68,.20)!important;
+ box-shadow:0 10px 28px rgba(28,27,24,.055),inset 0 1px rgba(255,255,255,.8)!important;
+ -webkit-backdrop-filter:saturate(165%) blur(18px)!important;
+ backdrop-filter:saturate(165%) blur(18px)!important;
+}
+.vendor-card,.vp-card,.vendor-tabs{
+ background:rgba(255,255,255,.82)!important;
+ border-color:rgba(166,124,68,.20)!important;
+ box-shadow:0 12px 30px rgba(28,27,24,.055),inset 0 1px rgba(255,255,255,.82)!important;
+ -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+html[data-theme="dark"] .vendor-shell{background:radial-gradient(ellipse at 12% 0%,rgba(201,169,106,.08),transparent 42%),var(--surface-2)}
+html[data-theme="dark"] .vendor-topbar{background:rgba(20,18,14,.80)!important;border-bottom-color:rgba(201,169,106,.18)!important}
+html[data-theme="dark"] .vendor-card,html[data-theme="dark"] .vp-card,html[data-theme="dark"] .vendor-tabs{background:rgba(30,27,21,.88)!important;border-color:rgba(201,169,106,.17)!important;box-shadow:0 14px 34px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.025)!important}
+@media(prefers-reduced-motion:no-preference){.vendor-card,.vp-card{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}.vendor-card:hover,.vp-card:hover{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.vendor-card,.vp-card{transition:none!important}}
