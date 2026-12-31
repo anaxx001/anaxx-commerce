@@ -2422,7 +2422,7 @@ body{
     radial-gradient(1px 1px at 84% 57%,rgba(210,225,255,.78) 98%,transparent),
     radial-gradient(1px 1px at 94% 91%,rgba(255,244,220,.75) 98%,transparent);
   background-size:360px 320px;
-  animation:anaxxStarDrift 58s linear infinite;
+  animation:anaxxStarDrift 26s linear infinite;
 }
 .bg-atmosphere::after{
   opacity:.30;
@@ -2448,7 +2448,7 @@ body{
     radial-gradient(circle,rgba(232,189,145,.82) 1px,transparent 1.8px),
     radial-gradient(circle,rgba(185,207,245,.58) .8px,transparent 1.6px);
   background-size:118px 118px,184px 184px;
-  animation:anaxxDustDrift 22s linear infinite!important;
+  animation:anaxxDustDrift 12s linear infinite!important;
 }
 @keyframes anaxxStarDrift{
   from{transform:translate3d(0,0,0)}
@@ -3469,10 +3469,7 @@ html[data-theme="light"] body{
     transform:none!important;
     box-shadow:none!important;
   }
-  html[data-theme="light"] .site-header .main-nav>a,
-  html[data-theme="light"] .site-header .main-nav>.nav-more>summary{
-    color:#F5F1E8!important;
-  }
+  /* Light-mode navigation colours are defined in the final theme block below. */
   .site-header .main-nav>.nav-more{
     position:relative!important;
     display:block!important;
@@ -3782,4 +3779,84 @@ html[data-theme="light"] body{
 }
 @media(prefers-reduced-motion:reduce){
   html[data-theme="light"] body{animation:none!important}
+}
+
+/* LIGHT MODE: use the fixed atmosphere layer, not the body paint, for motion.
+   The atmosphere sits above the body background, so body-only gradients were hidden. */
+html[data-theme="light"] .bg-atmosphere{
+  background:
+    radial-gradient(ellipse 72% 54% at 12% 18%,rgba(118,145,174,.16),transparent 70%),
+    radial-gradient(ellipse 60% 48% at 86% 64%,rgba(181,145,105,.13),transparent 72%),
+    radial-gradient(ellipse 70% 58% at 48% 96%,rgba(218,202,178,.22),transparent 74%),
+    linear-gradient(180deg,#FAF7F1 0%,#F7F3EC 52%,#FAF7F1 100%)!important;
+}
+html[data-theme="light"] .bg-atmosphere::before{
+  opacity:.38!important;
+  background-image:
+    radial-gradient(1.2px 1.2px at 7% 13%,rgba(113,91,63,.62) 98%,transparent),
+    radial-gradient(1.5px 1.5px at 21% 68%,rgba(151,121,83,.52) 98%,transparent),
+    radial-gradient(1px 1px at 37% 29%,rgba(112,130,151,.48) 98%,transparent),
+    radial-gradient(1px 1px at 53% 82%,rgba(126,99,69,.52) 98%,transparent),
+    radial-gradient(1.5px 1.5px at 69% 17%,rgba(151,121,83,.48) 98%,transparent),
+    radial-gradient(1px 1px at 84% 57%,rgba(112,130,151,.48) 98%,transparent),
+    radial-gradient(1px 1px at 94% 91%,rgba(126,99,69,.48) 98%,transparent)!important;
+  background-size:360px 320px!important;
+  animation:anaxxStarDrift 26s linear infinite!important;
+}
+html[data-theme="light"] .bg-atmosphere::after{
+  opacity:.12!important;
+  mix-blend-mode:multiply!important;
+}
+html[data-theme="light"] .bg-atmosphere .at-glow{
+  opacity:.48!important;
+  filter:blur(28px)!important;
+  animation:anaxxNebulaFloat 18s ease-in-out infinite alternate!important;
+}
+html[data-theme="light"] .bg-atmosphere .at-waves{
+  opacity:.28!important;
+  filter:blur(12px)!important;
+  animation:anaxxNebulaFloat 22s ease-in-out infinite alternate-reverse!important;
+}
+html[data-theme="light"] .bg-atmosphere .at-dust{
+  opacity:.30!important;
+  background-image:
+    radial-gradient(circle,rgba(142,112,72,.68) 1px,transparent 1.8px),
+    radial-gradient(circle,rgba(118,137,160,.46) .8px,transparent 1.6px)!important;
+  animation:anaxxDustDrift 12s linear infinite!important;
+}
+
+/* Explicit light-only header contrast. Dark-mode declarations remain untouched. */
+html[data-theme="light"] .site-header .brand-text,
+html[data-theme="light"] .site-header .brand-text #brand-name,
+html[data-theme="light"] .site-header #brand-name{
+  color:#29231D!important;
+  -webkit-text-fill-color:#29231D!important;
+  opacity:1!important;
+  visibility:visible!important;
+  mix-blend-mode:normal!important;
+}
+@media(min-width:861px){
+  html[data-theme="light"] .site-header #main-nav>a,
+  html[data-theme="light"] .site-header #main-nav>.nav-more>summary{
+    color:#29231D!important;
+    -webkit-text-fill-color:#29231D!important;
+    opacity:1!important;
+    visibility:visible!important;
+    text-shadow:none!important;
+  }
+  html[data-theme="light"] .site-header #main-nav>a:hover,
+  html[data-theme="light"] .site-header #main-nav>a.active,
+  html[data-theme="light"] .site-header #main-nav>.nav-more>summary:hover{
+    color:#80552E!important;
+    -webkit-text-fill-color:#80552E!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  html[data-theme="light"] .bg-atmosphere::before,
+  html[data-theme="light"] .bg-atmosphere::after,
+  html[data-theme="light"] .bg-atmosphere .at-glow,
+  html[data-theme="light"] .bg-atmosphere .at-waves,
+  html[data-theme="light"] .bg-atmosphere .at-dust{
+    animation:none!important;
+  }
 }
