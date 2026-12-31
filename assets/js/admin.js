@@ -45,6 +45,7 @@
   function clearAlert(id) { var el = $("#" + id); if (el) { el.style.display = "none"; el.textContent = ""; } }
 
   var db = null, user = null, currentView = "dashboard";
+  var pendingLegacyPreset = false;
   var clientSupportRealtimeChannel = null, activeClientSupportId = null;
   var cache = { services: [], portfolio: [], pricing: [], faqs: [], testimonials: [], nav: [], socials: [], sections: [], enquiries: [], settings: {}, revisions: [], storeCategories: [], storeCategoriesMissing: false, intakes: [], intakesMissing: false, intakesMessage: "", applications: [], applicationsMissing: false, applicationsMessage: "", internalDocs: [], internalMissing: false, internalMessage: "", supportTickets: [], clientSupportTickets: [] };
 
@@ -1799,7 +1800,6 @@
       brand_accent: $("#set-brand-accent-hex").value || $("#set-brand-accent").value,
       brand_bg: $("#set-brand-bg-hex").value || $("#set-brand-bg").value,
       brand_surface: $("#set-brand-surface-hex").value || $("#set-brand-surface").value,
-      public_site_theme: "legacy-presets",
       button_style: $("#set-button-style").value, heading_font: $("#set-heading-font").value,
       body_font: $("#set-body-font").value, border_radius: String(radiusValue)
     };
@@ -1812,6 +1812,11 @@
     for (var k in map) {
       var res = await db.from("site_settings").upsert({ key: k, value: map[k] }, { onConflict: "key" });
       if (res.error) throw res.error;
+    }
+    if (pendingLegacyPreset) {
+      var themeSave = await db.from("site_settings").upsert({ key: "public_site_theme", value: "legacy-presets" }, { onConflict: "key" });
+      if (themeSave.error) throw themeSave.error;
+      pendingLegacyPreset = false;
     }
     await snapshotAfterChange("site_settings", "all", map, "Settings saved");
     await loadAll(); toast("Settings saved and published.");
@@ -5842,7 +5847,7 @@
     });
     /* Design presets + restore. Presets update the existing palette fields;
        the public theme manager's two new themes remain independently selectable. */
-    $(".preset-btn[data-preset]").forEach(function (b) {
+    Array.prototype.forEach.call($(".preset-btn[data-preset]"), function (b) {
       b.addEventListener("click", function () {
         var p = DESIGN_PRESETS[b.getAttribute("data-preset")]; if (!p) return;
         ["primary","secondary","accent","bg","surface"].forEach(function (key) {
@@ -5851,6 +5856,7 @@
         });
         $("#set-button-style").value = p.button_style; $("#set-heading-font").value = p.heading_font;
         $("#set-body-font").value = p.body_font; $("#set-border-radius").value = p.border_radius;
+        pendingLegacyPreset = true;
         toast("Preset applied — click Save & publish settings.");
       });
     });
@@ -5863,6 +5869,7 @@
       });
       $("#set-button-style").value = p.button_style; $("#set-heading-font").value = p.heading_font;
       $("#set-body-font").value = p.body_font; $("#set-border-radius").value = p.border_radius;
+      pendingLegacyPreset = true;
       toast("Defaults restored — click Save & publish settings.");
     });
     syncColorPair("#set-brand-primary", "#set-brand-primary-hex");
@@ -5870,6 +5877,12 @@
     syncColorPair("#set-brand-accent", "#set-brand-accent-hex");
     syncColorPair("#set-brand-bg", "#set-brand-bg-hex");
     syncColorPair("#set-brand-surface", "#set-brand-surface-hex");
+    ["primary","secondary","accent","bg","surface"].forEach(function (key) {
+      ["#set-brand-" + key, "#set-brand-" + key + "-hex"].forEach(function (selector) {
+        var input = $(selector);
+        if (input) input.addEventListener("input", function () { pendingLegacyPreset = true; });
+      });
+    });
     /* Dark/light toggle (shared localStorage key with public site) */
     var themeBtn = $("#theme-toggle");
     if (themeBtn) {
