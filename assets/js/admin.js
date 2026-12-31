@@ -306,6 +306,7 @@
     }
     var s = await db.from("site_settings").select("*");
     cache.settings = {}; (s.data || []).forEach(function (r) { cache.settings[r.key] = r.value; });
+    applyAdminBranding();
     await loadStores();
     try { await loadApplications(); }
     catch (e) {
@@ -314,6 +315,21 @@
       cache.applicationsMessage = "Applications could not be loaded.";
     }
     renderDashboard();
+  }
+
+  function applyAdminBranding() {
+    var settings = cache.settings || {};
+    var configured = String(settings.logo_url || "").trim();
+    var bundledLockup = /anaxx-logo(-sm)?\\.jpg$/i.test(configured);
+    var logoUrl = configured && !bundledLockup ? configured : "../assets/images/favicon.svg";
+    $(".admin-shell .monogram img, #login-screen .monogram img").forEach(function(img) {
+      img.src = logoUrl;
+      img.alt = "Anaxx Commerce logo";
+    });
+    var brandName = settings.business_name || "Anaxx Commerce";
+    $(".login-brand-name, .topbar-brand .brand, .sidebar-brand .brand").forEach(function(el) {
+      el.textContent = brandName;
+    });
   }
 
   function renderDashboard() {
