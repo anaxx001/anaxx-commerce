@@ -3280,3 +3280,7 @@ html[data-theme="light"] .site-header .nav-more-menu a:hover{
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
 }
+
+@media(max-width:1023px){
+  .site-header .nav-toggle{display:grid!important;place-items:center}
+}
