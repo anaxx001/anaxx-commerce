@@ -279,7 +279,7 @@
         renderSupportTickets();
       });
     }
-    if (view === "client-support") { $("#client-support-filter").onchange = renderClientSupportTickets; $("#client-support-priority-filter").onchange = renderClientSupportTickets; $("#client-support-new").onclick = clientSupportForm; loadClientSupportTickets().then(renderClientSupportTickets); }
+    if (view === "client-support") { $("#client-support-filter").onchange = renderClientSupportTickets; $("#client-support-priority-filter").onchange = renderClientSupportTickets; $("#client-support-new").onclick = clientSupportForm; $("#client-support-reload").onclick = function(){loadClientSupportTickets().then(function(){renderClientSupportTickets();refreshAdminAttentionCount();});}; loadClientSupportTickets().then(renderClientSupportTickets); }
     if (view === "applications") { renderApplications(); loadApplications().then(renderApplications); }
     if (view === "internal") { renderInternalDocs(); loadInternalDocs().then(renderInternalDocs); }
     if (view === "sections") renderSections();
@@ -1400,8 +1400,9 @@
           var ins = await db.from("client_project_support_messages").insert({ ticket_id: id, author_id: user.id, author_role: "admin", is_internal: internal, message: message });
           if (ins.error) throw ins.error;
         }
+        var wasInternal = message && $("#cs-internal").checked;
         closeModal(); await loadClientSupportTickets(); renderClientSupportTickets(); refreshAdminAttentionCount();
-        toast(message ? ($("#cs-internal") && $("#cs-internal").checked ? "Support status and private note saved." : "Reply sent to the client.") : "Support status updated.");
+        toast(message ? (wasInternal ? "Support status and private note saved." : "Reply sent to the client.") : "Support status updated.");
       } catch(err) { toast("Could not update record: " + ((err && err.message) || "unknown error")); btn.disabled = false; }
     });
   }
