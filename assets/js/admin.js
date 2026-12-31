@@ -1561,7 +1561,7 @@
   var PUBLIC_SITE_THEMES = [
     { id: "legacy-presets", name: "Existing colour presets", description: "Use the selected palette from Site Settings: Forest & Cream, Classic Ivory & Bronze, Navy & Gold, or Plum & Blush." },
     { id: "copper-gold", name: "Copper Gold", description: "The Anaxx signature palette: warm ivory, deep charcoal, copper and champagne." },
-    { id: "off-white-deep-night", name: "Off-White / Deep Night", description: "A cleaner off-white light mode paired with a true jet-black dark mode and restrained copper/champagne accents." }
+    { id: "off-white-deep-night", name: "Off-White / Deep Night", description: "A cool off-white light mode paired with a deep charcoal dark mode, using slate and steel-blue accents." }
   ];
   function renderThemes() {
     var host = $("#public-theme-options");
