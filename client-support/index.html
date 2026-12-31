@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11100d">
+<meta name="robots" content="noindex,nofollow">
+<title>Client Support · Anaxx Commerce</title>
+<link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+<link rel="stylesheet" href="support.css?v=20261231">
+<script src="../assets/js/theme-init.js"></script>
+<script src="../assets/js/vendor/supabase-2.120.0.min.js"></script>
+</head>
+<body>
+<div class="support-shell">
+  <header class="support-header">
+    <a class="support-brand" href="../"><img src="../assets/images/favicon.svg" width="42" height="42" alt=""><span><strong>Anaxx Commerce</strong><small>Client support</small></span></a>
+    <a class="back-link" href="../">Main website ↗</a>
+  </header>
+  <main>
+    <section class="intro">
+      <p class="eyebrow">CLIENT CARE</p>
+      <h1>How can we help?</h1>
+      <p>Sign in with your project email to open a support request or continue an existing conversation with Anaxx Commerce.</p>
+    </section>
+    <section class="auth-card" id="auth-panel">
+      <div class="card-mark">A</div>
+      <h2>Access your support inbox</h2>
+      <p>We’ll email you a secure sign-in link. Only someone who can access your email can view its support conversations.</p>
+      <form id="login-form">
+        <label for="login-email">Project email address</label>
+        <input id="login-email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com">
+        <button class="primary" id="login-button" type="submit">Email me a sign-in link</button>
+      </form>
+      <p class="notice" id="auth-notice" role="status" aria-live="polite"></p>
+    </section>
+    <section id="inbox-panel" hidden>
+      <div class="inbox-top">
+        <div><p class="eyebrow">YOUR PROJECTS</p><h2>Support inbox</h2><p id="signed-in-email" class="muted"></p></div>
+        <button class="quiet" id="signout-button" type="button">Sign out</button>
+      </div>
+      <div class="inbox-layout">
+        <aside class="ticket-column">
+          <button class="primary new-ticket" id="new-ticket-button" type="button">＋ New support request</button>
+          <div id="ticket-list" class="ticket-list"><p class="muted">Loading conversations…</p></div>
+        </aside>
+        <section class="conversation" id="conversation">
+          <div class="empty-conversation"><span>✦</span><h3>Select a conversation</h3><p>Your messages with Anaxx Commerce will appear here.</p></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <footer>Private client support · Anaxx Commerce</footer>
+</div>
+<div class="modal-backdrop" id="ticket-modal" hidden>
+  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ticket-modal-title">
+    <button class="modal-x" id="modal-close" type="button" aria-label="Close">×</button>
+    <p class="eyebrow">NEW REQUEST</p><h2 id="ticket-modal-title">Tell us what you need</h2>
+    <form id="ticket-form">
+      <label for="client-name">Your name</label><input id="client-name" required maxlength="160">
+      <label for="business-name">Business name</label><input id="business-name" maxlength="180">
+      <label for="project-reference">Project / store reference <span>(optional)</span></label><input id="project-reference" maxlength="180">
+      <label for="ticket-category">What is this about?</label>
+      <select id="ticket-category"><option value="technical">Technical issue</option><option value="assistance">Help / assistance</option><option value="change_request">Change request</option><option value="billing">Billing</option><option value="complaint">Complaint</option><option value="question">General question</option></select>
+      <label for="ticket-subject">Subject</label><input id="ticket-subject" required minlength="4" maxlength="180">
+      <label for="ticket-description">Describe the issue or request</label><textarea id="ticket-description" required minlength="10" maxlength="8000" rows="5"></textarea>
+      <p class="notice" id="ticket-notice" role="status"></p>
+      <button class="primary" id="ticket-submit" type="submit">Submit support request</button>
+    </form>
+  </section>
+</div>
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/supabase-client.js"></script>
+<script src="support.js?v=20261231"></script>
+</body>
+</html>
