@@ -40,7 +40,8 @@ if(pct){var value=discountedText(pkg,pct);if(value){el.textContent=value;el.setA
 else{el.removeAttribute("data-global-discount");if(country!=="NG"){var base=packageRange(pkg);if(base)el.textContent=money(base.min,base.currency)+" – "+money(base.max,base.currency);}}
 });
 if(pct)applyGlobalOffer(pct);
-else if(country!=="NG"){var strip=$("#holiday-offer");if(strip){strip.hidden=true;strip.style.display="none";}}
+else if(country==="NG"&&schedule&&typeof AnaxxOffers!=="undefined"){var legacy=AnaxxOffers.resolve(schedule,Date.now());if(legacy){var prior=restoringLegacy;restoringLegacy=true;AnaxxOffers.applyToDom(legacy,document);restoringLegacy=prior;}}
+else if(country!=="NG"){var strip=$("#holiday-offer"),block=$("#pricing-offer-block");if(strip){strip.hidden=true;strip.style.display="none";}if(block){block.hidden=true;block.style.display="none";}}
 }
 async function load(){db=window.AnaxxDB&&window.AnaxxDB.getClient();if(!db)return;
 var p=await db.from("pricing_packages").select("name,regional_prices").eq("status","published");if(p.error)throw p.error;packages=p.data||[];
