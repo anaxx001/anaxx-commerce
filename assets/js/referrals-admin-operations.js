@@ -126,7 +126,7 @@ function sendCommissionNotice(e){
  var id=$("#ops-commission-partner").value,p=partners.filter(function(x){return x.id===id;})[0];
  var amount=Number($("#ops-commission-amount").value),currency=$("#ops-commission-currency").value.trim().toUpperCase(),status=$("#ops-commission-status").value;
  if(!p){toast("Select a partner.");return;}
- if(!Number.isFinite(amount)||amount<=0||["NGN","KES","GHS","AED","SAR","USD","EUR"].indexOf(currency)<0){toast("Enter a valid commission amount and choose a supported currency.");return;}
+ if(!Number.isFinite(amount)||amount<=0||["NGN","KES","GHS","AED","SAR","USD","EUR","ZAR"].indexOf(currency)<0){toast("Enter a valid commission amount and choose a supported currency.");return;}
  var msg=applyTemplate(settings.commission_message_template,{name:p.full_name,amount:amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),currency:currency,status:status==="paid"?"has been paid":"has been approved for payout"});
  msg=msg+"\n\nANAXX COMMERCE";
  var phone=normalPhone(p.whatsapp);if(phone.length<10){toast("Partner WhatsApp number is not valid.");return;}
