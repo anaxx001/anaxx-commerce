@@ -1,15 +1,15 @@
 # Anaxx Commerce database notes
 
-This folder contains the original bootstrap SQL, historical incremental scripts and the four migrations currently recorded in Supabase's migration ledger.
+This folder contains the original bootstrap SQL, historical incremental scripts and SQL records for changes applied to the live Supabase project. The live migration ledger has grown beyond the initial tracked entries; query the connected project for its complete current list.
 
 ## Live project snapshot
 
 Project: `rartqeehwlaonuwibrzf`
 
-Last checked: 2026-12-16.
+Last checked: 2026-12-31.
 
-- 20 public application tables are present.
-- Row Level Security is enabled on all 20.
+- 48 public application tables are present.
+- Row Level Security is enabled on all 48.
 - The live multi-store schema includes stores, products, members, categories, direct client intakes, internal pack content and vendor applications.
 - The live store table includes all six social/pickup fields from migration 010.
 - The four social URL CHECK constraints are now present and verified.
@@ -18,7 +18,7 @@ Last checked: 2026-12-16.
 
 ## Why the migration ledger starts at 016
 
-The Supabase migration ledger currently contains only these tracked entries:
+The first tracked entries in the Supabase migration ledger were:
 
 | Version | Name |
 | --- | --- |
@@ -27,7 +27,7 @@ The Supabase migration ledger currently contains only these tracked entries:
 | 20261216195313 | public_store_tier_018 |
 | 20261216200336 | scope_rls_helpers_019 |
 
-The original schema, policy setup and earlier store/client feature changes were applied before migration tracking was introduced for this project. Their absence from the ledger does **not** mean their tables or policies are absent. Do not insert fake history rows or replay the entire old sequence against the live project.
+The original schema, policy setup and earlier store/client feature changes were applied before migration tracking was introduced for this project. Their absence from the ledger does **not** mean their tables or policies are absent. Later tracked migrations were added after this initial snapshot; as of 2026-12-31 the latest applied migration is `20261231195111_anaxx_prospect_pipeline`. Query Supabase for the complete current ledger. Do not insert fake history rows or replay the entire old sequence against the live project.
 
 ## Historical file status
 
@@ -42,6 +42,7 @@ The original schema, policy setup and earlier store/client feature changes were 
 | `migration_013_pack_internal.sql` | Internal pack table and admin-only policy are present. |
 | `migration_014_pack_internal_seed.sql` | Seed/history note, not a schema migration. Live table currently contains 17 records, including later client-message content. |
 | `migration_015_vendor_applications.sql` | Vendor applications table and policies are present. |
+| `20261231195111_anaxx_prospect_pipeline.sql` | Private prospect tracker, follow-up fields, indexes and admin-only RLS policy are present and verified. |
 
 The older files remain useful as historical records and as a guide when rebuilding an isolated project. They are not a safe one-click replay bundle for the live database.
 
