@@ -2309,7 +2309,13 @@
   function storeOpenUrl(s) {
     if (!s) return "";
     var live = (s.live_url || "").trim();
-    return live || runtimeLiveUrl(s.slug);
+    if (live) return live;
+    var u = runtimeLiveUrl(s.slug);
+    /* A draft store is only served behind ?preview=1. Handing the vendor (or
+       the owner) the bare address opened a 404, so the "view store" link and
+       the copyable value carry the flag until the store is published. */
+    if ((s.status || "draft") !== "live") u += "?preview=1";
+    return u;
   }
   /* The canonical public address of a store the shared runtime serves. This is
      what gets written to stores.live_url on create, and rewritten when the slug

@@ -61,7 +61,11 @@
     if (!s) return "";
     var live = (s.live_url || "").trim();
     if (live) return live;
-    return storeUrl(s.slug);
+    var u = storeUrl(s.slug);
+    /* a draft store is only served behind ?preview=1, so the vendor's own
+       "open my store" button must carry it */
+    if ((s.status || "draft") !== "live") u += "?preview=1";
+    return u;
   }
   function storeUrl(slug) {
     var base = (window.STOREFRONT_RUNTIME_ORIGIN || STORE_RUNTIME_BASE).replace(/\/+$/, "");
