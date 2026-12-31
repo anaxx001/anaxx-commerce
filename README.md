@@ -156,6 +156,7 @@ The standard storefront launches on its hosted Anaxx link. A custom domain is **
 | Vendor applications | `/apply` and Admin → Applications | Public submissions are reviewed manually. Applying does not create a store, login, or vendor membership. |
 | Vendor portal | `/vendor.html` | An invited vendor signs up or signs in with the email attached by the owner and manages only their assigned store. |
 | Client intake | `/intake/` | Private onboarding and project-detail collection for clients after initial contact. |
+| Client support | `/client-support/` | Email magic-link sign-in; customers can create requests, view their own tickets and exchange messages with Anaxx. Admin replies and private notes are managed in Admin → Client Project Support. Ticket and message visibility is enforced by RLS. |
 | Media Library | Media Library | Central image library: upload, preview, copy URL, replace, delete (in-use deletion blocked). Reuse URLs across projects/sections. |
 | Revisions | Revisions | Snapshots with dates/notes + one-click **Restore** for content rows **and site settings** (confirmation required; current version auto-saved first; deleted records report an error instead of failing silently). |
 
@@ -205,6 +206,9 @@ The standard storefront launches on its hosted Anaxx link. A custom domain is **
 - [ ] Set a service to Draft → disappears from public site.
 - [ ] Upload an image in Portfolio → appears on public site.
 - [ ] Submit the contact form → appears in Enquiries as “new”.
+- [ ] Client support: magic-link sign-in returns to `/client-support/`; a client sees only tickets tied to their verified email.
+- [ ] Client support: customer reply appears in the admin conversation; admin public reply appears in the customer inbox; private notes remain hidden from clients.
+- [ ] Client support: one client cannot read another client’s ticket or messages.
 - [ ] Mobile: nav toggle + dashboard sidebar work on a phone.
 - [ ] Reorder sections in admin → order changes on public site.
 - [ ] Create a new `rich_text` section → appears on public site.
