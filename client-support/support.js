@@ -12,7 +12,11 @@ async function loadTickets(){
  var r=await db.from("client_project_support_tickets").select("id,reference,subject,status,priority,updated_at,created_at,description,category,business_name").order("updated_at",{ascending:false}).limit(100);
  if(r.error){$("#ticket-list").innerHTML='<p class="muted">Could not load your support requests. Refresh and try again.</p>';return;}
  tickets=r.data||[];renderList();
- if(active){var found=tickets.find(function(t){return t.id===active});if(found)await openTicket(active);else active=null;}
+ if(active){
+   var found=tickets.find(function(t){return t.id===active});
+   if(!found)active=null;
+   else {var status=$("#conversation .thread-status");if(status)status.textContent=found.status.replace(/_/g," ");}
+ }
  if(!active&&tickets.length)await openTicket(tickets[0].id);
 }
 function renderList(){
@@ -20,12 +24,15 @@ function renderList(){
  el.innerHTML=tickets.map(function(t){return '<button type="button" class="ticket-item '+(active===t.id?'active':'')+'" data-ticket="'+esc(t.id)+'"><strong>'+esc(t.subject)+'</strong><small>'+esc(t.reference)+' · '+date(t.updated_at)+'</small><span>'+esc(t.status.replace(/_/g," "))+'</span></button>'}).join("");
  el.querySelectorAll("[data-ticket]").forEach(function(b){b.addEventListener("click",function(){openTicket(b.dataset.ticket)})});
 }
+function threadMessageMarkup(t,msgs){
+ var first='<article class="message client"><strong>You · request</strong><p>'+esc(t.description)+'</p><time>'+date(t.created_at)+'</time></article>';
+ var list=msgs.map(function(m){return '<article class="message '+(m.author_role==="client"?"client":"admin")+'"><strong>'+(m.author_role==="client"?"You":"Anaxx Commerce")+'</strong><p>'+esc(m.message)+'</p><time>'+date(m.created_at)+'</time></article>'}).join("");
+ return first+list;
+}
 function renderThread(t,msgs){
  var box=$("#conversation");
  var intro='<div class="thread-head"><h3>'+esc(t.subject)+'</h3><p>'+esc(t.reference)+' · '+esc(t.category.replace(/_/g," "))+'</p><span class="thread-status">'+esc(t.status.replace(/_/g," "))+'</span></div>';
- var first='<article class="message client"><strong>You · request</strong><p>'+esc(t.description)+'</p><time>'+date(t.created_at)+'</time></article>';
- var list=msgs.map(function(m){return '<article class="message '+(m.author_role==="client"?"client":"admin")+'"><strong>'+(m.author_role==="client"?"You":"Anaxx Commerce")+'</strong><p>'+esc(m.message)+'</p><time>'+date(m.created_at)+'</time></article>'}).join("");
- box.innerHTML=intro+'<div class="thread-messages" id="thread-messages">'+first+list+'</div><div class="thread-composer"><p class="notice" id="reply-notice" role="status"></p><form class="thread-reply" id="reply-form"><textarea id="reply-message" required maxlength="8000" rows="2" placeholder="Write a message to Anaxx Commerce…"></textarea><button class="primary" type="submit">Send</button></form></div>';
+ box.innerHTML=intro+'<div class="thread-messages" id="thread-messages">'+threadMessageMarkup(t,msgs)+'</div><div class="thread-composer"><p class="notice" id="reply-notice" role="status"></p><form class="thread-reply" id="reply-form"><textarea id="reply-message" required maxlength="8000" rows="2" placeholder="Write a message to Anaxx Commerce…"></textarea><button class="primary" type="submit">Send</button></form></div>';
  var thread=$("#thread-messages");thread.scrollTop=thread.scrollHeight;
  $("#reply-form").addEventListener("submit",sendReply);
 }
@@ -38,7 +45,7 @@ async function openTicket(id){
  cleanChannel();
  channel=db.channel("client-support-"+id).on("postgres_changes",{event:"*",schema:"public",table:"client_project_support_messages",filter:"ticket_id=eq."+id},function(){refreshActiveThread()}).on("postgres_changes",{event:"UPDATE",schema:"public",table:"client_project_support_tickets",filter:"id=eq."+id},function(){loadTickets()}).subscribe();
 }
-async function refreshActiveThread(){if(!active)return;var id=active,t=tickets.find(function(x){return x.id===id});if(!t)return;var r=await db.from("client_project_support_messages").select("id,author_role,message,created_at").eq("ticket_id",id).eq("is_internal",false).order("created_at",{ascending:true});if(!r.error&&active===id)renderThread(t,r.data||[]);}
+async function refreshActiveThread(){if(!active)return;var id=active,t=tickets.find(function(x){return x.id===id});if(!t)return;var r=await db.from("client_project_support_messages").select("id,author_role,message,created_at").eq("ticket_id",id).eq("is_internal",false).order("created_at",{ascending:true});if(!r.error&&active===id){var thread=$("#thread-messages");if(thread){thread.innerHTML=threadMessageMarkup(t,r.data||[]);thread.scrollTop=thread.scrollHeight;}}}
 async function sendReply(e){
  e.preventDefault();var btn=this.querySelector("button"),value=$("#reply-message").value.trim();if(!value)return;btn.disabled=true;
  var r=await db.from("client_project_support_messages").insert({ticket_id:active,author_id:user.id,author_role:"client",is_internal:false,message:value});
