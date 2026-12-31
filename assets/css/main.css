@@ -3817,12 +3817,22 @@ html[data-theme="light"] .bg-atmosphere .at-waves{
   filter:blur(12px)!important;
   animation:anaxxNebulaFloat 22s ease-in-out infinite alternate-reverse!important;
 }
+/* 2026-12-31: light-mode dust re-tinted to near-black / indigo / navy so the
+   drift reads on the cream field (it was warm brown/taupe and invisible).
+   Same mechanism and slow linear drift as the dark theme; nothing else changes. */
 html[data-theme="light"] .bg-atmosphere .at-dust{
-  opacity:.30!important;
+  opacity:.58!important;
   background-image:
-    radial-gradient(circle,rgba(142,112,72,.68) 1px,transparent 1.8px),
-    radial-gradient(circle,rgba(118,137,160,.46) .8px,transparent 1.6px)!important;
-  animation:anaxxDustDrift 12s linear infinite!important;
+    radial-gradient(circle,rgba(9,12,20,.60) 1.15px,transparent 1.9px),
+    radial-gradient(circle,rgba(46,51,120,.50) 1.05px,transparent 1.8px),
+    radial-gradient(circle,rgba(18,30,58,.46) .95px,transparent 1.7px)!important;
+  background-size:132px 132px,198px 198px,268px 268px!important;
+  background-position:0 0,58px 82px,120px 40px!important;
+  animation:anaxxLightDust 30s linear infinite!important;
+}
+@keyframes anaxxLightDust{
+  from{background-position:0 0,58px 82px,120px 40px}
+  to{background-position:-132px -132px,256px -116px,-148px 308px}
 }
 
 /* Explicit light-only header contrast. Dark-mode declarations remain untouched. */
@@ -3858,5 +3868,64 @@ html[data-theme="light"] .site-header #brand-name{
   html[data-theme="light"] .bg-atmosphere .at-waves,
   html[data-theme="light"] .bg-atmosphere .at-dust{
     animation:none!important;
+  }
+}
+
+/* ============================================================
+   2026-12-31 LIGHT-MODE HEADER LEGIBILITY
+   Scope: the marketing .site-header only, excluding the two variants that
+   already carry their own light treatment (.site-header--light, .intake-header).
+   Dark mode untouched.
+   Root cause: the marketing header keeps its v10 night plate in light mode
+   (background rgba(8,13,23,.88) from
+   .site-header:not(.intake-header):not(.site-header--light) at line 1985),
+   while the later light-theme rules paint the wordmark, tagline and nav ink
+   at #30271F / #342B23. Measured contrast against the plate it really sits on:
+   brand 1.33:1, nav links 1.25:1, tagline 2.77:1.
+   Fix: point the header's own text at the ivory/copper scale so it reads on
+   the plate it actually sits on. No layout, spacing, behaviour, mobile menu
+   panel or non-header surface is touched.
+   ============================================================ */
+html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .brand,
+html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .brand .brand-text,
+html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .brand span#brand-name,
+html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #brand-name{
+  color:#F7F0E5!important;
+  -webkit-text-fill-color:#F7F0E5!important;
+  opacity:1!important;
+  visibility:visible!important;
+  mix-blend-mode:normal!important;
+  filter:none!important;
+  text-shadow:none!important;
+}
+html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #brand-tagline{
+  color:#E8BD91!important;
+  -webkit-text-fill-color:#E8BD91!important;
+  opacity:1!important;
+  visibility:visible!important;
+  text-shadow:none!important;
+}
+@media(min-width:861px){
+  html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .main-nav>a,
+  html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .main-nav>.nav-more>summary,
+  html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #main-nav>a,
+  html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #main-nav>.nav-more>summary,
+  html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .header-inner>.main-nav>a,
+  html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .header-inner>.main-nav>.nav-more>summary{
+    color:#F2EBDE!important;
+    -webkit-text-fill-color:#F2EBDE!important;
+    opacity:1!important;
+    visibility:visible!important;
+    text-shadow:none!important;
+  }
+  html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .main-nav>a:hover,
+  html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .main-nav>a:focus-visible,
+  html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .main-nav>a.active,
+  html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .main-nav>.nav-more>summary:hover,
+  html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #main-nav>a:hover,
+  html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #main-nav>a.active,
+  html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #main-nav>.nav-more>summary:hover{
+    color:#E8BD91!important;
+    -webkit-text-fill-color:#E8BD91!important;
   }
 }
