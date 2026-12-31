@@ -3552,3 +3552,89 @@ html[data-theme="light"] body{
   .site-header .header-wa-label{display:none!important}
   .site-header .theme-toggle{width:40px!important;height:40px!important}
 }
+
+
+/* HEADER AUDIT PATCH — consolidated desktop/mobile boundary and control contrast.
+   Desktop starts at 861px (including Android Chrome's desktop-site viewport).
+   Mobile menu rules must never re-enable the hamburger above that boundary. */
+.site-header .brand,
+.site-header .brand #brand-name{
+  color:#D8D0C2!important;
+  font-weight:700!important;
+  letter-spacing:-.025em!important;
+  text-shadow:none!important;
+}
+.site-header #brand-tagline{
+  color:rgba(224,169,109,.68)!important;
+  font-weight:550!important;
+}
+html[data-theme="light"] .site-header .brand,
+html[data-theme="light"] .site-header .brand #brand-name{
+  color:#5D554A!important;
+}
+html[data-theme="light"] .site-header #brand-tagline{
+  color:#8A6B49!important;
+}
+.site-header .theme-toggle{
+  color:#E4B183!important;
+}
+.site-header .theme-toggle .theme-glyph,
+.site-header .theme-toggle svg{
+  stroke:currentColor!important;
+  fill:none!important;
+  color:inherit!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+html[data-theme="light"] .site-header .theme-toggle{
+  color:#805A35!important;
+  background:linear-gradient(145deg,#FFFDF9,#EEE5D8)!important;
+  border-color:rgba(122,90,46,.52)!important;
+}
+html[data-theme="dark"] .site-header .theme-toggle{
+  color:#E4B183!important;
+  background:linear-gradient(145deg,#29251F,#171512)!important;
+  border-color:rgba(224,169,109,.58)!important;
+}
+.site-header .header-wa{
+  color:#FFFFFF!important;
+}
+.site-header .header-wa svg{
+  fill:currentColor!important;
+  color:#FFFFFF!important;
+}
+.site-header .main-nav>.nav-more>summary{
+  color:inherit;
+}
+.site-header .main-nav>.nav-more>summary svg{
+  flex:0 0 auto;
+  stroke:currentColor;
+}
+@media(min-width:861px){
+  .site-header .nav-toggle{
+    display:none!important;
+    visibility:hidden!important;
+  }
+  .site-header .header-inner{
+    grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr)!important;
+  }
+  .site-header .main-nav{
+    justify-self:center!important;
+    width:max-content!important;
+    max-width:100%!important;
+  }
+  .site-header .header-actions{
+    justify-self:end!important;
+    min-width:0!important;
+  }
+  .site-header .header-actions #theme-toggle{
+    display:grid!important;
+    place-items:center!important;
+  }
+}
+@media(max-width:860px){
+  .site-header .nav-toggle{
+    display:grid!important;
+    visibility:visible!important;
+  }
+}
