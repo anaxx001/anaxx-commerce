@@ -2859,6 +2859,8 @@ body{
   background:rgba(12,11,9,.72);
   border:1px solid rgba(192,131,80,.38);
 }
+.dc-featured{position:absolute;top:12px;left:12px;z-index:2;font-family:var(--hx-sans);font-size:.56rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:5px 9px;border-radius:999px;color:#F5F1E8;background:rgba(12,11,9,.76);border:1px solid rgba(192,131,80,.42);}
+.dc-image-fallback{display:flex;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center;color:#E4B183;font-family:var(--heading-font,"Playfair Display",Georgia,serif);font-size:1.3rem;background:radial-gradient(ellipse at 50% 40%,#34251A,#12100D 72%);}
 .dc-body{
   display:flex;flex-direction:column;gap:5px;
   flex:1 1 auto;
