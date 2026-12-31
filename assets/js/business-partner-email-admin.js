@@ -4,7 +4,7 @@ var db=null,template={subject:"Your Anaxx Commerce Partner Dashboard Access",bod
 var $=function(s,r){return (r||document).querySelector(s);};
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function toast(s){var e=$("#toast");if(e){e.textContent=s;e.classList.add("show");setTimeout(function(){e.classList.remove("show");},3200);}}
-async function load(){var r=await db.from("business_partner_email_templates").select("subject,body").eq("id","partner-dashboard-access").maybeSingle();if(r.error)throw r.error;if(r.data)template={subject:r.data.subject,body:r.data.body};var f=$("#bp-email-template-form");if(f){$("#bp-email-subject").value=template.subject;$("#bp-email-body").value=template.body;}}
+async function load(){var auth=await db.auth.getSession();if(!auth.data||!auth.data.session||!auth.data.session.user)return;var r=await db.from("business_partner_email_templates").select("subject,body").eq("id","partner-dashboard-access").maybeSingle();if(r.error)throw r.error;if(r.data)template={subject:r.data.subject,body:r.data.body};var f=$("#bp-email-template-form");if(f){$("#bp-email-subject").value=template.subject;$("#bp-email-body").value=template.body;}}
 function inject(){
 var view=$("#view-business-partners");if(!view||$("#bp-email-template-form"))return;
 var stats=$("#bp-admin-stats");if(!stats)return;
@@ -39,6 +39,6 @@ window.open(url,"_blank","noopener");
 var copy=$("#bp-copy-link",box);if(copy)copy.insertAdjacentElement("afterend",button);else box.appendChild(button);
 }catch(err){toast("Could not prepare the Gmail draft: "+err.message);}
 });
-function start(){db=window.AnaxxDB&&window.AnaxxDB.getClient();if(!db)return;inject();observer.observe(document.documentElement,{childList:true,subtree:true});}
+function start(){db=window.AnaxxDB&&window.AnaxxDB.getClient();if(!db)return;db.auth.onAuthStateChange(function(event,session){if(session&&session.user)setTimeout(function(){load().catch(function(e){toast("Email template could not be loaded: "+e.message);});},0);});inject();observer.observe(document.documentElement,{childList:true,subtree:true});}
 document.addEventListener("DOMContentLoaded",start);setTimeout(start,900);setTimeout(start,2600);
 })();
