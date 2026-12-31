@@ -4145,3 +4145,73 @@ html[data-theme="dark"] :where(a,button,input,select,textarea,[tabindex]):focus-
 
 /* The palette refinement is intentionally motion-neutral. Existing animation
    and reduced-motion behaviour are left exactly as they were. */
+
+
+/* v13 — editorial finish for supporting public pages.
+   Shared with the homepage's paper / Deep Night visual language. */
+#main > .section > .container[style*="max-width:820px"]{
+  max-width:820px!important;
+  padding-top:clamp(30px,5vw,58px);
+  padding-bottom:clamp(42px,6vw,72px);
+}
+#main > .section > .container[style*="max-width:820px"]>h1{
+  max-width:15ch;
+  margin:8px 0 14px;
+  font-size:clamp(2.35rem,5vw,3.65rem);
+  line-height:1.02;
+  letter-spacing:-.04em;
+  text-wrap:balance;
+}
+#main > .section > .container[style*="max-width:820px"]>h2{
+  margin:34px 0 10px;
+  padding-top:19px;
+  border-top:1px solid rgba(166,124,68,.20);
+  font-size:clamp(1.25rem,2.5vw,1.55rem);
+  line-height:1.2;
+  letter-spacing:-.02em;
+}
+#main > .section > .container[style*="max-width:820px"]>p,
+#main > .section > .container[style*="max-width:820px"]>ul{
+  font-size:.98rem;
+  line-height:1.82;
+}
+#main > .section > .container[style*="max-width:820px"]>ul{padding-left:1.35rem}
+#main > .section > .container[style*="max-width:820px"]>ul li{padding-left:.25rem;margin:.45rem 0}
+#main > .section > .container[style*="max-width:820px"] a{
+  color:#98633B;text-decoration-thickness:1px;text-underline-offset:3px;
+}
+html[data-theme="dark"] #main > .section > .container[style*="max-width:820px"]>h2{
+  border-top-color:#29313C;
+}
+html[data-theme="dark"] #main > .section > .container[style*="max-width:820px"] a{color:#E8BD91}
+
+/* Shared pill action and focus treatment for referral entry points. */
+.ref-btn,.bp-btn{border-radius:999px;min-height:50px}
+.ref-btn{background:linear-gradient(145deg,#E8BD91,#C08350);color:#17130F;box-shadow:0 10px 24px rgba(192,131,80,.16)}
+.ref-btn:hover{filter:none;background:linear-gradient(145deg,#F1D0AA,#D59A68);transform:translateY(-1px)}
+.bp-btn{background:linear-gradient(145deg,#E8BD91,#C08350);color:#17130F;box-shadow:0 10px 24px rgba(192,131,80,.16)}
+.bp-btn:hover{background:linear-gradient(145deg,#F1D0AA,#D59A68)}
+.ref-card,.bp-card{border-radius:22px}
+.ref-card .field input:not([type=checkbox]),.ref-card .field textarea,
+.bp-field input,.bp-field select,.bp-field textarea{border-radius:12px;min-height:48px}
+.ref-card .field input:focus,.ref-card .field textarea:focus,
+.bp-field input:focus,.bp-field select:focus,.bp-field textarea:focus{
+  outline:2px solid rgba(192,131,80,.28);outline-offset:1px;border-color:#B77A49;
+}
+@media(max-width:600px){
+  #main > .section > .container[style*="max-width:820px"]{padding-top:28px}
+  #main > .section > .container[style*="max-width:820px"]>h2{margin-top:28px}
+}
+
+/* Form controls on the referral landing pages use programme-specific wrappers. */
+.ref-card input:not([type=checkbox]):not([type=radio]),
+.ref-card textarea,.ref-card select,
+.bp-field input,.bp-field select,.bp-field textarea{
+  width:100%;border-radius:12px;min-height:48px;
+}
+.ref-card input:focus,.ref-card textarea:focus,.ref-card select:focus,
+.bp-field input:focus,.bp-field select:focus,.bp-field textarea:focus{
+  outline:2px solid rgba(192,131,80,.28);outline-offset:1px;border-color:#B77A49;
+}
+.ref-terms,.bp-terms{border-radius:20px}
+.ref-hero,.bp-hero{isolation:isolate}
