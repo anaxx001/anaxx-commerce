@@ -24,7 +24,7 @@ var pk=$("#po-kicker-text"),line=$("#po-line-text"),sub=$("#po-sub-text");if(pk)
 var foot=$("#pricing-footnote");if(foot)foot.textContent="All supported markets receive the same "+pct+"% discount. Final quotations depend on catalogue size and project requirements.";
 var countdown=$("#offer-countdown");if(countdown){if(discount.ends_at){countdown.hidden=false;countdown.style.display="";countdown.setAttribute("data-deadline",new Date(instant(discount.ends_at)).toISOString());}else{countdown.hidden=true;countdown.style.display="none";}}
 var cta=$("#holiday-cta");if(cta){var msg="Hello Anaxx Commerce, I saw the "+pct+"% global offer and would like to enquire about a storefront.";cta.setAttribute("data-wa-text",msg);var href=cta.getAttribute("href")||"";if(/wa\.me\/\d+/.test(href))cta.setAttribute("href",href.split("?")[0]+"?text="+encodeURIComponent(msg));}
-
+notifyingGlobal=true;try{document.dispatchEvent(new CustomEvent("anaxx:offerchange"));}catch(e){}notifyingGlobal=false;
 }
 function render(){
 var grid=$("#pricing-grid");if(!grid)return;
