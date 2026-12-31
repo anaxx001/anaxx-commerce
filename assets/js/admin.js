@@ -5656,7 +5656,7 @@
           category: (await readCategoryChoice(store.id, "pr-cat")) || null,
           image_url: galleryImages.length ? galleryImages[0] : null,
           images: galleryImages.length ? galleryImages : null,
-          variants: variantsEditor ? variantsEditor.get() : null,
+          variants: (variantsEditor ? variantsEditor.get() : null) || [],
           stock_status: $("#pr-stock").value,
           is_visible: $("#pr-visible").checked,
           is_featured: $("#pr-featured").checked,
