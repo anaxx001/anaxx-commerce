@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#1C1B18">
+<meta name="theme-color" content="#17212B"><script src="../assets/js/theme-init.js"></script>
 <title>Referral Programme | Anaxx Commerce</title>
 <meta name="description" content="Join the Anaxx Commerce referral programme and earn commission for introducing businesses that become clients.">
 <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
@@ -82,6 +82,7 @@ html[data-theme="dark"] .ref-terms a{color:#E8BD91}
 .ref-terms a{color:#7A5A2E!important}
 
 </style>
+<link rel="stylesheet" href="../assets/css/off-white-deep-night.css?v=owdn-20261231">
 </head>
 <body>
 <main class="ref-wrap">
@@ -134,7 +135,7 @@ html[data-theme="dark"] .ref-terms a{color:#E8BD91}
 html[data-theme="dark"] .agreement-head h2{color:#F5EFE0}html[data-theme="dark"] .agreement-head p{color:#D8CFB8}
 @media(max-width:600px){.agreement-modal{padding:18px}.agreement-body{font-size:.82rem}}
 </style>
-<script src="../assets/js/vendor/supabase-2.120.0.min.js"></script><script src="../assets/js/config.js"></script><script src="../assets/js/supabase-client.js"></script><script src="../assets/js/referrals-public.js?v=agreement-signature-20261230"></script>
+<script src="../assets/js/vendor/supabase-2.120.0.min.js"></script><script src="../assets/js/config.js"></script><script src="../assets/js/supabase-client.js"></script><script src="../assets/js/public-theme.js?v=owdn-20261231"></script><script src="../assets/js/referrals-public.js?v=agreement-signature-20261230"></script>
 <style>
 /* Referral pages intentionally stay light on every device, regardless of OS theme. */
 .ref-brand img{opacity:1!important;filter:none!important;mix-blend-mode:normal!important}
@@ -156,5 +157,24 @@ html,body{background:#FAF7F1!important;color:#2E2B25!important;color-scheme:ligh
 .agreement-consent{color:#25231F!important}
 .agreement-close{color:#25231F!important;border-color:#B9AE94!important}
 @media(max-width:600px){.agreement-body{font-size:.92rem;line-height:1.7}}
+
+/* The referral page's legacy inline palette is intentionally superseded only
+   when Off-White / Deep Night is selected. */
+html[data-site-theme="off-white-deep-night"] body{background:var(--ow-bg)!important;color:var(--ow-text)!important;color-scheme:light}
+html[data-site-theme="off-white-deep-night"] .ref-brand,html[data-site-theme="off-white-deep-night"] .ref-hero h1,html[data-site-theme="off-white-deep-night"] .ref-card h2,html[data-site-theme="off-white-deep-night"] .ref-terms h2{color:var(--ow-heading)!important}
+html[data-site-theme="off-white-deep-night"] .ref-hero p,html[data-site-theme="off-white-deep-night"] .ref-card>p,html[data-site-theme="off-white-deep-night"] .ref-terms,html[data-site-theme="off-white-deep-night"] .ref-terms li,html[data-site-theme="off-white-deep-night"] .rate span,html[data-site-theme="off-white-deep-night"] .field-hint{color:var(--ow-muted)!important}
+html[data-site-theme="off-white-deep-night"] .ref-kicker,html[data-site-theme="off-white-deep-night"] .ref-terms a{color:var(--ow-accent)!important}
+html[data-site-theme="off-white-deep-night"] .ref-card,html[data-site-theme="off-white-deep-night"] .rate,html[data-site-theme="off-white-deep-night"] .agreement-modal,html[data-site-theme="off-white-deep-night"] .agreement-body{background:var(--ow-surface)!important;color:var(--ow-text)!important;border-color:var(--ow-line)!important}
+html[data-site-theme="off-white-deep-night"] .field label,html[data-site-theme="off-white-deep-night"] .checks label,html[data-site-theme="off-white-deep-night"] .agreement-consent,html[data-site-theme="off-white-deep-night"] .agreement-head h2{color:var(--ow-heading)!important}
+html[data-site-theme="off-white-deep-night"] .field input:not([type=checkbox]),html[data-site-theme="off-white-deep-night"] .field textarea,html[data-site-theme="off-white-deep-night"] .agreement-signature-field input{background:var(--ow-surface)!important;color:var(--ow-text)!important;border-color:var(--ow-line)!important}
+html[data-site-theme="off-white-deep-night"] .ref-btn{background:var(--ow-accent)!important;color:#fff!important}
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] body{background:var(--ow-bg)!important;color:var(--ow-text)!important;color-scheme:dark}
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .ref-brand,html[data-site-theme="off-white-deep-night"][data-theme="dark"] .ref-hero h1,html[data-site-theme="off-white-deep-night"][data-theme="dark"] .ref-card h2,html[data-site-theme="off-white-deep-night"][data-theme="dark"] .ref-terms h2{color:var(--ow-heading)!important}
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .ref-hero p,html[data-site-theme="off-white-deep-night"][data-theme="dark"] .ref-card>p,html[data-site-theme="off-white-deep-night"][data-theme="dark"] .ref-terms,html[data-site-theme="off-white-deep-night"][data-theme="dark"] .ref-terms li{color:var(--ow-muted)!important}
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .ref-card,html[data-site-theme="off-white-deep-night"][data-theme="dark"] .rate,html[data-site-theme="off-white-deep-night"][data-theme="dark"] .agreement-modal,html[data-site-theme="off-white-deep-night"][data-theme="dark"] .agreement-body{background:var(--ow-surface)!important;color:var(--ow-text)!important;border-color:var(--ow-line)!important}
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .field label,html[data-site-theme="off-white-deep-night"][data-theme="dark"] .checks label,html[data-site-theme="off-white-deep-night"][data-theme="dark"] .agreement-consent,html[data-site-theme="off-white-deep-night"][data-theme="dark"] .agreement-head h2{color:var(--ow-heading)!important}
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .field input:not([type=checkbox]),html[data-site-theme="off-white-deep-night"][data-theme="dark"] .field textarea,html[data-site-theme="off-white-deep-night"][data-theme="dark"] .agreement-signature-field input{background:#0C131B!important;color:var(--ow-text)!important;border-color:var(--ow-line)!important}
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .ref-btn{background:var(--ow-accent)!important;color:#08111A!important}
+
 </style>
 </body></html>

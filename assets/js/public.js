@@ -47,8 +47,8 @@
       dark:  { primary: "#1C1B18", secondary: "#C08350", accent: "#E8BD91", bg: "#FAF7F1", surface: "#FFFFFF" }
     },
     "off-white-deep-night": {
-      light: { primary: "#171717", secondary: "#A66F45", accent: "#D9B77B", bg: "#F7F6F1", surface: "#FFFFFF" },
-      dark:  { primary: "#171717", secondary: "#C08350", accent: "#E8BD91", bg: "#050505", surface: "#101010" }
+      light: { primary: "#17212B", secondary: "#34566F", accent: "#527D99", bg: "#F4F6F8", surface: "#FFFFFF" },
+      dark:  { primary: "#EAF0F5", secondary: "#8EABC0", accent: "#75A5C2", bg: "#090D12", surface: "#111923" }
     }
   };
   function applyDesign(s) {
@@ -70,17 +70,22 @@
     root.setProperty("--brand-surface", palette.surface);
     if (themeKey === "off-white-deep-night" && mode === "dark") {
       var darkVars = {
-        "--ivory": "#050505", "--ivory-2": "#101010", "--sand": "#0B0B0B",
-        "--charcoal": "#050505", "--ink": "#F3EEE5", "--line": "#252525",
-        "--white": "#101010", "--muted": "#B8B1A5",
-        "--shadow": "0 10px 30px rgba(0,0,0,.62)", "--shadow-lg": "0 24px 60px rgba(0,0,0,.72)"
+        "--ivory": "#090D12", "--ivory-2": "#111923", "--sand": "#151F2A",
+        "--charcoal": "#090D12", "--ink": "#E5EDF3", "--line": "#293846",
+        "--white": "#111923", "--muted": "#A7B7C5",
+        "--shadow": "0 12px 32px rgba(0,0,0,.34)", "--shadow-lg": "0 26px 64px rgba(0,0,0,.48)"
       };
       Object.keys(darkVars).forEach(function (key) { root.setProperty(key, darkVars[key]); });
     } else {
       ["--ivory","--ivory-2","--sand","--charcoal","--ink","--line","--white","--muted","--shadow","--shadow-lg"].forEach(function (key) { root.removeProperty(key); });
     }
-    root.setProperty("--heading-font", FONT_MAP[s.heading_font] || FONT_MAP.serif);
-    root.setProperty("--body-font", FONT_MAP[s.body_font] || FONT_MAP.sans);
+    if (themeKey === "off-white-deep-night") {
+      root.setProperty("--heading-font", '"Inter", "Segoe UI", Arial, sans-serif');
+      root.setProperty("--body-font", '"Inter", "Segoe UI", Arial, sans-serif');
+    } else {
+      root.setProperty("--heading-font", FONT_MAP[s.heading_font] || FONT_MAP.serif);
+      root.setProperty("--body-font", FONT_MAP[s.body_font] || FONT_MAP.sans);
+    }
     var radius = s.border_radius == null || s.border_radius === "" ? DESIGN_DEFAULTS.border_radius : s.border_radius;
     root.setProperty("--card-radius", radius + "px");
     var btnRadius = s.button_style === "square" ? "6px" : s.button_style === "rounded" ? "12px" : "999px";
