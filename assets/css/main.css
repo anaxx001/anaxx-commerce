@@ -3638,3 +3638,45 @@ html[data-theme="dark"] .site-header .theme-toggle{
     visibility:visible!important;
   }
 }
+
+
+/* Desktop navigation sits directly on the glass header.
+   Remove any inherited/mobile panel plate from the four primary items. */
+@media(min-width:861px){
+  .site-header .header-inner>.main-nav,
+  .site-header .header-inner>.main-nav.open{
+    background:transparent!important;
+    background-color:transparent!important;
+    background-image:none!important;
+    border:0!important;
+    outline:0!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+    border-radius:0!important;
+  }
+  .site-header .header-inner>.main-nav>a,
+  .site-header .header-inner>.main-nav>.nav-more,
+  .site-header .header-inner>.main-nav>.nav-more>summary,
+  .site-header .header-inner>.main-nav>a.nav-cta{
+    background:transparent!important;
+    background-color:transparent!important;
+    background-image:none!important;
+    border:0!important;
+    outline:0!important;
+    box-shadow:none!important;
+    border-radius:0!important;
+  }
+  .site-header .header-inner>.main-nav>a:hover,
+  .site-header .header-inner>.main-nav>a:focus-visible,
+  .site-header .header-inner>.main-nav>.nav-more>summary:hover,
+  .site-header .header-inner>.main-nav>.nav-more>summary:focus-visible{
+    background:transparent!important;
+    background-color:transparent!important;
+    box-shadow:none!important;
+  }
+  .site-header .header-inner>.main-nav>a.active{
+    background:transparent!important;
+    background-color:transparent!important;
+  }
+}
