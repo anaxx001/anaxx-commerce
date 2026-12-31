@@ -4215,3 +4215,103 @@ html[data-theme="dark"] #main > .section > .container[style*="max-width:820px"] 
 }
 .ref-terms,.bp-terms{border-radius:20px}
 .ref-hero,.bp-hero{isolation:isolate}
+
+
+/* v14 — homepage editorial hierarchy.
+   Layout and content stay intact; this pass improves rhythm, readability
+   and the balance of the four demonstration-store cards. Motion is unchanged. */
+#main > .section:not(.hero){
+  padding-top:clamp(64px,7.2vw,96px);
+  padding-bottom:clamp(64px,7.2vw,96px);
+}
+#main > .section > .container > .eyebrow{
+  margin-bottom:13px;
+  font-size:.68rem;
+  letter-spacing:.19em;
+}
+#main > .section > .container > h2,
+#main > .section .container.split h2{
+  max-width:19ch;
+  margin:0 0 14px;
+  font-size:clamp(2rem,3.7vw,3.05rem);
+  line-height:1.08;
+  letter-spacing:-.035em;
+  text-wrap:balance;
+}
+#main > .section > .container > .lead{
+  max-width:66ch;
+  margin-top:0;
+  font-size:clamp(.98rem,1.2vw,1.08rem);
+  line-height:1.78;
+}
+#main > #portfolio > .container > h2{max-width:22ch}
+#main > #faq > .container{max-width:820px}
+#main > #contact > .container > h2{max-width:18ch}
+#main > #contact .contact-grid{gap:clamp(20px,3vw,34px)}
+#main > #contact .form-card,
+#main > #contact .contact-grid>.card{
+  border-radius:22px;
+}
+#main > #contact .form-card{padding:clamp(20px,3vw,30px)}
+#main > #how-it-works .steps{margin-top:38px}
+#main > #how-it-works .step p{max-width:24ch}
+#main > #about .split{column-gap:clamp(30px,5vw,68px);row-gap:34px}
+#main > #about .mission-box,
+#main > #about .card{border-radius:18px}
+#main > #benefits .grid{gap:18px}
+#main > #benefits .card{
+  min-height:150px;
+  padding:clamp(22px,2.8vw,30px);
+  border-radius:20px;
+}
+#main > #benefits .card h3{font-size:1.08rem;line-height:1.35}
+#main > #benefits .card p{line-height:1.72}
+#main > #pricing .pricing-offer{border-radius:20px}
+#main > #pricing .price-card{
+  border-radius:22px;
+  padding:clamp(22px,3vw,30px);
+}
+#main > #pricing .price-card.featured{
+  box-shadow:0 18px 44px rgba(90,61,31,.11);
+}
+#main > #pricing .price-card .price{
+  font-size:clamp(1.5rem,2.2vw,1.9rem);
+  letter-spacing:-.025em;
+}
+#main > #pricing .price-card .check-list li{line-height:1.55}
+#main > #pricing .grid.grid-2>.card{
+  border-radius:19px;
+  padding:24px;
+}
+#main > #portfolio .demo-grid{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:18px;
+}
+#main > #portfolio .demo-card{border-radius:20px}
+#main > #portfolio .dc-body{padding:16px 16px 18px}
+#main > #portfolio .dc-name{font-size:1.14rem}
+#main > #portfolio .dc-line{font-size:.81rem;line-height:1.58}
+#main > #portfolio .demo-note{
+  max-width:78ch;
+  margin:22px auto 0;
+  font-size:.82rem;
+  line-height:1.7;
+  color:rgba(245,241,232,.58);
+}
+@media(max-width:1100px){
+  #main > #portfolio .demo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:860px){
+  #main > .section:not(.hero){padding-top:58px;padding-bottom:58px}
+  #main > .section > .container > h2,
+  #main > .section .container.split h2{font-size:clamp(1.9rem,6vw,2.65rem)}
+}
+@media(max-width:620px){
+  #main > .section:not(.hero){padding-top:50px;padding-bottom:50px}
+  #main > #portfolio .demo-grid{grid-template-columns:1fr;gap:16px}
+  #main > #portfolio .demo-card .dc-media{aspect-ratio:5/4}
+  #main > #portfolio .demo-card .dc-media img{object-position:center 34%}
+  #main > #benefits .card{min-height:0}
+  #main > #pricing .grid.grid-2>.card{padding:21px}
+  #main > #how-it-works .steps{margin-top:28px}
+}
