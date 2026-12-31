@@ -1700,3 +1700,39 @@ html[data-theme="dark"] .admin-shell .login-card{border:1px solid rgba(201,169,1
  .admin-shell .attention-row{align-items:flex-start;padding:11px;gap:10px}
  .admin-shell .attention-row .btn{font-size:.7rem;padding:5px 8px}
 }
+
+
+/* Shared premium glass treatment — admin console. Keep the existing
+   dark operations sidebar and all dashboard behaviour intact. */
+.admin-shell{background:radial-gradient(ellipse at 12% 0%,rgba(201,169,106,.09),transparent 38%),var(--ivory)}
+.admin-shell .topbar{
+  background:rgba(250,247,241,.76)!important;
+  border-bottom:1px solid rgba(166,124,68,.20)!important;
+  box-shadow:0 10px 30px rgba(28,27,24,.055),inset 0 1px rgba(255,255,255,.8)!important;
+  -webkit-backdrop-filter:saturate(165%) blur(18px)!important;
+  backdrop-filter:saturate(165%) blur(18px)!important;
+}
+html[data-theme="dark"] .admin-shell .topbar{
+  background:rgba(20,18,14,.78)!important;
+  border-bottom-color:rgba(201,169,106,.18)!important;
+  box-shadow:0 10px 30px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.admin-shell .panel,.admin-shell .stat,.admin-shell .media-item{
+  background:linear-gradient(145deg,rgba(255,255,255,.84),rgba(250,247,241,.94))!important;
+  border-color:rgba(166,124,68,.19)!important;
+  box-shadow:0 12px 34px rgba(28,27,24,.055),inset 0 1px rgba(255,255,255,.88)!important;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+html[data-theme="dark"] .admin-shell .panel,html[data-theme="dark"] .admin-shell .stat,html[data-theme="dark"] .admin-shell .media-item{
+  background:linear-gradient(145deg,rgba(31,28,21,.90),rgba(20,18,14,.94))!important;
+  border-color:rgba(201,169,106,.17)!important;
+  box-shadow:0 16px 42px rgba(0,0,0,.20),inset 0 1px rgba(255,255,255,.025)!important;
+}
+.admin-shell .panel-head{background:rgba(250,247,241,.66)!important;backdrop-filter:blur(8px)}
+html[data-theme="dark"] .admin-shell .panel-head{background:rgba(24,21,16,.72)!important}
+.admin-shell .dashboard-hero{box-shadow:0 20px 54px rgba(28,27,24,.14),inset 0 1px rgba(255,255,255,.12)}
+@media(prefers-reduced-motion:no-preference){
+ .admin-shell .panel,.admin-shell .stat,.admin-shell .media-item{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+ .admin-shell .panel:hover,.admin-shell .stat:hover,.admin-shell .media-item:hover{transform:translateY(-2px)}
+}
+@media(prefers-reduced-motion:reduce){.admin-shell .panel,.admin-shell .stat,.admin-shell .media-item{transition:none!important}}
