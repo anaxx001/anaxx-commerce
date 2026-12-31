@@ -1,0 +1,21 @@
+(function(){
+"use strict";
+var db=null,prices=[],discount={enabled:false,percent:0},country="NG",mounted=false;
+var markets=[["NG","Nigeria","NGN"],["KE","Kenya","KES"],["GH","Ghana","GHS"],["AE","UAE","AED"],["SA","Saudi Arabia","SAR"],["ZA","South Africa","ZAR"]];
+var $=function(s,r){return (r||document).querySelector(s);};
+function activeDiscount(){if(!discount.enabled||!(Number(discount.percent)>0))return 0;var now=Date.now(),start=discount.starts_at?Date.parse(discount.starts_at):NaN,end=discount.ends_at?Date.parse(discount.ends_at):NaN;if(!isNaN(start)&&now<start)return 0;if(!isNaN(end)&&now>end)return 0;return Math.min(100,Math.max(0,Number(discount.percent)));}
+function money(n,c){try{return new Intl.NumberFormat(undefined,{style:"currency",currency:c,maximumFractionDigits:0}).format(n);}catch(e){return c+" "+Math.round(n).toLocaleString();}}
+function formatRange(p){var m=p[country];if(!m||m.min==null||m.max==null)return "";var pct=activeDiscount(),factor=1-pct/100;var lo=Number(m.min)*factor,hi=Number(m.max)*factor;return money(lo,m.currency)+" – "+money(hi,m.currency);}
+function render(){
+var grid=$("#pricing-grid");if(!grid)return;
+var existing=$("#anaxx-market-picker");if(!existing){var wrap=document.createElement("div");wrap.id="anaxx-market-picker";wrap.style.cssText="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px";wrap.innerHTML='<label for="anaxx-market-select">View prices for</label><select id="anaxx-market-select" style="padding:10px 14px;border:1px solid var(--line,#ccc);border-radius:9px;background:var(--surface,#fff);color:var(--ink,#222)"></select><small id="anaxx-market-note"></small>';grid.parentNode.insertBefore(wrap,grid);var select=$("#anaxx-market-select");select.addEventListener("change",function(){country=select.value;render();});}
+var select=$("#anaxx-market-select");var available=markets.filter(function(m){return prices.some(function(p){var x=p.regional_prices&&p.regional_prices[m[0]];return x&&x.min!=null&&x.max!=null;});});
+if(!available.some(function(m){return m[0]===country;}))country=available.length?available[0][0]:"NG";
+select.innerHTML=available.map(function(m){return '<option value="'+m[0]+'" '+(m[0]===country?'selected':'')+'>'+m[1]+'</option>';}).join("");
+var pct=activeDiscount(),note=$("#anaxx-market-note");if(note)note.textContent=pct?discount.label+" · "+pct+"% off across all markets":"Local market pricing";
+var cards=Array.prototype.slice.call(grid.querySelectorAll(".price-card"));cards.forEach(function(card){var name=(card.querySelector("h3")||{}).textContent||"",pkg=prices.find(function(p){return String(p.name||"").toLowerCase()===name.toLowerCase();});if(!pkg)return;var price=card.querySelector(".price");if(!price)return;var value=formatRange(pkg);if(value){price.textContent=value;price.removeAttribute("data-offer-price");}else{price.textContent="Contact us for a quote";price.removeAttribute("data-offer-price");}});
+var strip=$("#holiday-offer"),offerText=$("#hs-offer"),kicker=$("#hs-kicker-text"),noteText=$("#hs-note");if(strip&&pct){strip.hidden=false;strip.style.display="";if(kicker)kicker.textContent=discount.label||"Limited-time offer";if(offerText)offerText.textContent=pct+"% off all packages in every supported market";if(noteText)noteText.textContent="The same "+pct+"% discount applies to all configured country prices.";}}
+async function load(){db=window.AnaxxDB&&window.AnaxxDB.getClient();if(!db)return;var r=await db.from("pricing_packages").select("name,regional_prices").eq("status","published");if(r.error)throw r.error;prices=r.data||[];var s=await db.from("site_settings").select("value").eq("key","global_discount_schedule").maybeSingle();if(s.error)throw s.error;if(s.data&&s.data.value){try{discount=typeof s.data.value==="string"?JSON.parse(s.data.value):s.data.value;}catch(e){}}render();}
+function start(){if(mounted)return;mounted=true;var mo=new MutationObserver(function(){render();});mo.observe(document.documentElement,{childList:true,subtree:true});var tries=0;var timer=setInterval(function(){tries++;if(window.AnaxxDB&&window.AnaxxDB.getClient()){clearInterval(timer);load().catch(function(){});}if(tries>20)clearInterval(timer);},500);document.addEventListener("anaxx:offerchange",render);}
+document.addEventListener("DOMContentLoaded",start);setTimeout(start,900);
+})();
