@@ -71,8 +71,10 @@ p{margin:0 0 1em}
    artwork to about half the tile height and shrank the copper A to ~19 CSS px,
    which is what read as dull. 60x36 is the box every page uses, so the srcset
    `sizes` value is exact and no page over- or under-fetches. */
-.brand img{width:40px;height:40px;aspect-ratio:1/1;object-fit:contain;border-radius:50%;flex:0 0 40px;background:#0B0A09;
-  border:1px solid rgba(201,169,106,.55);box-shadow:0 0 0 3px rgba(201,169,106,.10);box-sizing:border-box}
+.brand img{width:40px;height:40px;aspect-ratio:1/1;object-fit:cover;border-radius:50%;flex:0 0 40px;background:#0B0A09;
+  border:1px solid rgba(201,169,106,.7);box-shadow:0 0 0 3px rgba(201,169,106,.10);box-sizing:border-box}
+/* Shared logo standard for every page using the site stylesheet. Keep the source square and crop only its outer corners into a true circle. */
+.bp-brand img{display:block;width:44px;height:44px;min-width:44px;aspect-ratio:1/1;object-fit:cover;object-position:center;border-radius:50%;flex:0 0 44px;background:#0B0A09;border:1px solid rgba(201,169,106,.75);padding:0;box-shadow:0 0 0 3px rgba(201,169,106,.10);filter:none}
 /* The master mark is landscape (121x72) on its own black field; contain inside
    a 40px circle keeps every edge of the artwork, and the black canvas meets the
    black disc, so what reads is a deliberate round badge with a copper ring. */
