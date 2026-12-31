@@ -56,7 +56,7 @@
       { label: "Client intakes", view: "intakes", query: db.from("client_intakes").select("id", { count: "exact", head: true }).eq("status", "new") },
       { label: "Referral applications", view: "referrals", query: db.from("referral_applications").select("id", { count: "exact", head: true }).eq("status", "pending") },
       { label: "Vendor support tickets", view: "support", query: db.from("vendor_support_tickets").select("id", { count: "exact", head: true }).in("status", ["open", "in_progress"]) },
-      { label: "Client project support", view: "client-support", query: db.from("client_project_support_tickets").select("id", { count: "exact", head: true }).in("status", ["open", "in_progress", "waiting_client"]) }
+      { label: "Client support conversations", view: "client-support", query: db.from("client_project_support_tickets").select("id", { count: "exact", head: true }).in("status", ["open", "in_progress", "waiting_client"]) }
     ];
     try {
       var results = await Promise.all(sources.map(function (source) { return source.query; }));
