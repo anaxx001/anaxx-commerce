@@ -45,6 +45,7 @@
   function clearAlert(id) { var el = $("#" + id); if (el) { el.style.display = "none"; el.textContent = ""; } }
 
   var db = null, user = null, currentView = "dashboard";
+  var clientSupportRealtimeChannel = null, activeClientSupportId = null;
   var cache = { services: [], portfolio: [], pricing: [], faqs: [], testimonials: [], nav: [], socials: [], sections: [], enquiries: [], settings: {}, revisions: [], storeCategories: [], storeCategoriesMissing: false, intakes: [], intakesMissing: false, intakesMessage: "", applications: [], applicationsMissing: false, applicationsMessage: "", internalDocs: [], internalMissing: false, internalMessage: "", supportTickets: [], clientSupportTickets: [] };
 
   async function refreshAdminAttentionCount() {
@@ -279,7 +280,7 @@
         renderSupportTickets();
       });
     }
-    if (view === "client-support") { $("#client-support-filter").onchange = renderClientSupportTickets; $("#client-support-priority-filter").onchange = renderClientSupportTickets; $("#client-support-new").onclick = clientSupportForm; $("#client-support-reload").onclick = function(){loadClientSupportTickets().then(function(){renderClientSupportTickets();refreshAdminAttentionCount();});}; loadClientSupportTickets().then(renderClientSupportTickets); }
+    if (view === "client-support") { ensureClientSupportRealtime(); $("#client-support-filter").onchange = renderClientSupportTickets; $("#client-support-priority-filter").onchange = renderClientSupportTickets; $("#client-support-new").onclick = clientSupportForm; $("#client-support-reload").onclick = function(){loadClientSupportTickets().then(function(){renderClientSupportTickets();refreshAdminAttentionCount();});}; loadClientSupportTickets().then(renderClientSupportTickets); }
     if (view === "applications") { renderApplications(); loadApplications().then(renderApplications); }
     if (view === "internal") { renderInternalDocs(); loadInternalDocs().then(renderInternalDocs); }
     if (view === "sections") renderSections();
@@ -1337,6 +1338,29 @@
 
 
   /* ---------- Client project support register (admin only) ---------- */
+  function ensureClientSupportRealtime() {
+    if (!db || clientSupportRealtimeChannel) return;
+    clientSupportRealtimeChannel = db.channel("admin-client-support-inbox")
+      .on("postgres_changes", { event: "*", schema: "public", table: "client_project_support_messages" }, function(payload) {
+        loadClientSupportTickets().then(renderClientSupportTickets);
+        var ticketId = payload && payload.new && payload.new.ticket_id;
+        if (ticketId && ticketId === activeClientSupportId) refreshClientSupportHistory(ticketId);
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "client_project_support_tickets" }, function() {
+        loadClientSupportTickets().then(renderClientSupportTickets);
+      })
+      .subscribe();
+  }
+  async function refreshClientSupportHistory(id) {
+    var target = $("#client-support-history"); if (!target || !id) return;
+    var res = await db.from("client_project_support_messages").select("*").eq("ticket_id", id).order("created_at", { ascending: true });
+    if (res.error || !$("#client-support-history")) return;
+    $("#client-support-history").innerHTML = (res.data || []).map(function(m) {
+      var internal = !!m.is_internal;
+      var author = internal ? "Private Anaxx note" : (m.author_role === "client" ? "Client" : "Anaxx Commerce · reply");
+      return '<div class="care-message ' + (internal ? 'care-message-internal' : '') + '"><strong>' + esc(author) + '</strong><p>' + esc(m.message) + '</p><span class="hint">' + esc(intakeDate(m.created_at)) + '</span></div>';
+    }).join("");
+  }
   async function loadClientSupportTickets() {
     var r = await db.from("client_project_support_tickets").select("*").order("updated_at", { ascending: false }).limit(300);
     if (r.error) { cache.clientSupportTickets = []; $("#client-support-list").innerHTML = '<tr><td colspan="6"><div class="empty">' + esc(r.error.message) + '</div></td></tr>'; return; }
@@ -1370,6 +1394,7 @@
     });
   }
   async function openClientSupportTicket(id) {
+    activeClientSupportId = id;
     var t = cache.clientSupportTickets.filter(function(x) { return x.id === id; })[0]; if (!t) return;
     var res = await db.from("client_project_support_messages").select("*").eq("ticket_id", id).order("created_at", { ascending: true });
     if (res.error) return toast("Could not load client support history: " + res.error.message);
@@ -1382,7 +1407,7 @@
     openModal("Client support · " + t.reference,
       '<p><strong>Client:</strong> ' + esc(t.client_name) + ' · ' + esc(t.business_name || "") + '</p>' +
       '<p><strong>Email:</strong> ' + (t.contact_email ? '<a href="mailto:' + esc(t.contact_email) + '">' + esc(t.contact_email) + '</a>' : "—") + ' · <strong>WhatsApp:</strong> ' + (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(t.whatsapp_number) + '</a>' : esc(t.whatsapp_number || "—")) + '</p>' +
-      '<p><strong>Project:</strong> ' + esc(t.project_reference || "—") + '</p><div class="care-thread"><h4>' + esc(t.subject) + '</h4><div class="care-message"><strong>Original request</strong><p>' + esc(t.description) + '</p><span class="hint">' + esc(intakeDate(t.created_at)) + '</span></div>' + history + '</div>' +
+      '<p><strong>Project:</strong> ' + esc(t.project_reference || "—") + '</p><div class="care-thread"><h4>' + esc(t.subject) + '</h4><div class="care-message"><strong>Original request</strong><p>' + esc(t.description) + '</p><span class="hint">' + esc(intakeDate(t.created_at)) + '</span></div><div id="client-support-history">' + history + '</div></div>' +
       '<form id="client-support-update"><div class="two-col"><div class="field"><label>Priority</label><select id="cs-edit-priority">' + ["low","normal","high","urgent"].map(function(v) { return '<option value="' + v + '"' + (t.priority === v ? " selected" : "") + '>' + v + '</option>'; }).join("") + '</select></div>' +
       '<div class="field"><label>Status</label><select id="cs-edit-status">' + ["open","in_progress","waiting_client","resolved","closed"].map(function(v) { return '<option value="' + v + '"' + (t.status === v ? " selected" : "") + '>' + v.replace(/_/g, " ") + '</option>'; }).join("") + '</select></div></div>' +
       '<div class="field"><label>Reply to client</label><textarea id="cs-reply" rows="3" maxlength="8000" placeholder="Write a reply the client can see…"></textarea></div>' +
