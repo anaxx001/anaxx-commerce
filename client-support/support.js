@@ -36,7 +36,7 @@ async function openTicket(id){
  if(r.error){$("#conversation").innerHTML='<div class="empty-conversation"><h3>Conversation unavailable</h3><p>Try refreshing this page.</p></div>';return;}
  renderThread(t,r.data||[]);
  cleanChannel();
- channel=db.channel("client-support-"+id).on("postgres_changes",{event:"*",schema:"public",table:"client_project_support_messages",filter:"ticket_id=eq."+id},function(){refreshActiveThread()}).subscribe();
+ channel=db.channel("client-support-"+id).on("postgres_changes",{event:"*",schema:"public",table:"client_project_support_messages",filter:"ticket_id=eq."+id},function(){refreshActiveThread()}).on("postgres_changes",{event:"UPDATE",schema:"public",table:"client_project_support_tickets",filter:"id=eq."+id},function(){loadTickets()}).subscribe();
 }
 async function refreshActiveThread(){if(!active)return;var id=active,t=tickets.find(function(x){return x.id===id});if(!t)return;var r=await db.from("client_project_support_messages").select("id,author_role,message,created_at").eq("ticket_id",id).eq("is_internal",false).order("created_at",{ascending:true});if(!r.error&&active===id)renderThread(t,r.data||[]);}
 async function sendReply(e){
