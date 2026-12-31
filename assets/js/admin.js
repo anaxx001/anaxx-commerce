@@ -1374,23 +1374,34 @@
     var res = await db.from("client_project_support_messages").select("*").eq("ticket_id", id).order("created_at", { ascending: true });
     if (res.error) return toast("Could not load client support history: " + res.error.message);
     var wa = supportWhatsAppHref(t.whatsapp_number);
-    var history = (res.data || []).map(function(m) { return '<div class="care-message"><strong>Anaxx · internal record</strong><p>' + esc(m.message) + '</p><span class="hint">' + esc(intakeDate(m.created_at)) + '</span></div>'; }).join("");
+    var history = (res.data || []).map(function(m) {
+      var internal = !!m.is_internal;
+      var author = internal ? "Private Anaxx note" : (m.author_role === "client" ? "Client" : "Anaxx Commerce · reply");
+      return '<div class="care-message ' + (internal ? 'care-message-internal' : '') + '"><strong>' + esc(author) + '</strong><p>' + esc(m.message) + '</p><span class="hint">' + esc(intakeDate(m.created_at)) + '</span></div>';
+    }).join("");
     openModal("Client support · " + t.reference,
       '<p><strong>Client:</strong> ' + esc(t.client_name) + ' · ' + esc(t.business_name || "") + '</p>' +
       '<p><strong>Email:</strong> ' + (t.contact_email ? '<a href="mailto:' + esc(t.contact_email) + '">' + esc(t.contact_email) + '</a>' : "—") + ' · <strong>WhatsApp:</strong> ' + (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(t.whatsapp_number) + '</a>' : esc(t.whatsapp_number || "—")) + '</p>' +
-      '<p><strong>Project:</strong> ' + esc(t.project_reference || "—") + '</p><div class="care-thread"><h4>' + esc(t.subject) + '</h4><p>' + esc(t.description) + '</p>' + history + '</div>' +
+      '<p><strong>Project:</strong> ' + esc(t.project_reference || "—") + '</p><div class="care-thread"><h4>' + esc(t.subject) + '</h4><div class="care-message"><strong>Original request</strong><p>' + esc(t.description) + '</p><span class="hint">' + esc(intakeDate(t.created_at)) + '</span></div>' + history + '</div>' +
       '<form id="client-support-update"><div class="two-col"><div class="field"><label>Priority</label><select id="cs-edit-priority">' + ["low","normal","high","urgent"].map(function(v) { return '<option value="' + v + '"' + (t.priority === v ? " selected" : "") + '>' + v + '</option>'; }).join("") + '</select></div>' +
       '<div class="field"><label>Status</label><select id="cs-edit-status">' + ["open","in_progress","waiting_client","resolved","closed"].map(function(v) { return '<option value="' + v + '"' + (t.status === v ? " selected" : "") + '>' + v.replace(/_/g, " ") + '</option>'; }).join("") + '</select></div></div>' +
-      '<div class="field"><label>Internal follow-up note</label><textarea id="cs-note" rows="3" maxlength="8000"></textarea></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="cs-detail-close">Close</button><button type="submit" class="btn btn-primary">Save update</button></div></form>');
+      '<div class="field"><label>Reply to client</label><textarea id="cs-reply" rows="3" maxlength="8000" placeholder="Write a reply the client can see…"></textarea></div>' +
+      '<div class="field"><label class="check-label"><input id="cs-internal" type="checkbox"> Save this as a private internal note (the client will not see it)</label></div>' +
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="cs-detail-close">Close</button><button type="submit" class="btn btn-primary">Save update</button></div></form>');
     $("#cs-detail-close").onclick = closeModal;
     $("#client-support-update").addEventListener("submit", async function(e) {
       e.preventDefault(); var btn = this.querySelector(".btn-primary"); btn.disabled = true;
       try {
         var up = await db.from("client_project_support_tickets").update({ status: $("#cs-edit-status").value, priority: $("#cs-edit-priority").value, updated_at: new Date().toISOString() }).eq("id", id).select("id");
         if (up.error || !up.data || !up.data.length) throw up.error || new Error("No update saved.");
-        var note = $("#cs-note").value.trim();
-        if (note) { var ins = await db.from("client_project_support_messages").insert({ ticket_id: id, author_id: user.id, message: note }); if (ins.error) throw ins.error; }
-        closeModal(); await loadClientSupportTickets(); renderClientSupportTickets(); toast("Client support record updated.");
+        var message = $("#cs-reply").value.trim();
+        if (message) {
+          var internal = $("#cs-internal").checked;
+          var ins = await db.from("client_project_support_messages").insert({ ticket_id: id, author_id: user.id, author_role: "admin", is_internal: internal, message: message });
+          if (ins.error) throw ins.error;
+        }
+        closeModal(); await loadClientSupportTickets(); renderClientSupportTickets(); refreshAdminAttentionCount();
+        toast(message ? ($("#cs-internal") && $("#cs-internal").checked ? "Support status and private note saved." : "Reply sent to the client.") : "Support status updated.");
       } catch(err) { toast("Could not update record: " + ((err && err.message) || "unknown error")); btn.disabled = false; }
     });
   }
