@@ -53,9 +53,15 @@
   };
   function applyDesign(s) {
     var root = document.documentElement.style;
-    var themeKey = s.public_site_theme === "off-white-deep-night" ? "off-white-deep-night" : "copper-gold";
+    var themeKey = ["legacy-presets","off-white-deep-night"].indexOf(s.public_site_theme) >= 0 ? s.public_site_theme : "copper-gold";
     var mode = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-    var palette = PUBLIC_THEME_PALETTES[themeKey][mode];
+    var palette = themeKey === "legacy-presets" ? {
+      primary: s.brand_primary || "#1E3A2F",
+      secondary: s.brand_secondary || "#2F6B4F",
+      accent: s.brand_accent || "#A8C3A0",
+      bg: s.brand_bg || "#F4F1E8",
+      surface: s.brand_surface || "#FFFFFF"
+    } : PUBLIC_THEME_PALETTES[themeKey][mode];
     document.documentElement.setAttribute("data-site-theme", themeKey);
     root.setProperty("--brand-primary", palette.primary);
     root.setProperty("--brand-secondary", palette.secondary);
