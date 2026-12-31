@@ -1736,3 +1736,8 @@ html[data-theme="dark"] .admin-shell .panel-head{background:rgba(24,21,16,.72)!i
  .admin-shell .panel:hover,.admin-shell .stat:hover,.admin-shell .media-item:hover{transform:translateY(-2px)}
 }
 @media(prefers-reduced-motion:reduce){.admin-shell .panel,.admin-shell .stat,.admin-shell .media-item{transition:none!important}}
+
+/* Customer support conversation states */
+.admin-shell .care-message-internal{margin:8px 0;padding:10px 12px;border:1px dashed rgba(190,145,74,.45);border-radius:10px;background:rgba(190,145,74,.07)}
+.admin-shell .check-label{display:flex;align-items:center;gap:9px;font-size:.82rem;color:var(--muted)}
+.admin-shell .check-label input{width:16px;height:16px;flex:0 0 auto;accent-color:var(--bronze,#B98A4C)}
