@@ -422,7 +422,9 @@
       <div class="toolbar">
         <select id="client-support-filter" class="search"><option value="all">All statuses</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="waiting_client">Waiting for client</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select>
         <select id="client-support-priority-filter" class="search"><option value="all">All priorities</option><option value="urgent">Urgent</option><option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option></select>
-        <span class="grow hint">Private project support log for paying clients. Separate from vendor support and storefront shoppers.</span>
+        <span class="grow hint">Customer conversations, public replies and private Anaxx-only notes.</span>
+        <button class="btn btn-outline btn-sm" id="client-support-reload" type="button">Refresh inbox</button>
+        <a class="btn btn-outline btn-sm" href="../client-support/" target="_blank" rel="noopener">Open client portal ↗</a>
         <button class="btn btn-primary btn-sm" id="client-support-new" type="button">Log client request</button>
       </div>
       <div class="panel panel-flush"><div class="table-wrap"><table><thead><tr><th>Reference / client</th><th>Request</th><th>Priority</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead><tbody id="client-support-list"></tbody></table></div></div>
@@ -669,7 +671,7 @@
 <script src="../assets/js/storefront-text.js?v=1"></script>
 <script src="../assets/js/offer-schedule.js?v=offers1"></script>
 <script src="../assets/js/product-variants-editor.js?v=variation-editor-20261230"></script>
-<script src="../assets/js/admin.js?v=support-inbox-20261230"></script>
+<script src="../assets/js/admin.js?v=client-chat-20261231"></script>
 <script src="../assets/js/referrals-admin.js?v=referral-signature-refresh-20261230"></script>
 <script src="../assets/js/referrals-admin-operations.js?v=partner-operations-page-20261230"></script>
 <script src="../assets/js/business-partners-admin.js?v=isolated-business-partner-dashboard-20261231"></script>
