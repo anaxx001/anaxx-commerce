@@ -112,3 +112,27 @@ html[data-site-theme="off-white-deep-night"] #back-to-top{background:var(--ow-ac
 html[data-site-theme="off-white-deep-night"] #anaxx-market-picker.market-picker{background:var(--ow-soft)!important;border-color:var(--ow-line)!important;color:var(--ow-text)!important}
 html[data-site-theme="off-white-deep-night"] #anaxx-market-picker select{background:var(--ow-surface)!important;color:var(--ow-text)!important;border-color:var(--ow-line)!important}
 html[data-site-theme="off-white-deep-night"][data-theme="dark"] .section:not(.section-charcoal) .eyebrow:before,html[data-site-theme="off-white-deep-night"][data-theme="dark"] .container>h2:after{background:var(--ow-accent)!important}
+
+/* Remap legacy decorative tokens as a safety net: no inherited warm metallics. */
+html[data-site-theme="off-white-deep-night"]{
+ --c-copper:#527D99;--c-copper-lt:#8EABC0;--c-copper-dp:#34566F;
+ --hx-copper:#527D99;--hx-copper-dp:#34566F;--v10-copper:#527D99;--v10-champagne:#8EABC0;
+ --bronze:#527D99;--bronze-2:#8EABC0;--gold:#527D99;
+ --c-ink:#17212B;--c-char:#E8EEF3;--c-esp:#FFFFFF;--c-esp-2:#E1EAF0;
+ --c-ivory:#F4F6F8;--c-bone:#FFFFFF;--c-hair-dark:rgba(52,86,111,.20);--c-hair-light:#D5DEE5;--c-ink-soft:rgba(23,33,43,.72);
+ --anaxx-glass-line-dark:rgba(52,86,111,.18);
+}
+html[data-site-theme="off-white-deep-night"][data-theme="dark"]{
+ --c-ink:#090D12;--c-char:#111923;--c-esp:#151F2A;--c-esp-2:#1A2834;
+ --c-ivory:#E5EDF3;--c-bone:#F0F4F7;--c-hair-dark:rgba(142,171,192,.20);--c-hair-light:#293846;--c-ink-soft:rgba(229,237,243,.72);
+}
+html[data-site-theme="off-white-deep-night"] #portfolio .eyebrow,html[data-site-theme="off-white-deep-night"] #contact .eyebrow{color:var(--ow-accent)!important}
+html[data-site-theme="off-white-deep-night"] #portfolio .eyebrow:before,html[data-site-theme="off-white-deep-night"] #contact .eyebrow:before{background:var(--ow-accent)!important}
+html[data-site-theme="off-white-deep-night"] #faq .faq-q[aria-expanded="true"],html[data-site-theme="off-white-deep-night"] #faq .faq-q:hover{color:var(--ow-accent-strong)!important}
+html[data-site-theme="off-white-deep-night"] #how-it-works .step:hover .step-num{background:var(--ow-accent)!important;color:#fff!important;border-color:var(--ow-accent)!important}
+html[data-site-theme="off-white-deep-night"] .hero .hero-glass,html[data-site-theme="off-white-deep-night"] .hero .hero-glass .hg-dot-cu{background:var(--ow-surface)!important;color:var(--ow-accent)!important;border-color:var(--ow-line)!important}
+html[data-site-theme="off-white-deep-night"] .dc-featured{background:var(--ow-heading)!important;color:#fff!important;border-color:var(--ow-accent)!important}
+html[data-site-theme="off-white-deep-night"] .dc-image-fallback{background:linear-gradient(145deg,var(--ow-soft),var(--ow-accent-soft))!important;color:var(--ow-accent)!important}
+html[data-site-theme="off-white-deep-night"] .ob-kicker .ob-star,html[data-site-theme="off-white-deep-night"] .ob-terms strong,html[data-site-theme="off-white-deep-night"] .ob-terms .hs-dot,html[data-site-theme="off-white-deep-night"] .ob-count .hc-ico,html[data-site-theme="off-white-deep-night"] .hs-count .hc-ico{color:var(--ow-accent)!important}
+html[data-site-theme="off-white-deep-night"] .ob-bar,html[data-site-theme="off-white-deep-night"] .ob-terms,html[data-site-theme="off-white-deep-night"] .ob-count,html[data-site-theme="off-white-deep-night"] .hs-count{border-color:var(--ow-line)!important}
+html[data-site-theme="off-white-deep-night"] .ob-bar:before,html[data-site-theme="off-white-deep-night"] .ob-bar:after,html[data-site-theme="off-white-deep-night"] .ob-progress,html[data-site-theme="off-white-deep-night"] .ob-progress:before{background:var(--ow-accent)!important}
