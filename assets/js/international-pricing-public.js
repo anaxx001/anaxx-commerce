@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-var db=null,packages=[],discount={enabled:false,percent:0},schedule=null,country="NG",mounted=false,restoringLegacy=false;
+var db=null,packages=[],discount={enabled:false,percent:0},schedule=null,country="NG",mounted=false,restoringLegacy=false,notifyingGlobal=false;
 var markets=[["NG","Nigeria","NGN"],["KE","Kenya","KES"],["GH","Ghana","GHS"],["AE","UAE","AED"],["SA","Saudi Arabia","SAR"],["ZA","South Africa","ZAR"]];
 var $=function(s,r){return (r||document).querySelector(s);};
 function parseObject(v){if(!v)return null;if(typeof v==="string"){try{return JSON.parse(v);}catch(e){return null;}}return typeof v==="object"?v:null;}
@@ -41,12 +41,12 @@ else{el.removeAttribute("data-global-discount");if(country!=="NG"){var base=pack
 });
 if(pct)applyGlobalOffer(pct);
 else if(country==="NG"&&schedule&&typeof AnaxxOffers!=="undefined"){var legacy=AnaxxOffers.resolve(schedule,Date.now());if(legacy){var prior=restoringLegacy;restoringLegacy=true;AnaxxOffers.applyToDom(legacy,document);restoringLegacy=prior;}}
-else if(country!=="NG"){var strip=$("#holiday-offer"),block=$("#pricing-offer-block");if(strip){strip.hidden=true;strip.style.display="none";}if(block){block.hidden=true;block.style.display="none";}}
+else if(country!=="NG"){var strip=$("#holiday-offer"),block=$("#pricing-offer-block");if(strip){strip.hidden=true;strip.style.display="none";}if(block){block.hidden=true;block.style.display="none";}var count=$("#offer-countdown");if(count){count.hidden=true;count.style.display="none";count.removeAttribute("data-deadline");}notifyingGlobal=true;try{document.dispatchEvent(new CustomEvent("anaxx:offerchange"));}catch(e){}notifyingGlobal=false;}
 }
 async function load(){db=window.AnaxxDB&&window.AnaxxDB.getClient();if(!db)return;
 var p=await db.from("pricing_packages").select("name,regional_prices").eq("status","published");if(p.error)throw p.error;packages=p.data||[];
 var s=await db.from("site_settings").select("key,value").in("key",["global_discount_schedule","offer_schedule"]);if(s.error)throw s.error;(s.data||[]).forEach(function(row){if(row.key==="global_discount_schedule")discount=parseObject(row.value)||discount;if(row.key==="offer_schedule")schedule=parseObject(row.value);});render();}
 function start(){if(mounted)return;mounted=true;var grid=$("#pricing-grid");if(grid){var mo=new MutationObserver(function(records){if(records.some(function(rec){return !(rec.target.closest&&rec.target.closest(".price"));}))render();});mo.observe(grid,{childList:true,subtree:true});}
-var tries=0,timer=setInterval(function(){tries++;if(window.AnaxxDB&&window.AnaxxDB.getClient()){clearInterval(timer);load().catch(function(e){if(window.console)console.warn("Market pricing unavailable:",e);});}if(tries>20)clearInterval(timer);},500);document.addEventListener("anaxx:offerchange",function(){if(!restoringLegacy)render();});}
+var tries=0,timer=setInterval(function(){tries++;if(window.AnaxxDB&&window.AnaxxDB.getClient()){clearInterval(timer);load().catch(function(e){if(window.console)console.warn("Market pricing unavailable:",e);});}if(tries>20)clearInterval(timer);},500);document.addEventListener("anaxx:offerchange",function(){if(!restoringLegacy&&!notifyingGlobal)render();});}
 document.addEventListener("DOMContentLoaded",start);setTimeout(start,900);
 })();
