@@ -602,8 +602,24 @@
         <p class="hint">Saving writes one setting, <code>offer_schedule</code>. Use “Save &amp; publish settings” below to publish it to the live site.</p>
       </div>
       <div class="panel">
-        <h3>Typography &amp; Component Shape</h3>
-        <p class="hint">Theme colours are managed separately in the Themes page. These settings control typography and component shape only.</p>
+        <h3>Design &amp; Branding</h3>
+        <p class="hint">Choose one of the existing colour presets or customise the palette. These presets remain available alongside the public website themes.</p>
+        <div class="preset-row">
+          <button type="button" class="preset-btn" data-preset="classic">Classic Ivory &amp; Bronze</button>
+          <button type="button" class="preset-btn" data-preset="forest">Forest &amp; Cream</button>
+          <button type="button" class="preset-btn" data-preset="navy">Navy &amp; Gold</button>
+          <button type="button" class="preset-btn" data-preset="plum">Plum &amp; Blush</button>
+          <button type="button" class="preset-btn" id="restore-defaults">↺ Restore design defaults</button>
+        </div>
+        <div class="two-col">
+          <div class="field"><label>Primary colour (headings, buttons)</label><div class="color-input"><input type="color" id="set-brand-primary" value="#1E3A2F"><input id="set-brand-primary-hex" placeholder="#1E3A2F"></div></div>
+          <div class="field"><label>Secondary / accent colour</label><div class="color-input"><input type="color" id="set-brand-secondary" value="#2F6B4F"><input id="set-brand-secondary-hex" placeholder="#2F6B4F"></div></div>
+          <div class="field"><label>Highlight colour</label><div class="color-input"><input type="color" id="set-brand-accent" value="#A8C3A0"><input id="set-brand-accent-hex" placeholder="#A8C3A0"></div></div>
+          <div class="field"><label>Page background</label><div class="color-input"><input type="color" id="set-brand-bg" value="#F4F1E8"><input id="set-brand-bg-hex" placeholder="#F4F1E8"></div></div>
+          <div class="field"><label>Card surface</label><div class="color-input"><input type="color" id="set-brand-surface" value="#FFFFFF"><input id="set-brand-surface-hex" placeholder="#FFFFFF"></div></div>
+        </div>
+        <h3 style="margin-top:24px">Typography &amp; Component Shape</h3>
+        <p class="hint">These settings control typography and component shape.</p>
         <div class="two-col">
           <div class="field"><label>Button style</label><select id="set-button-style"><option value="pill">Pill (rounded)</option><option value="rounded">Rounded</option><option value="square">Square</option></select></div>
           <div class="field"><label>Heading font</label><select id="set-heading-font"><option value="serif">Serif (elegant)</option><option value="elegant">Georgia serif</option><option value="sans">Sans (modern)</option><option value="modern">Modern sans</option></select></div>
