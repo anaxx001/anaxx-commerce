@@ -1,12 +1,12 @@
 (function(){
 "use strict";
-var db=null,packages=[],discount={enabled:false,percent:0},schedule=null,country="NG",mounted=false;
+var db=null,packages=[],discount={enabled:false,percent:0},schedule=null,country="NG",mounted=false,restoringLegacy=false;
 var markets=[["NG","Nigeria","NGN"],["KE","Kenya","KES"],["GH","Ghana","GHS"],["AE","UAE","AED"],["SA","Saudi Arabia","SAR"],["ZA","South Africa","ZAR"]];
 var $=function(s,r){return (r||document).querySelector(s);};
 function parseObject(v){if(!v)return null;if(typeof v==="string"){try{return JSON.parse(v);}catch(e){return null;}}return typeof v==="object"?v:null;}
 function instant(v){if(!v)return NaN;if(typeof AnaxxOffers!=="undefined"&&AnaxxOffers.toInstant)return AnaxxOffers.toInstant(v);var s=String(v);if(/^\d{4}-\d\d-\d\d(?:T\d\d:\d\d(?::\d\d)?)?$/.test(s))s+="+01:00";return Date.parse(s);}
 function activeDiscount(){if(!discount.enabled)return 0;var pct=Number(discount.percent);if(!isFinite(pct)||pct<=0)return 0;var now=Date.now(),start=instant(discount.starts_at),end=instant(discount.ends_at);if(!isNaN(start)&&now<start)return 0;if(!isNaN(end)&&now>end)return 0;return Math.min(100,Math.max(0,pct));}
-function money(n,c){try{return new Intl.NumberFormat(undefined,{style:"currency",currency:c,maximumFractionDigits:0}).format(n);}catch(e){return c+" "+Math.round(n).toLocaleString();}}
+function money(n,c){try{return new Intl.NumberFormat("en-NG",{style:"currency",currency:c,maximumFractionDigits:0}).format(n);}catch(e){return c+" "+Math.round(n).toLocaleString();}}
 function rangeFromText(value){var matches=String(value||"").match(/\d[\d,]*(?:\.\d+)?/g)||[];if(matches.length<2)return null;return {min:Number(matches[0].replace(/,/g,"")),max:Number(matches[1].replace(/,/g,"")),currency:"NGN"};}
 function standardNairaBase(name){var periods=schedule&&Array.isArray(schedule.periods)?schedule.periods:[];var p=periods.find(function(x){return x&&String(x.kind).toLowerCase()==="standard"&&x.prices;});if(!p)return null;var n=String(name||"").toLowerCase(),raw=n.indexOf("starter")>-1?p.prices.starter:n.indexOf("growth")>-1?p.prices.growth:null;return rangeFromText(raw);}
 function packageRange(pkg){if(country==="NG")return standardNairaBase(pkg.name);var map=pkg.regional_prices||{},m=map[country];if(!m||m.min==null||m.max==null)return null;return {min:Number(m.min),max:Number(m.max),currency:m.currency||markets.find(function(x){return x[0]===country;})[2]};}
@@ -24,7 +24,7 @@ var pk=$("#po-kicker-text"),line=$("#po-line-text"),sub=$("#po-sub-text");if(pk)
 var foot=$("#pricing-footnote");if(foot)foot.textContent="All supported markets receive the same "+pct+"% discount. Final quotations depend on catalogue size and project requirements.";
 var countdown=$("#offer-countdown");if(countdown){if(discount.ends_at){countdown.hidden=false;countdown.style.display="";countdown.setAttribute("data-deadline",new Date(instant(discount.ends_at)).toISOString());}else{countdown.hidden=true;countdown.style.display="none";}}
 var cta=$("#holiday-cta");if(cta){var msg="Hello Anaxx Commerce, I saw the "+pct+"% global offer and would like to enquire about a storefront.";cta.setAttribute("data-wa-text",msg);var href=cta.getAttribute("href")||"";if(/wa\.me\/\d+/.test(href))cta.setAttribute("href",href.split("?")[0]+"?text="+encodeURIComponent(msg));}
-try{document.dispatchEvent(new CustomEvent("anaxx:offerchange"));}catch(e){}
+
 }
 function render(){
 var grid=$("#pricing-grid");if(!grid)return;
@@ -46,6 +46,6 @@ async function load(){db=window.AnaxxDB&&window.AnaxxDB.getClient();if(!db)retur
 var p=await db.from("pricing_packages").select("name,regional_prices").eq("status","published");if(p.error)throw p.error;packages=p.data||[];
 var s=await db.from("site_settings").select("key,value").in("key",["global_discount_schedule","offer_schedule"]);if(s.error)throw s.error;(s.data||[]).forEach(function(row){if(row.key==="global_discount_schedule")discount=parseObject(row.value)||discount;if(row.key==="offer_schedule")schedule=parseObject(row.value);});render();}
 function start(){if(mounted)return;mounted=true;var grid=$("#pricing-grid");if(grid){var mo=new MutationObserver(function(records){if(records.some(function(rec){return !(rec.target.closest&&rec.target.closest(".price"));}))render();});mo.observe(grid,{childList:true,subtree:true});}
-var tries=0,timer=setInterval(function(){tries++;if(window.AnaxxDB&&window.AnaxxDB.getClient()){clearInterval(timer);load().catch(function(e){if(window.console)console.warn("Market pricing unavailable:",e);});}if(tries>20)clearInterval(timer);},500);document.addEventListener("anaxx:offerchange",render);}
+var tries=0,timer=setInterval(function(){tries++;if(window.AnaxxDB&&window.AnaxxDB.getClient()){clearInterval(timer);load().catch(function(e){if(window.console)console.warn("Market pricing unavailable:",e);});}if(tries>20)clearInterval(timer);},500);document.addEventListener("anaxx:offerchange",function(){if(!restoringLegacy)render();});}
 document.addEventListener("DOMContentLoaded",start);setTimeout(start,900);
 })();
