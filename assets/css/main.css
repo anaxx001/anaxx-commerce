@@ -3404,3 +3404,151 @@ html[data-theme="light"] body{
 @media(prefers-reduced-motion:reduce){
   html[data-theme="light"] body{animation:none!important}
 }
+
+
+/* DESKTOP HEADER LAYOUT — final structural override
+   Keep the four primary navigation items centred in the header itself.
+   Brand stays left; WhatsApp and the theme switch stay right. */
+@media (min-width:861px){
+  .site-header .header-inner{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;
+    grid-template-areas:"brand navigation actions";
+    align-items:center!important;
+    justify-content:stretch!important;
+    gap:clamp(12px,1.5vw,22px)!important;
+    width:min(96%,1440px)!important;
+    min-height:78px;
+  }
+  .site-header .header-inner>.brand{
+    grid-area:brand!important;
+    justify-self:start!important;
+    min-width:0!important;
+    max-width:100%;
+  }
+  .site-header .header-inner>.main-nav{
+    grid-area:navigation!important;
+    justify-self:center!important;
+    display:flex!important;
+    position:static!important;
+    flex-direction:row!important;
+    flex-wrap:nowrap!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:clamp(12px,1.35vw,22px)!important;
+    width:max-content!important;
+    max-width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:visible!important;
+    max-height:none!important;
+    opacity:1!important;
+    visibility:visible!important;
+    transform:none!important;
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+  }
+  .site-header .main-nav>a,
+  .site-header .main-nav>.nav-more>summary{
+    display:inline-flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    width:auto!important;
+    min-height:42px!important;
+    margin:0!important;
+    padding:7px 0!important;
+    border:0!important;
+    background:transparent!important;
+    color:var(--c-ivory,#F5F1E8)!important;
+    white-space:nowrap!important;
+    font-size:clamp(.76rem,.88vw,.92rem)!important;
+    line-height:1.2!important;
+    opacity:1!important;
+    transform:none!important;
+    box-shadow:none!important;
+  }
+  html[data-theme="light"] .site-header .main-nav>a,
+  html[data-theme="light"] .site-header .main-nav>.nav-more>summary{
+    color:#F5F1E8!important;
+  }
+  .site-header .main-nav>.nav-more{
+    position:relative!important;
+    display:block!important;
+    width:auto!important;
+    flex:0 0 auto!important;
+  }
+  .site-header .main-nav>.nav-more>summary{
+    list-style:none!important;
+    cursor:pointer!important;
+    appearance:none!important;
+    -webkit-appearance:none!important;
+  }
+  .site-header .main-nav>.nav-more>summary::-webkit-details-marker{display:none!important}
+  .site-header .main-nav>.nav-more .nav-more-menu{
+    position:absolute!important;
+    top:calc(100% + 10px)!important;
+    right:0!important;
+    left:auto!important;
+    display:none;
+    min-width:238px!important;
+    width:max-content!important;
+    max-width:min(320px,80vw)!important;
+    padding:9px!important;
+    background:rgba(22,20,17,.98)!important;
+    border:1px solid rgba(192,131,80,.28)!important;
+    border-radius:13px!important;
+    box-shadow:0 22px 50px rgba(0,0,0,.42)!important;
+    z-index:80!important;
+  }
+  .site-header .main-nav>.nav-more[open] .nav-more-menu{display:grid!important}
+  .site-header .main-nav>.nav-more .nav-more-menu a{
+    display:flex!important;
+    width:100%!important;
+    min-height:42px!important;
+    padding:9px 12px!important;
+    color:rgba(245,241,232,.94)!important;
+    white-space:normal!important;
+    border:0!important;
+    background:transparent!important;
+  }
+  .site-header .header-inner>.header-actions{
+    grid-area:actions!important;
+    justify-self:end!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:flex-end!important;
+    gap:10px!important;
+    width:max-content!important;
+    margin:0!important;
+    padding:0!important;
+    min-width:0!important;
+    opacity:1!important;
+    visibility:visible!important;
+  }
+  .site-header .header-actions #header-whatsapp-btn,
+  .site-header .header-actions #theme-toggle{
+    display:inline-flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    visibility:visible!important;
+    opacity:1!important;
+    position:relative!important;
+    flex:0 0 auto!important;
+  }
+  .site-header .nav-toggle{display:none!important;visibility:hidden!important}
+}
+@media (min-width:861px) and (max-width:1100px){
+  .site-header .header-inner{gap:10px!important}
+  .site-header .brand{gap:7px!important}
+  .site-header .brand img{width:34px!important;height:34px!important;flex-basis:34px!important}
+  .site-header #brand-name{font-size:.96rem!important}
+  .site-header .main-nav{gap:clamp(9px,1vw,12px)!important}
+  .site-header .main-nav>a,
+  .site-header .main-nav>.nav-more>summary{font-size:.76rem!important}
+  .site-header .header-actions{gap:7px!important}
+  .site-header .header-wa{width:40px!important;height:40px!important;padding:0!important}
+  .site-header .header-wa-label{display:none!important}
+  .site-header .theme-toggle{width:40px!important;height:40px!important}
+}
