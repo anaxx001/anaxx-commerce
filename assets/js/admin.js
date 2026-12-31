@@ -273,6 +273,7 @@
     if (view === "dashboard") renderDashboard();
     if (view === "enquiries") renderEnquiries();
     if (view === "intakes") { renderIntakes(); loadIntakes().then(renderIntakes); }
+    if (view === "prospects" && window.AnaxxProspectsAdmin) window.AnaxxProspectsAdmin.load();
     if (view === "support") {
       ["support-status-filter","support-priority-filter","support-store-filter","support-category-filter"].forEach(function(id){var el=$("#"+id);if(el)el.onchange=renderSupportTickets;});
       loadSupportTickets().then(function(){
