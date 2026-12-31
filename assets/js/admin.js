@@ -291,6 +291,7 @@
     if (view === "testimonials") renderTestimonials();
     if (view === "navigation") renderNavSocial();
     if (view === "media") renderMedia();
+    if (view === "themes") renderThemes();
     if (view === "settings") renderSettings();
     if (view === "revisions") renderRevisions();
     if (view === "stores") renderStores();
@@ -1555,6 +1556,47 @@
     if (img) img.src = src;
     if (note) note.textContent = url ? "Current photo (uploaded to storage)." : "Current photo: the bundled headshot. Upload to replace it.";
   }
+  /* ---------- Public website themes ---------- */
+  var PUBLIC_SITE_THEMES = [
+    { id: "copper-gold", name: "Copper Gold", description: "The existing Anaxx signature palette: warm ivory, deep charcoal, copper and champagne." },
+    { id: "off-white-deep-night", name: "Off-White / Deep Night", description: "A cleaner off-white light mode paired with a true jet-black dark mode and restrained copper/champagne accents." }
+  ];
+  function renderThemes() {
+    var host = $("#public-theme-options");
+    if (!host) return;
+    var active = cache.settings.public_site_theme === "off-white-deep-night" ? "off-white-deep-night" : "copper-gold";
+    var current = $("#public-theme-current");
+    if (current) current.textContent = "Active: " + (active === "copper-gold" ? "Copper Gold" : "Off-White / Deep Night");
+    host.innerHTML = PUBLIC_SITE_THEMES.map(function (theme) {
+      var isActive = active === theme.id;
+      var cls = theme.id === "copper-gold" ? "theme-preview-copper" : "theme-preview-night";
+      return '<article class="public-theme-card' + (isActive ? ' is-active' : '') + '">' +
+        '<div class="theme-preview ' + cls + '" aria-hidden="true"><div class="tp-top"><i></i><i></i><i></i></div><div class="tp-copy"><b></b><span></span><span></span><em></em></div><div class="tp-bottom"><i></i><i></i><i></i></div></div>' +
+        '<div class="theme-card-copy"><div><h3>' + esc(theme.name) + '</h3><p>' + esc(theme.description) + '</p></div><span class="theme-status">' + (isActive ? 'Active' : 'Available') + '</span></div>' +
+        '<div class="theme-card-modes"><span>Light mode</span><span>Dark mode</span></div>' +
+        '<button type="button" class="btn ' + (isActive ? 'btn-outline' : 'btn-primary') + ' btn-block" data-theme-choice="' + esc(theme.id) + '"' + (isActive ? ' disabled aria-pressed="true"' : ' aria-pressed="false"') + '>' + (isActive ? 'Currently active' : 'Set as active theme') + '</button></article>';
+    }).join("");
+    Array.prototype.forEach.call(host.querySelectorAll("[data-theme-choice]"), function (button) {
+      button.addEventListener("click", function () { savePublicSiteTheme(button.getAttribute("data-theme-choice")); });
+    });
+  }
+  async function savePublicSiteTheme(themeId) {
+    if (!PUBLIC_SITE_THEMES.some(function (x) { return x.id === themeId; })) return;
+    if (!db) { toast("Not connected. Reload the admin console and try again."); return; }
+    var buttons = $$("#public-theme-options [data-theme-choice]");
+    buttons.forEach(function (b) { b.disabled = true; });
+    try {
+      var result = await db.from("site_settings").upsert({ key: "public_site_theme", value: themeId }, { onConflict: "key" });
+      if (result.error) throw result.error;
+      cache.settings.public_site_theme = themeId;
+      renderThemes();
+      toast("Public website theme updated.");
+    } catch (error) {
+      buttons.forEach(function (b) { b.disabled = false; });
+      toast("Theme was not saved: " + ((error && error.message) || "unknown error"));
+    }
+  }
+
   function renderSettings() {
     var s = cache.settings;
     $("#set-business").value = s.business_name || "";
@@ -1594,11 +1636,6 @@
     $("#set-favicon").value = s.favicon_url || "";
     $("#set-og").value = s.og_image_url || "";
     var d = DESIGN_PRESETS.classic;
-    $("#set-brand-primary").value = s.brand_primary || d.brand_primary; $("#set-brand-primary-hex").value = s.brand_primary || d.brand_primary;
-    $("#set-brand-secondary").value = s.brand_secondary || d.brand_secondary; $("#set-brand-secondary-hex").value = s.brand_secondary || d.brand_secondary;
-    $("#set-brand-accent").value = s.brand_accent || d.brand_accent; $("#set-brand-accent-hex").value = s.brand_accent || d.brand_accent;
-    $("#set-brand-bg").value = s.brand_bg || d.brand_bg; $("#set-brand-bg-hex").value = s.brand_bg || d.brand_bg;
-    $("#set-brand-surface").value = s.brand_surface || d.brand_surface; $("#set-brand-surface-hex").value = s.brand_surface || d.brand_surface;
     $("#set-button-style").value = s.button_style || d.button_style;
     $("#set-heading-font").value = s.heading_font || d.heading_font;
     $("#set-body-font").value = s.body_font || d.body_font;
@@ -1749,11 +1786,6 @@
       whatsapp_number: $("#set-whatsapp").value, email: $("#set-email").value, address: $("#set-address").value,
       seo_title: $("#set-seo-title").value, seo_description: $("#set-seo-desc").value,
       logo_url: $("#set-logo").value, favicon_url: $("#set-favicon").value, og_image_url: $("#set-og").value,
-      brand_primary: $("#set-brand-primary-hex").value || $("#set-brand-primary").value,
-      brand_secondary: $("#set-brand-secondary-hex").value || $("#set-brand-secondary").value,
-      brand_accent: $("#set-brand-accent-hex").value || $("#set-brand-accent").value,
-      brand_bg: $("#set-brand-bg-hex").value || $("#set-brand-bg").value,
-      brand_surface: $("#set-brand-surface-hex").value || $("#set-brand-surface").value,
       button_style: $("#set-button-style").value, heading_font: $("#set-heading-font").value,
       body_font: $("#set-body-font").value, border_radius: String(radiusValue)
     };
@@ -5794,37 +5826,6 @@
       } catch (err) { toast("Error: " + err.message); }
       this.value = "";
     });
-    /* Design presets + restore */
-    $$(".preset-btn[data-preset]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var p = DESIGN_PRESETS[b.getAttribute("data-preset")]; if (!p) return;
-        $("#set-brand-primary").value = p.brand_primary; $("#set-brand-primary-hex").value = p.brand_primary;
-        $("#set-brand-secondary").value = p.brand_secondary; $("#set-brand-secondary-hex").value = p.brand_secondary;
-        $("#set-brand-accent").value = p.brand_accent; $("#set-brand-accent-hex").value = p.brand_accent;
-        $("#set-brand-bg").value = p.brand_bg; $("#set-brand-bg-hex").value = p.brand_bg;
-        $("#set-brand-surface").value = p.brand_surface; $("#set-brand-surface-hex").value = p.brand_surface;
-        $("#set-button-style").value = p.button_style; $("#set-heading-font").value = p.heading_font;
-        $("#set-body-font").value = p.body_font; $("#set-border-radius").value = p.border_radius;
-        toast("Preset applied — click Save settings to publish.");
-      });
-    });
-    var restoreBtn = $("#restore-defaults");
-    if (restoreBtn) restoreBtn.addEventListener("click", function () {
-      var p = DESIGN_PRESETS.classic;
-      $("#set-brand-primary").value = p.brand_primary; $("#set-brand-primary-hex").value = p.brand_primary;
-      $("#set-brand-secondary").value = p.brand_secondary; $("#set-brand-secondary-hex").value = p.brand_secondary;
-      $("#set-brand-accent").value = p.brand_accent; $("#set-brand-accent-hex").value = p.brand_accent;
-      $("#set-brand-bg").value = p.brand_bg; $("#set-brand-bg-hex").value = p.brand_bg;
-      $("#set-brand-surface").value = p.brand_surface; $("#set-brand-surface-hex").value = p.brand_surface;
-      $("#set-button-style").value = p.button_style; $("#set-heading-font").value = p.heading_font;
-      $("#set-body-font").value = p.body_font; $("#set-border-radius").value = p.border_radius;
-      toast("Defaults restored — click Save settings to publish.");
-    });
-    syncColorPair("#set-brand-primary", "#set-brand-primary-hex");
-    syncColorPair("#set-brand-secondary", "#set-brand-secondary-hex");
-    syncColorPair("#set-brand-accent", "#set-brand-accent-hex");
-    syncColorPair("#set-brand-bg", "#set-brand-bg-hex");
-    syncColorPair("#set-brand-surface", "#set-brand-surface-hex");
     /* Dark/light toggle (shared localStorage key with public site) */
     var themeBtn = $("#theme-toggle");
     if (themeBtn) {
