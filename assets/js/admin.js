@@ -1363,8 +1363,8 @@
         var ticketId = payload && payload.new && payload.new.ticket_id;
         if (ticketId && ticketId === activeClientSupportId) refreshClientSupportHistory(ticketId);
       })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "client_project_support_tickets" }, function() {
-        loadClientSupportTickets().then(renderClientSupportTickets);
+      .on("postgres_changes", { event: "*", schema: "public", table: "client_project_support_tickets" }, function() {
+        loadClientSupportTickets().then(function(){renderClientSupportTickets();refreshAdminAttentionCount();});
       })
       .subscribe();
   }
