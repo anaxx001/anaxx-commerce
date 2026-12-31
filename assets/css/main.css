@@ -3931,3 +3931,16 @@ html[data-theme="light"] .site-header:not(.site-header--light):not(.intake-heade
     -webkit-text-fill-color:#E8BD91!important;
   }
 }
+
+
+/* 2026-12-31 SITE-WIDE PREMIUM FINISH — shared across public, programme and client-pack pages. */
+.brand img,.site-header .brand img,.bp-brand img,.portal-brand img,#brand-logo{object-fit:contain!important;object-position:center!important;border-radius:50%!important;background:#0B0A09!important;aspect-ratio:1/1!important;}
+.btn,.bp-btn,.portal-btn,.primary,.quiet,.back-link,.pack-copy{border-radius:999px;}
+.btn{font-weight:750;letter-spacing:.005em;box-shadow:0 5px 15px rgba(28,27,24,.08);}
+.btn:focus-visible,.bp-btn:focus-visible,.portal-btn:focus-visible{outline:2px solid var(--bronze-2);outline-offset:3px;}
+.btn-row{align-items:center;}
+.card,.panel,.bp-card,.portal-card{border-radius:20px;}
+input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]),select,textarea{border-radius:12px;}
+.badge,.chip,.bp-chip,.portal-chip,.hero-badge{border-radius:999px;}
+@media(prefers-reduced-motion:no-preference){.card,.bp-card,.portal-card{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}.card:hover,.bp-card:hover,.portal-card:hover{transform:translateY(-2px);}}
+@media(prefers-reduced-motion:reduce){.card,.bp-card,.portal-card,.btn{transition:none!important;}}
