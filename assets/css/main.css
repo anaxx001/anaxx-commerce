@@ -3680,3 +3680,34 @@ html[data-theme="dark"] .site-header .theme-toggle{
     background-color:transparent!important;
   }
 }
+
+
+/* LIGHT THEME HEADER CONTRAST FIX.
+   Keep navigation and wordmark dark on the light glass surface at every width.
+   Earlier desktop overrides incorrectly forced ivory text in light mode. */
+html[data-theme="light"] .site-header .brand,
+html[data-theme="light"] .site-header .brand #brand-name,
+html[data-theme="light"] .site-header #brand-name{
+  color:#30271F!important;
+  -webkit-text-fill-color:#30271F!important;
+  text-shadow:none!important;
+  opacity:1!important;
+}
+html[data-theme="light"] .site-header #brand-tagline{
+  color:#76512F!important;
+  opacity:1!important;
+}
+html[data-theme="light"] .site-header .main-nav>a,
+html[data-theme="light"] .site-header .main-nav>.nav-more>summary,
+html[data-theme="light"] .site-header .nav-more>summary{
+  color:#393229!important;
+  -webkit-text-fill-color:#393229!important;
+  opacity:1!important;
+}
+html[data-theme="light"] .site-header .main-nav>a:hover,
+html[data-theme="light"] .site-header .main-nav>a.active,
+html[data-theme="light"] .site-header .main-nav>.nav-more>summary:hover,
+html[data-theme="light"] .site-header .nav-more>summary:hover{
+  color:#80552E!important;
+  -webkit-text-fill-color:#80552E!important;
+}
