@@ -4202,3 +4202,16 @@ html[data-theme="dark"] #main > .section > .container[style*="max-width:820px"] 
   #main > .section > .container[style*="max-width:820px"]{padding-top:28px}
   #main > .section > .container[style*="max-width:820px"]>h2{margin-top:28px}
 }
+
+/* Form controls on the referral landing pages use programme-specific wrappers. */
+.ref-card input:not([type=checkbox]):not([type=radio]),
+.ref-card textarea,.ref-card select,
+.bp-field input,.bp-field select,.bp-field textarea{
+  width:100%;border-radius:12px;min-height:48px;
+}
+.ref-card input:focus,.ref-card textarea:focus,.ref-card select:focus,
+.bp-field input:focus,.bp-field select:focus,.bp-field textarea:focus{
+  outline:2px solid rgba(192,131,80,.28);outline-offset:1px;border-color:#B77A49;
+}
+.ref-terms,.bp-terms{border-radius:20px}
+.ref-hero,.bp-hero{isolation:isolate}
