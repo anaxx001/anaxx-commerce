@@ -1795,3 +1795,9 @@ html[data-theme="dark"] .admin-shell .panel-head{background:rgba(24,21,16,.72)!i
 .theme-card-modes span{padding:5px 9px;border-radius:7px;background:rgba(255,255,255,.045)}
 .theme-page-foot{margin-top:18px}
 @media(max-width:720px){.public-theme-grid{grid-template-columns:1fr}.theme-page-heading{display:block}.theme-live-pill{margin-top:12px}}
+
+/* Private prospect pipeline */
+#prospect-editor[hidden]{display:none!important}
+.prospect-due-over{color:#ff9b8e;font-weight:700}
+.prospect-due-today{color:#e2bd79;font-weight:700}
+#prospect-form-message{margin-top:10px}
