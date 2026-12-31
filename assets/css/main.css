@@ -3711,3 +3711,75 @@ html[data-theme="light"] .site-header .nav-more>summary:hover{
   color:#80552E!important;
   -webkit-text-fill-color:#80552E!important;
 }
+
+
+/* FINAL LIGHT-MODE HEADER + MOTION CORRECTION
+   The old desktop rule at 3472 forced ivory navigation text in light mode.
+   This block deliberately wins over all earlier header declarations. */
+@media(min-width:861px){
+  html[data-theme="light"] .site-header .header-inner>.main-nav,
+  html[data-theme="light"] .site-header .header-inner>.main-nav.open{
+    background:transparent!important;
+    background-color:transparent!important;
+    background-image:none!important;
+    border:0!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+  html[data-theme="light"] .site-header .header-inner>.main-nav>a,
+  html[data-theme="light"] .site-header .header-inner>.main-nav>.nav-more,
+  html[data-theme="light"] .site-header .header-inner>.main-nav>.nav-more>summary,
+  html[data-theme="light"] .site-header .header-inner>.main-nav>a.nav-cta{
+    color:#342B23!important;
+    -webkit-text-fill-color:#342B23!important;
+    background:transparent!important;
+    background-color:transparent!important;
+    background-image:none!important;
+    border:0!important;
+    box-shadow:none!important;
+    text-shadow:none!important;
+    opacity:1!important;
+  }
+  html[data-theme="light"] .site-header .header-inner>.main-nav>a:hover,
+  html[data-theme="light"] .site-header .header-inner>.main-nav>a.active,
+  html[data-theme="light"] .site-header .header-inner>.main-nav>.nav-more>summary:hover{
+    color:#80552E!important;
+    -webkit-text-fill-color:#80552E!important;
+    background:transparent!important;
+  }
+}
+html[data-theme="light"] .site-header .brand,
+html[data-theme="light"] .site-header .brand #brand-name,
+html[data-theme="light"] .site-header #brand-name,
+html[data-theme="light"] .site-header .brand span#brand-name{
+  color:#30271F!important;
+  -webkit-text-fill-color:#30271F!important;
+  opacity:1!important;
+  visibility:visible!important;
+  mix-blend-mode:normal!important;
+  filter:none!important;
+  text-shadow:0 1px 0 rgba(255,255,255,.22)!important;
+}
+html[data-theme="light"] .site-header #brand-tagline{
+  color:#76512F!important;
+  -webkit-text-fill-color:#76512F!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+
+/* Make the previously authored light-mode aurora perceptible without
+   changing layout or obscuring content. */
+html[data-theme="light"] body{
+  background-color:#FAF7F1!important;
+  background-image:
+    radial-gradient(ellipse 58% 38% at 4% 12%,rgba(22,31,52,.12),transparent 72%),
+    radial-gradient(ellipse 50% 36% at 94% 42%,rgba(34,28,25,.085),transparent 74%),
+    radial-gradient(ellipse 48% 34% at 52% 96%,rgba(94,66,43,.085),transparent 76%),
+    radial-gradient(ellipse 34% 26% at 68% 8%,rgba(201,169,106,.15),transparent 78%)!important;
+  background-size:190% 190%,180% 180%,200% 200%,170% 170%!important;
+  animation:anaxxBrightNebula 34s ease-in-out infinite alternate!important;
+}
+@media(prefers-reduced-motion:reduce){
+  html[data-theme="light"] body{animation:none!important}
+}
