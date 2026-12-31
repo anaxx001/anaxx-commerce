@@ -4,6 +4,17 @@ var db=window.AnaxxDB&&window.AnaxxDB.getClient(),user=null,tickets=[],active=nu
 var $=function(s){return document.querySelector(s)};
 var esc=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
 var notice=function(s,m){var e=$(s);if(e)e.textContent=m||""};
+async function applyPortalBranding(){
+ if(!db)return;
+ var r=await db.from("site_settings").select("key,value").in("key",["logo_url","business_name"]);
+ if(r.error)return;
+ var settings={};(r.data||[]).forEach(function(x){settings[x.key]=x.value});
+ var configured=String(settings.logo_url||"").trim().toLowerCase();
+ if(configured&&!configured.endsWith("anaxx-logo.jpg")&&!configured.endsWith("anaxx-logo-sm.jpg")){
+   var logo=$(".support-brand img");if(logo)logo.src=settings.logo_url;
+ }
+ var name=$(".support-brand strong");if(name&&settings.business_name)name.textContent=settings.business_name;
+}
 var date=function(v){try{return new Intl.DateTimeFormat("en-NG",{dateStyle:"medium",timeStyle:"short"}).format(new Date(v))}catch(e){return ""}};
 function showAuth(){ $("#auth-panel").hidden=false;$("#inbox-panel").hidden=true; }
 function showInbox(){ $("#auth-panel").hidden=true;$("#inbox-panel").hidden=false;$("#signed-in-email").textContent=user.email||"";loadTickets();}
@@ -69,6 +80,7 @@ $("#ticket-form").addEventListener("submit",async function(e){
  $("#ticket-modal").hidden=true;this.reset();await loadTickets();await openTicket(r.data.id);
 });
 $("#signout-button").addEventListener("click",async function(){cleanChannel();await db.auth.signOut();user=null;tickets=[];active=null;showAuth()});
+applyPortalBranding();
 if(!db){notice("#auth-notice","Support sign-in is unavailable right now. Please contact us through the main website.");}
 else{
  db.auth.getSession().then(function(r){user=r.data.session&&r.data.session.user;if(user)showInbox();else showAuth()});
