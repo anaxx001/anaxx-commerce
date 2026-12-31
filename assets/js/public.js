@@ -336,49 +336,18 @@
   }
   function renderPortfolio() {
     var el = $("#portfolio-grid"); if (!el) return;
-    /* The home page ships the demo gallery as hand-built, image-led cards in
-       index.html, one per demo storefront that is actually live. Those cards are
-       the source of truth there, so the database renderer stays out of it
-       instead of overwriting them. Other pages/previews keep the renderer. */
-    if (el.hasAttribute("data-static-cards")) return;
-    var items = state.portfolio.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+    /* Demo Stores admin is the source of truth for the public gallery. */
+    var items = state.portfolio.filter(function (p) {
+      return p.is_demo === true && (state.preview || p.status === "published");
+    }).slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
     if (!items.length) { el.innerHTML = ""; return; }
-    /* v8 showcase cards. Each project is previewed as a mini storefront in the
-       brand's own palette, built from data we already store (title, tier,
-       category). Nothing is invented: the tiles and the "bar" are pure CSS
-       placeholders, and a demo card always carries its DEMONSTRATION tag. */
     el.innerHTML = items.map(function (p) {
-      var brand = brandKey(p);
-      var tier = tierOf(p);
-      var mark = (p.wordmark || p.title || "").toUpperCase();
-      var demo = p.is_demo ? '<span class="demo-tag">DEMONSTRATION</span>' : "";
-      var draft = state.preview && p.status === "draft" ? '<span class="draft-badge">DRAFT</span>' : "";
-      var tierChip = tier ? '<span class="showcase-tier">' + esc(tier) + "</span>" : "";
-      /* A project that has a real screenshot shows that screenshot, clean.
-         One that does not gets the CSS storefront sketch below, so no card
-         is ever an empty box and nothing is faked over a real photo. */
-      var preview = p.image_url
-        ? '<div class="showcase-preview showcase-shot">' +
-            '<img src="' + esc(p.image_url) + '" alt="' + esc(p.title) + ' storefront preview" loading="lazy">' +
-          "</div>"
-        : '<div class="showcase-preview" data-brand="' + esc(brand) + '">' +
-            '<div class="showcase-wordmark">' + esc(mark) + "</div>" +
-            '<div class="showcase-tiles"><span class="showcase-tile"></span><span class="showcase-tile"></span><span class="showcase-tile"></span></div>' +
-            '<div class="showcase-bar">Order on WhatsApp</div>' +
-          "</div>";
-      var projectUrl = p.project_url || "";
-      /* A project with no live URL gets no link at all: this section never
-         advertises something that does not open. */
-      var link = projectUrl
-        ? '<a class="showcase-link" href="' + esc(projectUrl) + '" target="_blank" rel="noopener">Open the live demo <span class="arrow">→</span></a>'
-        : "";
-      return '<article class="showcase reveal" data-brand="' + esc(brand) + '">' + preview +
-        '<div class="showcase-body">' +
-          '<div class="showcase-tags">' + tierChip + demo + draft + "</div>" +
-          "<h3>" + esc(p.title) + "</h3>" +
-          (p.category ? '<p class="showcase-cat">' + esc(p.category) + "</p>" : "") +
-          "<p>" + esc(p.description || "") + "</p>" + link +
-        "</div></article>";
+      var brand = brandKey(p), tier = tierOf(p);
+      var featured = p.is_featured ? '<span class="dc-featured">Featured</span>' : "";
+      var tierHtml = tier ? '<span class="dc-tier">' + esc(tier) + '</span>' : "";
+      var image = p.image_url ? '<img src="' + esc(p.image_url) + '" alt="' + esc(p.title) + ' demonstration storefront" width="800" height="1000" loading="lazy" decoding="async">' : '<div class="dc-image-fallback" data-brand="' + esc(brand) + '">' + esc(p.title) + '</div>';
+      var link = p.project_url ? '<span class="dc-open">Open the demo <span aria-hidden="true">→</span></span>' : "";
+      return '<a class="demo-card" href="' + (p.project_url ? esc(p.project_url) : '#portfolio') + '"' + (p.project_url ? ' target="_blank" rel="noopener"' : '') + '><div class="dc-media">' + tierHtml + featured + image + '</div><div class="dc-body"><p class="dc-cat">' + esc(p.category || "") + '</p><p class="dc-name">' + esc(p.title) + '</p><p class="dc-line">' + esc(p.description || "") + '</p>' + link + '</div></a>';
     }).join("");
   }
   /* Which stored price range belongs to this card. The schedule row names the
