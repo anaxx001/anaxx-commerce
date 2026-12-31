@@ -1771,7 +1771,7 @@ html[data-theme="dark"] .admin-shell .panel-head{background:rgba(24,21,16,.72)!i
 .public-theme-card.is-active{border-color:var(--admin-accent,#c69b67);box-shadow:0 0 0 1px rgba(198,155,103,.18)}
 .theme-preview{height:154px;border-radius:11px;overflow:hidden;padding:13px;display:flex;flex-direction:column;justify-content:space-between}
 .theme-preview-copper{background:linear-gradient(135deg,#FAF7F1,#EDE5D8);color:#1C1B18}
-.theme-preview-night{background:linear-gradient(135deg,#F7F6F1 0 49%,#050505 49% 100%);color:#171717}
+.theme-preview-night{background:linear-gradient(135deg,#F4F6F8 0 49%,#090D12 49% 100%);color:#17212B}
 .tp-top{height:22px;display:flex;gap:5px;align-items:center;border-bottom:1px solid rgba(130,100,65,.2);padding-bottom:8px}
 .tp-top i{width:8px;height:8px;border-radius:50%;background:#A67C44}
 .tp-copy{display:grid;gap:7px;max-width:75%}
@@ -1781,12 +1781,12 @@ html[data-theme="dark"] .admin-shell .panel-head{background:rgba(24,21,16,.72)!i
 .tp-copy em{height:17px;width:64px;border-radius:999px;background:linear-gradient(90deg,#A67C44,#C9A96A);margin-top:2px}
 .tp-bottom{display:flex;gap:6px}
 .tp-bottom i{height:24px;flex:1;border-radius:5px;background:rgba(255,255,255,.65);border:1px solid rgba(166,124,68,.25)}
-.theme-preview-night .tp-top{border-color:rgba(255,255,255,.12)}
-.theme-preview-night .tp-top i{background:#C08350}
-.theme-preview-night .tp-copy b{background:#F3EEE5}
-.theme-preview-night .tp-copy span{background:rgba(243,238,229,.28)}
-.theme-preview-night .tp-copy em{background:linear-gradient(90deg,#C08350,#E8BD91)}
-.theme-preview-night .tp-bottom i{background:#101010;border-color:#303030}
+.theme-preview-night .tp-top{border-color:rgba(82,125,153,.28)}
+.theme-preview-night .tp-top i{background:#527D99}
+.theme-preview-night .tp-copy b{background:#EAF0F5}
+.theme-preview-night .tp-copy span{background:rgba(234,240,245,.28)}
+.theme-preview-night .tp-copy em{background:linear-gradient(90deg,#34566F,#8EABC0)}
+.theme-preview-night .tp-bottom i{background:#111923;border-color:#293846}
 .theme-card-copy{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:15px 0 9px}
 .theme-card-copy h3{font-size:1.04rem;margin:0 0 5px}
 .theme-card-copy p{font-size:.84rem;line-height:1.5;color:var(--admin-muted,#aaa);margin:0}
