@@ -59,4 +59,4 @@ $$;
 -- while that lead is still open. Additive and idempotent.
 create unique index if not exists business_partner_referrals_open_lead_uidx
   on public.business_partner_referrals (partner_id, lower(btrim(business_name)))
-  where status in ('new', 'open', 'contacted', 'in_review', 'pending');
+  where status in ('new', 'contacted', 'qualified');
