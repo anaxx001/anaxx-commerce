@@ -3073,3 +3073,210 @@ html[data-theme="dark"] #anaxx-market-picker .market-note{color:rgba(245,241,232
   #anaxx-market-picker select{height:48px;font-size:.92rem}
   #anaxx-market-picker .market-note{font-size:.73rem}
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ANAXX GLASS SYSTEM — shared public-site surface language
+   Applied centrally so every page loading main.css receives the same finish.
+   ═══════════════════════════════════════════════════════════════════════ */
+:root{
+  --anaxx-glass-light:rgba(255,253,249,.72);
+  --anaxx-glass-dark:rgba(34,30,24,.68);
+  --anaxx-glass-line-light:rgba(122,90,46,.18);
+  --anaxx-glass-line-dark:rgba(224,169,109,.18);
+  --anaxx-glass-blur:blur(18px) saturate(145%);
+}
+body{
+  background:
+    radial-gradient(ellipse at 8% 5%,rgba(201,169,106,.10),transparent 34rem),
+    radial-gradient(ellipse at 92% 26%,rgba(166,124,68,.07),transparent 38rem),
+    var(--ivory);
+}
+html[data-theme="dark"] body{
+  background:
+    radial-gradient(ellipse at 8% 5%,rgba(201,169,106,.10),transparent 34rem),
+    radial-gradient(ellipse at 92% 26%,rgba(192,131,80,.07),transparent 38rem),
+    var(--ivory);
+}
+.site-header{
+  background:rgba(20,18,15,.78);
+  border-bottom:1px solid rgba(224,169,109,.2);
+  -webkit-backdrop-filter:blur(22px) saturate(155%);
+  backdrop-filter:blur(22px) saturate(155%);
+  box-shadow:0 10px 32px rgba(0,0,0,.14);
+}
+html[data-theme="light"] .site-header{
+  background:rgba(255,253,249,.84);
+  border-bottom-color:rgba(122,90,46,.2);
+  box-shadow:0 10px 30px rgba(50,39,22,.07);
+}
+.card,.form-card,.faq-item,.step,.mission-box,.storefront-mock,
+.content-error .content-error-box,.portfolio-card,.price-card,
+#anaxx-market-picker.market-picker{
+  background:var(--anaxx-glass-light);
+  border-color:var(--anaxx-glass-line-light);
+  -webkit-backdrop-filter:var(--anaxx-glass-blur);
+  backdrop-filter:var(--anaxx-glass-blur);
+  box-shadow:0 14px 38px rgba(40,31,18,.075),inset 0 1px 0 rgba(255,255,255,.58);
+}
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .form-card,
+html[data-theme="dark"] .faq-item,
+html[data-theme="dark"] .step,
+html[data-theme="dark"] .mission-box,
+html[data-theme="dark"] .storefront-mock,
+html[data-theme="dark"] .content-error .content-error-box,
+html[data-theme="dark"] .portfolio-card,
+html[data-theme="dark"] .price-card,
+html[data-theme="dark"] #anaxx-market-picker.market-picker{
+  background:var(--anaxx-glass-dark);
+  border-color:var(--anaxx-glass-line-dark);
+  box-shadow:0 16px 42px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.045);
+}
+.card,.form-card,.faq-item,.step,.mission-box,.storefront-mock,.price-card{
+  border-radius:var(--radius-lg);
+}
+.faq-item{overflow:hidden}
+.faq-q:hover{background:rgba(192,131,80,.08)}
+html[data-theme="dark"] .faq-q:hover{background:rgba(224,169,109,.08)}
+.mock-card{background:rgba(255,255,255,.58);border-color:rgba(122,90,46,.16)}
+html[data-theme="dark"] .mock-card{background:rgba(255,255,255,.045);border-color:rgba(224,169,109,.14)}
+.section-sand,.section-bronze{
+  background-image:linear-gradient(135deg,rgba(255,255,255,.22),rgba(201,169,106,.06));
+}
+html[data-theme="dark"] .section-sand,
+html[data-theme="dark"] .section-bronze{
+  background-image:linear-gradient(135deg,rgba(255,255,255,.025),rgba(192,131,80,.045));
+}
+.nav-more-menu{
+  -webkit-backdrop-filter:blur(22px) saturate(155%);
+  backdrop-filter:blur(22px) saturate(155%);
+}
+html[data-theme="light"] .site-header .brand,
+html[data-theme="light"] .site-header #brand-name{
+  color:#211E19!important;
+  opacity:1!important;
+  text-shadow:0 1px 0 rgba(255,255,255,.45);
+}
+html[data-theme="light"] .site-header #brand-tagline{
+  color:#79552F!important;
+  opacity:1!important;
+}
+html[data-theme="light"] .site-header .main-nav>a,
+html[data-theme="light"] .site-header .nav-more>summary{
+  color:#29251F!important;
+  opacity:1!important;
+}
+html[data-theme="light"] .site-header .nav-more>summary svg{color:#875B32!important}
+html[data-theme="light"] .site-header .nav-more-menu{
+  background:rgba(255,253,249,.97)!important;
+  border-color:rgba(122,90,46,.22)!important;
+  box-shadow:0 20px 48px rgba(39,30,17,.16)!important;
+}
+html[data-theme="light"] .site-header .nav-more-menu a{
+  color:#29251F!important;
+  opacity:1!important;
+}
+html[data-theme="light"] .site-header .nav-more-menu a:hover{
+  color:#754A24!important;
+  background:rgba(166,124,68,.12)!important;
+}
+/* Desktop: enforce one predictable three-zone header. The previous stacked
+   flex/order rules conflicted between 860px and 1023px and could scramble it. */
+@media(min-width:1024px){
+  .site-header .header-inner{
+    display:grid!important;
+    grid-template-columns:minmax(190px,auto) minmax(0,1fr) auto;
+    align-items:center;
+    gap:clamp(14px,1.8vw,26px);
+    min-height:80px;
+  }
+  .site-header .brand{grid-column:1;grid-row:1;order:initial;min-width:0}
+  .site-header .main-nav{
+    grid-column:2;grid-row:1;order:initial;
+    display:flex!important;position:static!important;
+    width:auto;min-width:0;max-width:none;
+    flex:initial;justify-content:center;align-items:center;
+    flex-direction:row!important;flex-wrap:nowrap;gap:clamp(14px,1.65vw,25px);
+    margin:0;padding:0;overflow:visible;max-height:none;
+    background:transparent!important;border:0;box-shadow:none;
+    opacity:1;visibility:visible;transform:none;
+  }
+  .site-header .main-nav>a,
+  .site-header .nav-more>summary{
+    flex:0 0 auto;white-space:nowrap;font-size:clamp(.8rem,.9vw,.92rem);
+    min-height:42px;padding:8px 0!important;
+  }
+  .site-header .header-actions{
+    grid-column:3;grid-row:1;order:initial;
+    display:flex;align-items:center;justify-content:flex-end;
+    gap:10px;margin:0;flex:0 0 auto;
+  }
+  .site-header .nav-toggle{display:none!important}
+}
+@media(min-width:1024px) and (max-width:1199px){
+  .site-header .header-inner{grid-template-columns:minmax(178px,auto) minmax(0,1fr) auto;gap:12px}
+  .site-header .brand{gap:8px}
+  .site-header #brand-name{font-size:1.08rem}
+  .site-header .brand img{width:38px;height:38px;min-width:38px;flex-basis:38px}
+  .site-header .main-nav{gap:clamp(10px,1.1vw,14px)}
+  .site-header .main-nav>a,.site-header .nav-more>summary{font-size:.79rem}
+  .site-header .header-actions{gap:7px}
+}
+@media(max-width:1023px){
+  .site-header .header-inner{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:auto;
+    align-items:center;gap:10px;
+  }
+  .site-header .brand{grid-column:1;grid-row:1;min-width:0}
+  .site-header .header-actions{grid-column:2;grid-row:1;display:flex;align-items:center;justify-content:flex-end;margin:0}
+  .site-header .main-nav{
+    grid-column:1/-1;grid-row:2;
+    position:absolute!important;top:100%;left:0;right:0;
+    display:none!important;flex-direction:column!important;
+    align-items:stretch;justify-content:flex-start;gap:0;
+    max-height:calc(100dvh - 68px);overflow-y:auto;
+    padding:12px 5% 18px;
+    background:rgba(20,18,15,.96)!important;
+    border:0;border-bottom:1px solid rgba(192,131,80,.24);
+    box-shadow:0 22px 38px rgba(0,0,0,.32);
+    -webkit-backdrop-filter:blur(22px) saturate(145%);
+    backdrop-filter:blur(22px) saturate(145%);
+    opacity:1;visibility:visible;transform:none;
+  }
+  .site-header .main-nav.open{display:flex!important}
+  .site-header .main-nav>a,.site-header .nav-more>summary{
+    width:100%;min-height:48px;justify-content:flex-start;
+    padding:12px 4px!important;color:#F5F1E8!important;
+    font-size:.94rem;border-bottom:1px solid rgba(224,169,109,.12);
+  }
+  .site-header .nav-more{width:100%}
+  .site-header .nav-more-menu{
+    position:static;min-width:0;margin:4px 0 10px;padding:5px;
+    background:rgba(255,255,255,.045);border:1px solid rgba(192,131,80,.18);
+    border-radius:10px;box-shadow:none;
+  }
+  .site-header .nav-more-menu a{color:rgba(255,250,242,.94)!important}
+  html[data-theme="light"] .site-header .main-nav{
+    background:rgba(255,253,249,.97)!important;
+    border-bottom-color:rgba(122,90,46,.2);
+  }
+  html[data-theme="light"] .site-header .main-nav>a,
+  html[data-theme="light"] .site-header .nav-more>summary{
+    color:#29251F!important;border-bottom-color:rgba(122,90,46,.14);
+  }
+  html[data-theme="light"] .site-header .nav-more-menu{
+    background:rgba(242,236,226,.96)!important;border-color:rgba(122,90,46,.18);
+  }
+  html[data-theme="light"] .site-header .nav-more-menu a{
+    color:#29251F!important;border-bottom-color:rgba(122,90,46,.12);
+  }
+}
+@media(prefers-reduced-transparency:reduce){
+  .site-header,.card,.form-card,.faq-item,.step,.mission-box,.storefront-mock,
+  .content-error .content-error-box,.portfolio-card,.price-card,#anaxx-market-picker.market-picker{
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}
