@@ -2321,7 +2321,7 @@
       recoveryMode = false;
       var rb = $("#recovery-banner"); if (rb) rb.style.display = "none";
       var rh = $("#recovery-panel-title"); if (rh) rh.textContent = "Account & security";
-      if (currentView === "settings") { var vt = $("#view-title"); if (vt) vt.textContent = "Settings"; }
+      if (currentView === "settings-security") { var vt = $("#view-title"); if (vt) vt.textContent = "Account & Security"; }
     } catch (err) {
       stuckAlert("pw-alert", "Could not update password: " + ((err && err.message) || "unknown error"), false);
     } finally {
