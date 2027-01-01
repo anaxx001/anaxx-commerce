@@ -94,9 +94,9 @@
     var href = wanted ? withVersion(wanted, version) : original.href;
     var type = wanted ? typeFor(wanted) : original.type;
 
-    link.setAttribute("href", href);
-    if (type) link.setAttribute("type", type);
-    else link.removeAttribute("type");
+    if (link.getAttribute("href") !== href) link.setAttribute("href", href);
+    if (type && link.getAttribute("type") !== type) link.setAttribute("type", type);
+    else if (!type && link.hasAttribute("type")) link.removeAttribute("type");
 
     var links = document.querySelectorAll(LINK_SELECTOR);
     for (var i = links.length - 1; i > 0; i -= 1) {
@@ -104,7 +104,7 @@
     }
 
     var touch = document.querySelector('link[rel="apple-touch-icon"]');
-    if (touch && wanted) touch.setAttribute("href", href);
+    if (touch && wanted && touch.getAttribute("href") !== href) touch.setAttribute("href", href);
 
     applied = wanted;
     window.__anaxxFaviconApplied = wanted;
