@@ -1,0 +1,321 @@
+/* ============================================================
+   ANAXX COMMERCE — Design token layer
+   ------------------------------------------------------------
+   Purpose
+   Every theme owns a COMPLETE token set here. Component CSS
+   (main.css for the original themes, off-white-deep-night.css
+   for the new one) reads tokens only, so a theme can never
+   inherit another theme's colours by accident.
+
+   Scope
+   All blocks below are scoped to
+     html[data-site-theme="off-white-deep-night"]
+   Copper Gold and the legacy colour presets are deliberately
+   NOT touched: their values live in main.css :root and are
+   overridden at runtime by admin-configured --brand-* values.
+   Nothing in this file can leak into them.
+
+   Two token families are defined:
+   1. --ow-*  : the new semantic system (colour, type, component).
+                Component rules in off-white-deep-night.css use
+                only these.
+   2. legacy bridge (--ivory, --charcoal, --bronze, --c-*,
+      --hx-*, --brand-* ...) : main.css was written against these
+      names and uses many of them inside its own !important
+      rules. Re-pointing the names to --ow-* tokens makes that
+      existing CSS theme-aware without a single extra !important.
+      This is the actual fix for "the theme only changed the
+      header": before it, only a handful of these names were
+      remapped (and only in dark mode).
+
+   Load order: main.css, then tokens.css, then
+   off-white-deep-night.css (components). tokens.css comes after
+   main.css so the bridge wins on specificity-equal ties.
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. OFF-WHITE / DEEP NIGHT — LIGHT (warm off-white foundation)
+   ------------------------------------------------------------ */
+html[data-site-theme="off-white-deep-night"]{
+  color-scheme: light;
+
+  /* -- Surfaces -- */
+  --ow-bg:#F8F5EF;              /* page */
+  --ow-bg-alt:#F2ECE2;          /* section tint / sunken */
+  --ow-surface:#FFFFFF;         /* primary card surface */
+  --ow-surface-2:#FBF7F0;       /* secondary surface */
+  --ow-surface-3:#FFFFFF;       /* elevated (shadow does the lift) */
+  --ow-surface-ink:#14120F;     /* deliberately dark surface (hero, footer strip) */
+
+  /* -- Text -- */
+  --ow-ink:#14120F;             /* primary text 16.6:1 on --ow-bg */
+  --ow-ink-2:#443E36;           /* secondary text 8.9:1 */
+  --ow-muted:#6B655C;           /* muted / supporting 5.2:1 */
+  --ow-ink-inv:#FAF7F1;         /* text on dark surfaces */
+  --ow-ink-inv-2:rgba(250,247,241,.74);
+
+  /* -- Accents (restrained; never the dominant colour) -- */
+  --ow-accent:#8A6A46;          /* bronze text accent 5.0:1 on --ow-bg */
+  --ow-accent-2:#B99A72;        /* champagne, decorative rules/dots only */
+  --ow-accent-soft:rgba(138,106,70,.10);
+  --ow-accent-line:rgba(138,106,70,.26);
+
+  /* -- CTA: ink-on-paper, not metal-on-metal -- */
+  --ow-cta-bg:#14120F;
+  --ow-cta-ink:#FAF7F1;
+  --ow-cta-hover:#2D2822;
+  --ow-cta-2-bg:transparent;
+  --ow-cta-2-ink:#14120F;
+  --ow-cta-2-border:#CDBFAE;
+
+  /* -- Lines -- */
+  --ow-border:#E3DACD;
+  --ow-border-strong:#CFC2AF;
+  --ow-divider:#EDE6DA;
+  --ow-focus:#8A6A46;
+  --ow-focus-ring:0 0 0 3px rgba(138,106,70,.28);
+
+  /* -- Chrome -- */
+  --ow-header-bg:rgba(248,245,239,.90);
+  --ow-header-line:#E3DACD;
+  --ow-nav-ink:#14120F;
+  --ow-nav-ink-hover:#8A6A46;
+  --ow-nav-active-bg:rgba(20,18,15,.06);
+  --ow-footer-bg:#100E0C;
+  --ow-footer-ink:#EDE7DC;
+  --ow-footer-ink-2:rgba(237,231,220,.62);
+  --ow-footer-line:rgba(237,231,220,.14);
+  --ow-overlay:rgba(10,8,6,.62);
+
+  /* -- Fixed "ink block" colours: deliberately dark panels (hero card,
+        contact panel, footer strip) that stay dark in BOTH visitor modes,
+        so they never flip to a light-on-light accident in dark mode. -- */
+  --ow-block:#100E0C;
+  --ow-block-2:#191714;
+  --ow-block-line:rgba(246,242,234,.14);
+  --ow-on-block:#F6F2EA;
+  --ow-on-block-2:rgba(246,242,234,.74);
+  --ow-on-block-3:rgba(246,242,234,.52);
+
+  /* -- Status -- */
+  --ow-success:#1B5B39;      --ow-success-bg:#E7F1E9;  --ow-success-line:#B9D8C3;  --ow-success-ink:#124228;
+  --ow-warning:#7A5410;      --ow-warning-bg:#F8EFDA;  --ow-warning-line:#E6D2A4;  --ow-warning-ink:#573B08;
+  --ow-error:#8F3327;        --ow-error-bg:#FAEAE7;    --ow-error-line:#E9C3BC;    --ow-error-ink:#6B2018;
+  --ow-info:#2F4F63;         --ow-info-bg:#EAF0F4;     --ow-info-line:#C3D3DD;     --ow-info-ink:#1F3949;
+
+  /* -- Type families (Newsreader = editorial display, Manrope = modern sans body) -- */
+  --ow-font-display:"Newsreader","Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --ow-font-head:"Newsreader","Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --ow-font-body:"Manrope","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --ow-font-ui:"Manrope","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+
+  /* -- Type scale -- */
+  --ow-fs-display:clamp(2.7rem,6.1vw,4.9rem);
+  --ow-fs-h1:clamp(2.05rem,4.2vw,3.35rem);
+  --ow-fs-h2:clamp(1.68rem,3vw,2.55rem);
+  --ow-fs-h3:clamp(1.16rem,1.7vw,1.4rem);
+  --ow-fs-h4:clamp(1rem,1.2vw,1.1rem);
+  --ow-fs-lead:clamp(1.04rem,1.35vw,1.19rem);
+  --ow-fs-body:1rem;
+  --ow-fs-sm:.925rem;
+  --ow-fs-xs:.83rem;
+  --ow-fs-label:.7rem;
+
+  --ow-lh-display:.97;
+  --ow-lh-head:1.08;
+  --ow-lh-h3:1.3;
+  --ow-lh-body:1.72;
+  --ow-lh-sm:1.6;
+
+  --ow-ls-display:-.032em;
+  --ow-ls-head:-.022em;
+  --ow-ls-h3:-.012em;
+  --ow-ls-body:0em;
+  --ow-ls-label:.18em;
+  --ow-ls-btn:.01em;
+
+  --ow-fw-display:400;
+  --ow-fw-head:450;
+  --ow-fw-h3:600;
+  --ow-fw-body:400;
+  --ow-fw-medium:500;
+  --ow-fw-strong:600;
+  --ow-fw-label:600;
+
+  /* -- Component tokens: deliberately crisper than Copper Gold -- */
+  --ow-r-btn:6px;
+  --ow-r-card:12px;
+  --ow-r-card-sm:10px;
+  --ow-r-input:6px;
+  --ow-r-label:2px;
+  --ow-r-pill:999px;
+  --ow-bw:1px;
+  --ow-bw-strong:1.5px;
+
+  --ow-shadow-1:0 1px 2px rgba(20,18,15,.05);
+  --ow-shadow-2:0 6px 18px rgba(20,18,15,.07),0 1px 2px rgba(20,18,15,.05);
+  --ow-shadow-3:0 18px 44px rgba(20,18,15,.10),0 2px 6px rgba(20,18,15,.05);
+  --ow-shadow-4:0 34px 80px rgba(20,18,15,.16);
+
+  --ow-sp-1:.35rem;  --ow-sp-2:.6rem;  --ow-sp-3:.9rem;
+  --ow-sp-4:1.35rem; --ow-sp-5:2rem;   --ow-sp-6:3rem;  --ow-sp-7:4.5rem;
+  --ow-section-y:clamp(3.4rem,6vw,6.4rem);
+  --ow-container:1160px;
+  --ow-container-text:68ch;
+  --ow-nav-h:72px;
+  --ow-nav-h-sm:64px;
+
+  --ow-t:180ms cubic-bezier(.2,.7,.2,1);
+}
+
+/* ------------------------------------------------------------
+   2. OFF-WHITE / DEEP NIGHT — DARK (deep jet black foundation)
+   Same token names, complete values. No token is left to inherit
+   from the light block, so a dark visitor never sees a warm
+   off-white surface or a copper fallback.
+   ------------------------------------------------------------ */
+html[data-site-theme="off-white-deep-night"][data-theme="dark"]{
+  color-scheme: dark;
+
+  --ow-bg:#0A0908;
+  --ow-bg-alt:#101010;
+  --ow-surface:#141413;
+  --ow-surface-2:#191917;
+  --ow-surface-3:#1F1E1B;
+  --ow-surface-ink:#060605;
+
+  --ow-ink:#F4F1EA;             /* 16.2:1 on --ow-bg */
+  --ow-ink-2:#C0B9AD;           /* 9.1:1 */
+  --ow-muted:#8F8880;           /* 5.0:1 */
+  --ow-ink-inv:#0A0908;
+  --ow-ink-inv-2:rgba(10,9,8,.72);
+
+  --ow-accent:#C9A87C;          /* champagne bronze, 8.4:1 */
+  --ow-accent-2:#8A6A46;
+  --ow-accent-soft:rgba(201,168,124,.12);
+  --ow-accent-line:rgba(201,168,124,.28);
+
+  --ow-cta-bg:#F4F1EA;
+  --ow-cta-ink:#0A0908;
+  --ow-cta-hover:#FFFFFF;
+  --ow-cta-2-bg:transparent;
+  --ow-cta-2-ink:#F4F1EA;
+  --ow-cta-2-border:#3A3733;
+
+  --ow-border:#2A2825;
+  --ow-border-strong:#3A3733;
+  --ow-divider:#211F1D;
+  --ow-focus:#C9A87C;
+  --ow-focus-ring:0 0 0 3px rgba(201,168,124,.30);
+
+  --ow-header-bg:rgba(10,9,8,.88);
+  --ow-header-line:#2A2825;
+  --ow-nav-ink:#F4F1EA;
+  --ow-nav-ink-hover:#C9A87C;
+  --ow-nav-active-bg:rgba(244,241,234,.08);
+  --ow-footer-bg:#050504;
+  --ow-footer-ink:#EDE7DC;
+  --ow-footer-ink-2:rgba(237,231,220,.60);
+  --ow-footer-line:rgba(237,231,220,.12);
+  --ow-overlay:rgba(0,0,0,.74);
+
+  --ow-success:#8FD3A8;      --ow-success-bg:#12241A;  --ow-success-line:#255439;  --ow-success-ink:#A9DEBD;
+  --ow-warning:#E0BE7A;      --ow-warning-bg:#241C0E;  --ow-warning-line:#4C3B1B;  --ow-warning-ink:#EFD49B;
+  --ow-error:#E8A79C;        --ow-error-bg:#26120F;    --ow-error-line:#57271F;    --ow-error-ink:#F2C1B7;
+  --ow-info:#A7C6D8;         --ow-info-bg:#0F1B22;     --ow-info-line:#27414F;     --ow-info-ink:#C2DCEA;
+
+  --ow-shadow-1:0 1px 2px rgba(0,0,0,.5);
+  --ow-shadow-2:0 8px 22px rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.4);
+  --ow-shadow-3:0 20px 48px rgba(0,0,0,.58),0 2px 8px rgba(0,0,0,.4);
+  --ow-shadow-4:0 36px 84px rgba(0,0,0,.66);
+}
+
+/* ------------------------------------------------------------
+   3. LEGACY BRIDGE — main.css variable names -> --ow-* tokens
+   Every name main.css declares in :root or uses in its own
+   !important rules is re-pointed here. This is what stops the
+   old palette surviving underneath the new theme.
+   ------------------------------------------------------------ */
+html[data-site-theme="off-white-deep-night"]{
+  /* --brand-* : public.js used to write these inline for this
+     theme; it no longer does, so these definitions are the only
+     source. Kept for third-party/inline consumers. */
+  --brand-primary:var(--ow-ink);
+  --brand-secondary:var(--ow-accent);
+  --brand-accent:var(--ow-accent-2);
+  --brand-bg:var(--ow-bg);
+  --brand-surface:var(--ow-surface);
+
+  /* fonts + shape */
+  --heading-font:var(--ow-font-head);
+  --body-font:var(--ow-font-body);
+  --serif:var(--ow-font-head);
+  --sans:var(--ow-font-body);
+  --btn-radius:var(--ow-r-btn);
+  --card-radius:var(--ow-r-card);
+  --radius:var(--ow-r-card-sm);
+  --radius-lg:var(--ow-r-card);
+
+  /* first-generation palette names */
+  --ivory:var(--ow-bg);
+  --ivory-2:var(--ow-bg-alt);
+  --sand:var(--ow-bg-alt);
+  --charcoal:var(--ow-ink);
+  --charcoal-2:var(--ow-ink-2);
+  --ink:var(--ow-ink);
+  --bronze:var(--ow-accent);
+  --bronze-2:var(--ow-accent);
+  --bronze-soft:var(--ow-accent-line);
+  --line:var(--ow-border);
+  --white:var(--ow-surface);
+  --muted:var(--ow-muted);
+  --shadow:var(--ow-shadow-2);
+  --shadow-lg:var(--ow-shadow-3);
+
+  /* v8 palette names (--c-*) */
+  --c-ink:#0A0908;
+  --c-char:var(--ow-surface-ink);
+  --c-esp:var(--ow-surface-3);
+  --c-esp-2:var(--ow-surface-2);
+  --c-copper:var(--ow-accent);
+  --c-copper-lt:var(--ow-accent-2);
+  --c-copper-dp:var(--ow-accent);
+  --c-ivory:var(--ow-bg);
+  --c-bone:var(--ow-surface);
+  --c-hair-dark:var(--ow-border);
+  --c-hair-light:var(--ow-border);
+  --c-ink-soft:var(--ow-ink-2);
+  --e-out:cubic-bezier(.2,.7,.2,1);
+
+  /* hero layer names (--hx-*): the Copper Gold hero is a navy
+     block. Under this theme the hero is ink-on-off-white in light
+     mode and jet black in dark mode. */
+  --hx-navy-0:var(--ow-bg);
+  --hx-navy-1:var(--ow-bg);
+  --hx-navy-2:var(--ow-bg-alt);
+  --hx-em:var(--ow-accent);
+  --hx-em-dp:var(--ow-accent);
+  --hx-copper:var(--ow-accent);
+  --hx-copper-dp:var(--ow-accent);
+  --hx-white:var(--ow-ink);
+  --hx-body:var(--ow-ink-2);
+  --hx-hair:var(--ow-border);
+  --hx-sans:var(--ow-font-ui);
+}
+
+html[data-site-theme="off-white-deep-night"][data-theme="dark"]{
+  --c-ink:#F4F1EA;
+  --c-ink-soft:var(--ow-ink-2);
+}
+
+/* Reduced motion: token-driven transitions stay, animations are
+   already frozen globally in main.css. */
+
+@media (max-width:640px){
+  html[data-site-theme="off-white-deep-night"]{
+    --ow-nav-h:var(--ow-nav-h-sm);
+    --ow-fs-display:clamp(2.3rem,8.4vw,3rem);
+    --ow-fs-h1:clamp(1.9rem,7.2vw,2.4rem);
+    --ow-fs-h2:clamp(1.5rem,5.6vw,1.95rem);
+  }
+}
