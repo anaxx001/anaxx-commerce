@@ -105,7 +105,9 @@ create table if not exists public.portfolio_projects (
   business_logo_url text,
   desktop_screenshot_url text,
   mobile_screenshot_url text,
-  permission_confirmed boolean not null default false
+  permission_confirmed boolean not null default false,
+  screenshots_permission boolean not null default false,
+  brand_permission boolean not null default false
 );
 create index if not exists idx_portfolio_order on public.portfolio_projects(sort_order);
 drop trigger if exists trg_portfolio_updated on public.portfolio_projects;
