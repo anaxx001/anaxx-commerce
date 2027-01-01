@@ -319,3 +319,32 @@ html[data-site-theme="off-white-deep-night"][data-theme="dark"]{
     --ow-fs-h2:clamp(1.5rem,5.6vw,1.95rem);
   }
 }
+
+/* ------------------------------------------------------------
+   3. LEGACY NAME BRIDGE, PART 2
+   main.css also drives its later "site paper" and glass-chrome
+   names, which it defines in a second :root block near the end of
+   the file. Without these, those surfaces keep a warm #FFFDF8
+   paper tint inside a jet black site. Redefined here against the
+   theme tokens so nothing is left pointing at Copper Gold values.
+   ------------------------------------------------------------ */
+html[data-site-theme="off-white-deep-night"]{
+  --site-paper:var(--ow-bg);
+  --site-paper-raised:var(--ow-surface);
+  --site-text:var(--ow-ink);
+  --site-muted:var(--ow-muted);
+  --anaxx-glass-light:rgba(248,245,239,.82);
+  --anaxx-glass-dark:rgba(18,17,15,.74);
+  --anaxx-glass-line-light:var(--ow-border);
+  --anaxx-glass-line-dark:var(--ow-border);
+}
+html[data-site-theme="off-white-deep-night"][data-theme="dark"]{
+  --site-paper:var(--ow-bg);
+  --site-paper-raised:var(--ow-surface);
+  --site-text:var(--ow-ink);
+  --site-muted:var(--ow-muted);
+  --anaxx-glass-light:rgba(24,23,21,.80);
+  --anaxx-glass-dark:rgba(24,23,21,.80);
+  --anaxx-glass-line-light:var(--ow-border);
+  --anaxx-glass-line-dark:var(--ow-border);
+}
