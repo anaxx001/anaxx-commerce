@@ -1345,10 +1345,10 @@
         if(row) createStoreForm(row);
       });
     });
-    $("button[data-onboard-detail]",el).forEach(function(b){
+    Array.prototype.forEach.call(el.querySelectorAll("button[data-onboard-detail]"),function(b){
       b.addEventListener("click",function(){intakeDetail(b.getAttribute("data-onboard-detail"));});
     });
-    $("button[data-onboard-store]",el).forEach(function(b){
+    Array.prototype.forEach.call(el.querySelectorAll("button[data-onboard-store]"),function(b){
       b.addEventListener("click",function(){
         var store=(cache.stores||[]).filter(function(s){return s.id===b.getAttribute("data-onboard-store");})[0];
         if(store){storesState.activeId=store.id;switchView("store-detail");}
