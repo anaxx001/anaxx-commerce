@@ -6,7 +6,7 @@ const vm = require("node:vm");
 
 const source = readFileSync(join(__dirname, "../assets/js/admin.js"), "utf8");
 const start = source.indexOf("  function settingsKeysForView(");
-const end = source.indexOf("\\n  async function saveSettings()", start);
+const end = source.indexOf("\n  async function saveSettings()", start);
 assert.ok(start >= 0 && end > start, "Missing settingsKeysForView helper");
 
 const context = vm.createContext({});
