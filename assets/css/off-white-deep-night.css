@@ -1654,3 +1654,50 @@ html[data-site-theme="off-white-deep-night"] .site-header #header-whatsapp-btn:h
 html[data-site-theme="off-white-deep-night"] .site-header #header-whatsapp-btn svg{
   color:#FFFFFF!important;stroke:currentColor!important;fill:none!important;
 }
+
+/* 8. Measured leaks (production, 2027-01-01). Computed styles in light mode
+   still showed a navy header plate (rgba(8,13,23,.88)) behind near-black
+   brand ink, a white mobile-nav toggle with a copper glyph, a champagne
+   theme-toggle glyph (#E4B183) and a copper pricing-card hairline
+   (#A67C44 at 22%). main.css paints all four from literals, not tokens, so
+   they are re-pointed here at higher specificity. */
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header,
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header.site-header--scrolled,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header.site-header--scrolled{
+  background:var(--ow-header-bg)!important;
+  background-color:var(--ow-header-bg)!important;
+  border-bottom-color:var(--ow-header-line)!important;
+  backdrop-filter:saturate(140%) blur(14px)!important;
+  -webkit-backdrop-filter:saturate(140%) blur(14px)!important;
+}
+html[data-site-theme="off-white-deep-night"] .site-header .nav-toggle,
+html[data-site-theme="off-white-deep-night"] #mobile-menu-btn,
+html[data-site-theme="off-white-deep-night"] .site-header .theme-toggle{
+  background:var(--ow-surface-2)!important;
+  border-color:var(--ow-border)!important;
+  color:var(--ow-ink)!important;
+}
+html[data-site-theme="off-white-deep-night"] .site-header .nav-toggle:hover,
+html[data-site-theme="off-white-deep-night"] #mobile-menu-btn:hover,
+html[data-site-theme="off-white-deep-night"] .site-header .theme-toggle:hover{
+  background:var(--ow-nav-active-bg)!important;
+  color:var(--ow-ink)!important;
+}
+html[data-site-theme="off-white-deep-night"] .site-header .theme-toggle svg,
+html[data-site-theme="off-white-deep-night"] .site-header .nav-toggle svg{
+  color:inherit!important;stroke:currentColor!important;
+}
+html[data-site-theme="off-white-deep-night"] #pricing .price-card,
+html[data-site-theme="off-white-deep-night"] #pricing .price-card.is-featured{
+  border-color:var(--ow-border)!important;
+}
+html[data-site-theme="off-white-deep-night"] #pricing .price-card.is-featured{
+  border-color:var(--ow-accent)!important;
+  box-shadow:var(--ow-shadow-3);
+}
+html[data-site-theme="off-white-deep-night"] #faq .faq-item{border-color:var(--ow-border)!important}
+html[data-site-theme="off-white-deep-night"] #contact .btn-primary,
+html[data-site-theme="off-white-deep-night"] .btn-primary{
+  color:var(--ow-cta-ink)!important;
+}
