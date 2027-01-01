@@ -99,7 +99,13 @@ create table if not exists public.portfolio_projects (
   status text not null default 'published' check (status in ('draft','published')),
   sort_order int not null default 0,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  is_featured boolean not null default false,
+  package_tier text check (package_tier is null or package_tier in ('Starter','Growth')),
+  business_logo_url text,
+  desktop_screenshot_url text,
+  mobile_screenshot_url text,
+  permission_confirmed boolean not null default false
 );
 create index if not exists idx_portfolio_order on public.portfolio_projects(sort_order);
 drop trigger if exists trg_portfolio_updated on public.portfolio_projects;
@@ -152,7 +158,11 @@ create table if not exists public.testimonials (
   role text,
   quote text,
   rating int check (rating between 1 and 5),
-  status text not null default 'published' check (status in ('draft','published')),
+  business_name text,
+  avatar_url text,
+  project_url text,
+  permission_confirmed boolean not null default false,
+  status text not null default 'draft' check (status in ('draft','published')),
   sort_order int not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
