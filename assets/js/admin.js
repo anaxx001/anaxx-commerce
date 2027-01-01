@@ -3073,7 +3073,7 @@
     var ratingValue=$("#store-review-rating").value;
     var permission=$("#store-review-permission").checked;
     var status=$("#store-review-status").value;
-    if(!customerName||quote.length<8){toast("Enter the customer's name and their actual feedback (at least 8 characters).");return;}
+    if(!customerName||!quote){toast("Enter the customer's name and their actual feedback.");return;}
     if(status==="published"&&!permission){toast("Confirm the customer's permission before publishing.");return;}
     var file=$("#store-review-photo").files&&$("#store-review-photo").files[0];
     var btn=$("#store-review-save");btn.disabled=true;
