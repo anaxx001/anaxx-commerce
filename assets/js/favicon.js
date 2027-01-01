@@ -6,13 +6,9 @@
    matches the file that href actually points at.
 
    Why this file exists:
-   - index.html / privacy.html declare the bundled default
-     (assets/images/favicon.svg, type image/svg+xml). public.js used
-     to swap only the href, so an uploaded JPG kept
-     type="image/svg+xml", Chrome sniffs its way around that, Safari
-     and Firefox can refuse the icon.
-   - /admin/, /vendor.html, /apply/, /intake/ and /store.html never
-     loaded public.js at all, so they kept the default SVG forever.
+   - Anaxx-owned pages now declare the current approved favicon URL and
+     matching MIME type before first paint. This script keeps it in sync if
+     the owner changes the saved favicon later.
 
    How it is loaded: assets/js/config.js appends this script, and every
    page (public site, admin, vendor console, apply, intake, store)
@@ -20,7 +16,7 @@
    drift apart, so a new page gets the behaviour for free.
 
    Rules:
-   - No upload saved -> the page's own default link is left alone,
+   - No upload saved -> the page's own current brand icon is left alone,
      including its type.
    - Upload saved    -> href and type both come from the file: svg,
      png, jpg/jpeg, webp, gif, avif, ico, bmp, and data:image/… URLs.
