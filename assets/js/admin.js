@@ -265,11 +265,17 @@
   /* ---------- Navigation ---------- */
   function switchView(view) {
     currentView = view;
+    var isSettingsPage = view.indexOf("settings-") === 0;
     var navKey = view === "store-detail" ? "stores" : view;
-    $$(".nav-btn[data-view]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-view") === navKey); });
-    $$(".view").forEach(function (v) { v.style.display = v.id === "view-" + view ? "" : "none"; });
-    $("#view-title").textContent = view === "store-detail" ? "Store" : view.charAt(0).toUpperCase() + view.slice(1).replace("-", " ");
+    $(".nav-btn[data-view]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-view") === navKey); });
+    $(".view").forEach(function (v) { v.style.display = v.id === "view-" + view ? "" : "none"; });
+    var settingsTitles = {"settings-business":"Business & Hero","settings-founder":"Founder & About","settings-contact":"Contact","settings-offers":"Offers & Pricing","settings-design":"Design & Branding","settings-seo":"SEO & Brand Assets","settings-security":"Account & Security"};
+    $("#view-title").textContent = view === "store-detail" ? "Store" : (settingsTitles[view] || view.charAt(0).toUpperCase() + view.slice(1).replace("-", " "));
     $("#sidebar").classList.remove("open");
+    if (isSettingsPage) {
+      var settingsSaveButtons = $("[data-save-settings]");
+      settingsSaveButtons.forEach(function (button) { button.onclick = async function () { button.disabled = true; try { await saveSettings(); } catch (err) { toast("Error: " + err.message); } finally { button.disabled = false; } }; });
+    }
     if (view === "dashboard") renderDashboard();
     if (view === "enquiries") renderEnquiries();
     if (view === "intakes") { renderIntakes(); loadIntakes().then(renderIntakes); }
@@ -5753,7 +5759,7 @@
       var built = buildOfferSchedule().schedule;
       renderOfferStatus(built);
     });
-    $("#save-settings-btn").addEventListener("click", async function () { try { await saveSettings(); } catch (err) { toast("Error: " + err.message); } });
+
     /* Dashboard quick actions */
     var dashNewStore = $("#dashboard-new-store-btn");
     if (dashNewStore) dashNewStore.addEventListener("click", function () {
