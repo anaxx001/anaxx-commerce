@@ -1,17 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  ANAXX COMMERCE — sitemap.xml
-  Single-page site, so there is exactly one URL.
-
-  MANUAL STEP AT DEPLOY TIME: replace every YOURDOMAIN.COM below with the
-  real domain (for example https://anaxxcommerce.com). The placeholder is
-  deliberate — the domain is not chosen yet. Also update robots.txt, which
-  points at this file.
--->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://YOURDOMAIN.COM/</loc>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
+  <url><loc>https://anaxx-commerce.pages.dev/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://anaxx-commerce.pages.dev/work/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://anaxx-commerce.pages.dev/reviews/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
 </urlset>
