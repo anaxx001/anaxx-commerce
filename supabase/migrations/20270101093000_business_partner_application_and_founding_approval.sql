@@ -105,7 +105,7 @@ begin
     end if;
   elsif p_tier = 'strategic' then
     if p_commission_rate is null or p_commission_rate <= 0 or p_commission_rate > 0.35 then
-      raise exception 'A strategic partner rate must be greater than 0% and no more than 35%.';
+      raise exception 'A strategic partner rate must be greater than 0% and no more than 35 percent.';
     end if;
     v_tier := 'strategic';
     v_rate := p_commission_rate;
