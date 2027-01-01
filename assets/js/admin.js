@@ -4075,6 +4075,7 @@
         "</code> (accent). Every other colour already in this palette is left exactly as it is.";
     return '<div class="field" id="' + prefix + '-custom" style="display:none">' +
       '<label>Custom colours</label>' +
+      '<span class="hint">Admin-only controls. Set the colours here after the client tells you what they want; clients do not edit theme colours themselves.</span>' +
       '<div class="three-col">' +
       '<div class="field"><label for="' + prefix + '-c-navy">Ink</label><input type="color" id="' + prefix + '-c-navy" value="' + esc(p.ink) + '"></div>' +
       '<div class="field"><label for="' + prefix + '-c-bg">Page</label><input type="color" id="' + prefix + '-c-bg" value="' + esc(p.bg) + '"></div>' +
@@ -4306,7 +4307,8 @@
         '<span class="hint" id="sc-template-note">' + esc(templateNote(null)) + "</span>" +
         '<div id="sc-tpl-cats" class="tpl-cats" style="display:none"></div></div>' +
 
-      '<div class="field"><label for="sc-name">Store name *</label><input id="sc-name" required placeholder="Glow Beauty" autocomplete="off"></div>' +
+      '<div class="field"><label for="sc-name">Business name *</label><input id="sc-name" required placeholder="Ife Hair and Beauty Essentials" autocomplete="off"></div>' +
+      '<div class="field"><label for="sc-display-name">Storefront display name (optional)</label><input id="sc-display-name" maxlength="60" placeholder="Ife Hair" autocomplete="off"><span class="hint">Short name shown in the storefront header and brand areas. Leave blank to use the full business name. Maximum 60 characters.</span></div>' +
       '<div class="field"><label for="sc-slug">Slug *</label><input id="sc-slug" required placeholder="glow-beauty" autocomplete="off" spellcheck="false">' +
       '<div id="sc-slug-check" class="alert" style="display:none"></div>' +
       '<span class="hint">The store’s address on the runtime (<code>/s/…</code>). Lowercase letters, digits and hyphens only — suggested from the name until you type your own.</span></div>' +
@@ -4325,6 +4327,7 @@
 
       '<div class="field" id="sc-custom" style="display:none">' +
         '<label>Custom colours</label>' +
+        '<span class="hint">Admin-only controls. Set the colours here after the client tells you what they want; clients do not edit theme colours themselves.</span>' +
         '<div class="three-col">' +
           '<div class="field"><label for="sc-c-navy">Ink</label><input type="color" id="sc-c-navy" value="' + esc(CUSTOM_PALETTE_DEFAULT.navy) + '"></div>' +
           '<div class="field"><label for="sc-c-bg">Page</label><input type="color" id="sc-c-bg" value="' + esc(CUSTOM_PALETTE_DEFAULT.bg) + '"></div>' +
@@ -4493,6 +4496,9 @@
         var tplId = $("#sc-template").value || null;
         var tpl = tplId ? templateSpec(tplId) : null;
         theme = withTemplate(theme, tplId);
+        theme = themeObject(theme) || {};
+        var displayName = $("#sc-display-name") ? $("#sc-display-name").value.trim().slice(0, 60) : "";
+        if (displayName) theme.display_name = displayName;
         theme = withHeroMobileImage(theme, mobileHeroUrl);
         theme = withHeroDesktopImage(theme, desktopHeroUrl);
         /* Fresh client stores start with no demo copy. The runtime keeps the template structure and functional UI while leaving brand voice fields empty until the vendor supplies them. */
@@ -5219,7 +5225,8 @@
     var socialMetaDraft = themeObject(s.theme) || {};
     openModal("Store settings",
       '<form id="store-form"><div id="store-alert" class="alert" style="display:none"></div>' +
-      '<div class="field"><label for="st-name">Store name *</label><input id="st-name" value="' + esc(s.name) + '" required placeholder="Glow Beauty"></div>' +
+      '<div class="field"><label for="st-name">Business name *</label><input id="st-name" value="' + esc(s.name) + '" required placeholder="Ife Hair and Beauty Essentials"></div>' +
+      '<div class="field"><label for="st-display-name">Storefront display name (optional)</label><input id="st-display-name" maxlength="60" value="' + esc((themeObject(s.theme) || {}).display_name || "") + '" placeholder="Ife Hair"><span class="hint">Short name shown in the storefront header and brand areas. Leave blank to use the full business name. Maximum 60 characters.</span></div>' +
       '<div class="field"><label for="st-tagline">Tagline</label><input id="st-tagline" value="' + esc(s.tagline || "") + '" placeholder="Skincare that actually works">' +
       '<span class="hint">The one line under the store name on the storefront. Leave blank and the default copy shows instead.</span></div>' +
       '<div class="panel" id="st-social-sharing-panel"><div class="panel-head"><h3>Social sharing &amp; SEO</h3><p class="hint">Control how this storefront appears when its link is shared.</p></div>' +
@@ -5647,6 +5654,9 @@
           socialImageUrl = socialMetaDraft.social_image_url || "";
         }
         var nextTheme = withTemplate(themeValue("st"), activeTemplate);
+        nextTheme = themeObject(nextTheme) || {};
+        var displayName = $("#st-display-name") ? $("#st-display-name").value.trim().slice(0, 60) : "";
+        if (displayName) nextTheme.display_name = displayName; else delete nextTheme.display_name;
         nextTheme = withHeroImage(nextTheme, hero);
         nextTheme = withHeroPosition(nextTheme, $("#st-hero-position").value);
         nextTheme = withHeroMobileImage(nextTheme, mobileHero);
