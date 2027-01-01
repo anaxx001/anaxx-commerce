@@ -974,23 +974,38 @@
       '<div class="two-col"><div class="field"><label>Client rating (optional)</label><input type="hidden" id="tm-rating" value="'+(t.rating||"")+'"><div class="tm-star-picker" id="tm-star-picker" role="group" aria-label="Client rating from 1 to 5">'+
       [1,2,3,4,5].map(function(n){return '<button type="button" class="tm-star'+(Number(t.rating)>=n?' is-active':'')+'" data-rating="'+n+'"  aria-label="'+n+' '+(n===1?'star':'stars')+'" aria-pressed="'+(Number(t.rating)===n?'true':'false')+'">★</button>';}).join("")+
       '</div><p class="hint">Select up to five stars, or leave unrated.</p></div><div class="field"><label>Status</label><select id="tm-s"><option value="draft"'+(t.status!=="published"?" selected":"")+'>Draft</option><option value="published"'+(t.status==="published"?" selected":"")+'>Published</option></select></div></div>'+
-      '<div class="field"><label>Client image URL (optional)</label><input id="tm-avatar" type="url" placeholder="https://" value="'+esc(t.avatar_url||'')+'"></div>'+
+      '<div class="field"><label>Client photo (optional)</label><input id="tm-avatar-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif"><div class="tm-avatar-preview" id="tm-avatar-preview"'+(t.avatar_url?'':' hidden')+'><img src="'+esc(t.avatar_url||'')+'" alt="Client photo preview"><span class="hint">'+(t.avatar_url?'Current photo — choose another image to replace it.':'Selected photo preview')+'</span></div><p class="hint">Upload a JPG, PNG, WebP, AVIF or GIF image. Images are compressed to fit the 5 MB storage limit.</p></div>'+
       '<div class="field"><label>Related storefront URL (optional)</label><input id="tm-project-url" type="url" placeholder="https://" value="'+esc(t.project_url||'')+'"></div>'+
       '<div class="field"><label><input type="checkbox" id="tm-permission"'+(t.permission_confirmed===true?" checked":"")+'> Client has explicitly approved publication of this feedback and displayed identity/image.</label></div>'+
       '<p class="hint">Use the client’s actual words. Do not fabricate or strengthen an endorsement. Keep unpublished reviews private.</p>'+
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="tm-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
     $("#tm-cancel").addEventListener("click",closeModal);
+    var avatarFile=$("#tm-avatar-file"),avatarPreview=$("#tm-avatar-preview");
+    if(avatarFile)avatarFile.addEventListener("change",function(){
+      var file=avatarFile.files&&avatarFile.files[0];
+      if(!file)return;
+      if(PREVIEW_TYPES.indexOf(file.type)===-1){toast("Choose a JPG, PNG, WebP, AVIF or GIF image.");avatarFile.value="";return;}
+      var previewImage=avatarPreview.querySelector("img");
+      previewImage.src=URL.createObjectURL(file);
+      avatarPreview.hidden=false;
+      avatarPreview.querySelector(".hint").textContent=file.size>5*1024*1024?"Selected — will be compressed to fit the 5 MB storage limit.":"Selected — upload will happen when you save.";
+    });
     Array.prototype.forEach.call($("#tm-star-picker").querySelectorAll(".tm-star"),function(button){button.addEventListener("click",function(){var value=+button.getAttribute("data-rating");$("#tm-rating").value=String(value);Array.prototype.forEach.call($("#tm-star-picker").querySelectorAll(".tm-star"),function(star){var n=+star.getAttribute("data-rating");star.classList.toggle("is-active",n<=value);star.setAttribute("aria-pressed",n===value?"true":"false");});});});
     $("#tm-form").addEventListener("submit",async function(e){
       e.preventDefault();var permission=$("#tm-permission").checked,status=$("#tm-s").value;
       if(status==="published"&&!permission){toast("Confirm the client's publication permission before publishing.");return;}
       var ratingValue=$("#tm-rating").value;
+      var rating=ratingValue?Number(ratingValue):null;
+      if(rating!==null&&(!Number.isInteger(rating)||rating<1||rating>5)){toast("Choose a rating from one to five stars.");return;}
       var row={name:$("#tm-name").value.trim(),business_name:$("#tm-business").value.trim(),role:$("#tm-role").value.trim(),
-        quote:$("#tm-quote").value.trim(),rating:ratingValue?Math.max(1,Math.min(5,Number(ratingValue))):null,avatar_url:$("#tm-avatar").value.trim(),
+        quote:$("#tm-quote").value.trim(),rating:rating,avatar_url:t.avatar_url||"",
         project_url:$("#tm-project-url").value.trim(),permission_confirmed:permission,status:status,sort_order:t.sort_order||0};
       if(t.id)row.id=t.id;
-      try{var saved=await saveRow("testimonials",row);await snapshotAfterChange("testimonials",saved.id,saved,"Saved");closeModal();await loadAll();renderTestimonials();toast("Testimonial saved.");}
-      catch(err){toast("Error: "+err.message);}
+      try{
+        var selectedAvatar=avatarFile&&avatarFile.files&&avatarFile.files[0];
+        if(selectedAvatar){toast("Uploading client photo…");row.avatar_url=await uploadImage(selectedAvatar,"testimonials");}
+        var saved=await saveRow("testimonials",row);await snapshotAfterChange("testimonials",saved.id,saved,"Saved");closeModal();await loadAll();renderTestimonials();toast("Testimonial saved.");
+      }catch(err){toast("Error: "+err.message);}
     });
   }
 
