@@ -1916,7 +1916,7 @@
     mediaStoreRefs.forEach(function (s) {
       if (s.logo_url === url) hits.push("Store logo: " + s.name);
       var theme = themeObject(s.theme);
-      if (theme && [theme.hero_image_url, theme.hero_image_left_url, theme.hero_image_center_url, theme.hero_image_right_url, theme.hero_desktop_image_url, theme.hero_mobile_image_url].indexOf(url) !== -1) hits.push("Store hero: " + s.name);
+      if (theme && [theme.hero_image_url, theme.hero_image_left_url, theme.hero_image_center_url, theme.hero_image_right_url, theme.hero_desktop_image_url, theme.hero_mobile_image_url, theme.social_image_url].indexOf(url) !== -1) hits.push("Store hero: " + s.name);
     });
     mediaProductRefs.forEach(function (p) {
       var images = Array.isArray(p.images) ? p.images : [];
