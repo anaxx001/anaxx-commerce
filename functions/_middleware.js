@@ -57,13 +57,21 @@ export async function onRequest(context) {
       updated = updated.replace(/(<meta\s+property=["']og:image["']\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(image) + "$2");
       updated = updated.replace(/(<meta\s+property=["']og:image:secure_url["']\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(image) + "$2");
       updated = updated.replace(/(<meta\s+name=["']twitter:image["']\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(image) + "$2");
+      const imagePath = image.split("?")[0].toLowerCase();
+      const imageType = /\.jpe?g$/.test(imagePath) ? "image/jpeg"
+        : /\.png$/.test(imagePath) ? "image/png"
+        : /\.webp$/.test(imagePath) ? "image/webp"
+        : /\.avif$/.test(imagePath) ? "image/avif" : "";
+      if (imageType) {
+        updated = updated.replace(/(<meta\s+property=["']og:image:type["']\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + imageType + "$2");
+      }
     }
 
     const headers = new Headers(response.headers);
     headers.delete("content-length");
     headers.delete("content-encoding");
     headers.delete("etag");
-    headers.set("cache-control", "public, max-age=0, s-maxage=60, stale-while-revalidate=120");
+    headers.set("cache-control", "public, max-age=0, s-maxage=10, stale-while-revalidate=20");
     return new Response(updated, { status: response.status, statusText: response.statusText, headers });
   } catch (_) {
     return response;
