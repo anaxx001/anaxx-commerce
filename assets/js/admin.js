@@ -156,8 +156,8 @@
     recoveryMode = true;
     var banner = $("#recovery-banner"); if (banner) banner.style.display = "";
     var heading = $("#recovery-panel-title"); if (heading) heading.textContent = "Set a new password";
+    switchView("settings-security");
     var title = $("#view-title"); if (title) title.textContent = "Set a new password";
-    switchView("settings");
     toast("Recovery link accepted. Set a new password.");
     setTimeout(function () {
       var el = $("#recovery-panel");
