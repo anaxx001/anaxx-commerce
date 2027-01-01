@@ -1,0 +1,20 @@
+/* Anaxx Commerce — client work and review pages */
+.case-hero{padding:76px 0 42px;text-align:center}.case-hero .container{max-width:900px}
+.case-hero h1{font-family:var(--serif);font-size:clamp(2.4rem,6vw,4.4rem);line-height:1.05;margin:8px 0 16px;color:var(--charcoal)}
+.case-hero .lead{max-width:720px;margin:0 auto;color:var(--muted)}
+.case-section{padding:24px 0 88px;min-height:42vh}
+.work-grid,.review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.work-card,.review-card{min-width:0;overflow:hidden;background:var(--white);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow)}
+.work-cover{display:block;width:100%;height:280px;object-fit:cover;background:var(--sand)}.work-cover-empty{display:grid;place-items:center;color:var(--muted);font-weight:700}
+.work-card-body{padding:22px}.work-logo{width:54px;height:54px;object-fit:contain;border-radius:12px;border:1px solid var(--line);padding:5px;background:var(--white);margin-bottom:12px}
+.work-category{font-size:.75rem;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:var(--bronze);margin:0 0 8px}
+.work-card h2{font-family:var(--serif);font-size:1.65rem;line-height:1.2;color:var(--charcoal);margin:0 0 10px}
+.work-card-body>p:not(.work-category){color:var(--ink);margin:0 0 16px}.work-shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.work-shots img{width:100%;height:150px;object-fit:cover;border:1px solid var(--line);border-radius:12px;background:var(--sand)}
+.work-link,.review-project-link{display:inline-flex;align-items:center;gap:8px;font-weight:800;color:var(--charcoal);margin-top:12px}.work-link:hover,.review-project-link:hover{color:var(--bronze)}
+.work-empty,.work-loading{grid-column:1/-1;text-align:center;padding:48px 24px;border:1px dashed var(--line);border-radius:var(--radius-lg);color:var(--muted)}
+.work-empty h2{font-family:var(--serif);font-size:1.8rem;color:var(--charcoal);margin:0 0 8px}
+.review-card{padding:26px;display:flex;flex-direction:column;gap:14px}.review-quote{font-size:1.08rem;line-height:1.75;color:var(--ink);margin:0}
+.review-stars{color:var(--bronze);letter-spacing:.12em;margin:0}.review-author{display:flex;align-items:center;gap:12px;margin-top:auto}.review-author p{margin:0}
+.review-avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
+@media(max-width:760px){.case-hero{padding:54px 0 28px}.work-grid,.review-grid{grid-template-columns:1fr;gap:16px}.work-cover{height:230px}.work-card-body,.review-card{padding:20px}.work-shots img{height:125px}}

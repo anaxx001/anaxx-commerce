@@ -151,12 +151,15 @@
     var s = rawSettings || {};
     state.settings = s;
     applyDesign(s);
-    document.title = s.seo_title || s.business_name || "Anaxx Commerce";
-    var meta = $('meta[name="description"]'); if (meta && s.seo_description) meta.setAttribute("content", s.seo_description);
-    var ogt = $('meta[property="og:title"]'); if (ogt && s.seo_title) ogt.setAttribute("content", s.seo_title);
-    var ogd = $('meta[property="og:description"]'); if (ogd && s.seo_description) ogd.setAttribute("content", s.seo_description);
-    var ogi = $('meta[property="og:image"]'); if (ogi && s.og_image_url) ogi.setAttribute("content", s.og_image_url);
-    var twi = $('meta[name="twitter:image"]'); if (twi && s.og_image_url) twi.setAttribute("content", s.og_image_url);
+    /* Preserve each standalone case-study page's own title and description. */
+    if (!document.body.getAttribute("data-page")) {
+      document.title = s.seo_title || s.business_name || "Anaxx Commerce";
+      var meta = $('meta[name="description"]'); if (meta && s.seo_description) meta.setAttribute("content", s.seo_description);
+      var ogt = $('meta[property="og:title"]'); if (ogt && s.seo_title) ogt.setAttribute("content", s.seo_title);
+      var ogd = $('meta[property="og:description"]'); if (ogd && s.seo_description) ogd.setAttribute("content", s.seo_description);
+      var ogi = $('meta[property="og:image"]'); if (ogi && s.og_image_url) ogi.setAttribute("content", s.og_image_url);
+      var twi = $('meta[name="twitter:image"]'); if (twi && s.og_image_url) twi.setAttribute("content", s.og_image_url);
+    }
     if (s.favicon_url) { var f = $('link[rel="icon"]'); if (f && f.href !== s.favicon_url) f.setAttribute("href", s.favicon_url); }
     var brand = $("#brand-name"); if (brand) brand.textContent = s.business_name || "Anaxx Commerce";
     var logo = $("#brand-logo");
@@ -322,14 +325,21 @@
       {label:"Pricing",url:"#pricing"},{label:"Contact",url:"#contact"},
       {label:"Get Your Store",url:"apply/"},{label:"Client pack",url:"pack/"},
       {label:"Privacy Policy",url:"privacy.html"},{label:"Affiliate Programme",url:"referrals/"},
-      {label:"Business Partnerships",url:"business-partners/"}
+      {label:"Business Partnerships",url:"business-partners/"},
+      {label:"Our Work",url:"work/"},
+      {label:"Client Reviews",url:"reviews/"}
     ];
     staticMore.forEach(function (item) {
       var exists = more.some(function (x) { return String(x.url || "").replace(/\/$/,"") === item.url.replace(/\/$/,"") || String(x.label || "").toLowerCase() === item.label.toLowerCase(); });
       if (!exists) more.push(item);
     });
     function link(item, extra) {
-      return '<a href="' + esc(item.url || "#") + '"' + (extra ? ' class="' + extra + '"' : "") + '>' + esc(item.label || "Explore") + '</a>';
+      var target = item.url || "#";
+      if (document.body.getAttribute("data-page")) {
+        if (target.charAt(0) === "#") target = "/" + target;
+        else if (!/^(?:[a-z]+:|\/)/i.test(target)) target = "../" + target;
+      }
+      return '<a href="' + esc(target) + '"' + (extra ? ' class="' + extra + '"' : "") + '>' + esc(item.label || "Explore") + '</a>';
     }
     nav.innerHTML = primary.map(function (item) { return link(item); }).join("") +
       '<details class="nav-more"><summary aria-label="More website links">More <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="m3.5 6 4.5 4 4.5-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>' +
@@ -364,13 +374,30 @@
     if (hay.indexOf("care") > -1) return "Care";
     return "";
   }
+
   function renderPortfolio() {
     var el = $("#portfolio-grid"); if (!el) return;
-    /* Demo Stores admin is the source of truth for the public gallery. */
+    var workPage = document.body.getAttribute("data-page") === "work";
     var items = state.portfolio.filter(function (p) {
+      if (workPage) return p.is_demo !== true && p.permission_confirmed === true && (state.preview || p.status === "published");
       return p.is_demo === true && (state.preview || p.status === "published");
-    }).slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
-    if (!items.length) { el.innerHTML = ""; return; }
+    }).slice().sort(function (a,b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+    if (!items.length) {
+      el.innerHTML = workPage ? '<div class="work-empty"><h2>Client projects are being prepared.</h2><p>Completed projects will appear here once clients approve their publication.</p></div>' : "";
+      return;
+    }
+    if (workPage) {
+      el.innerHTML = items.map(function (p) {
+        var cover = p.image_url || p.desktop_screenshot_url || p.mobile_screenshot_url || "";
+        var logo = p.business_logo_url ? '<img class="work-logo" src="' + esc(p.business_logo_url) + '" alt="' + esc(p.title) + ' logo" loading="lazy">' : "";
+        var coverHtml = cover ? '<img class="work-cover" src="' + esc(cover) + '" alt="' + esc(p.title) + ' storefront preview" loading="lazy" decoding="async">' : '<div class="work-cover work-cover-empty">Project preview</div>';
+        var shots = [p.desktop_screenshot_url,p.mobile_screenshot_url].filter(function (u) { return !!u && u !== cover; });
+        var shotHtml = shots.length ? '<div class="work-shots">' + shots.map(function (u,i) { return '<img src="' + esc(u) + '" alt="' + esc(p.title) + ' ' + (i ? 'mobile' : 'desktop') + ' screenshot" loading="lazy">'; }).join("") + '</div>' : "";
+        var link = p.project_url ? '<a class="work-link" href="' + esc(p.project_url) + '" target="_blank" rel="noopener">Visit live storefront <span aria-hidden="true">→</span></a>' : "";
+        return '<article class="work-card">' + coverHtml + '<div class="work-card-body">' + logo + '<p class="work-category">' + esc(p.category || "Client project") + (p.package_tier ? ' · ' + esc(p.package_tier) : '') + '</p><h2>' + esc(p.title) + '</h2><p>' + esc(p.description || "") + '</p>' + shotHtml + link + '</div></article>';
+      }).join("");
+      return;
+    }
     el.innerHTML = items.map(function (p) {
       var brand = brandKey(p), tier = tierOf(p);
       var featured = p.is_featured ? '<span class="dc-featured">Featured</span>' : "";
@@ -426,11 +453,14 @@
   }
   function renderTestimonials() {
     var el = $("#testimonials-grid"); if (!el) return;
-    var items = state.testimonials.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
-    if (!items.length) { el.innerHTML = '<div class="empty">Testimonials will appear here once added.</div>'; return; }
+    var items = state.testimonials.filter(function (t) { return t.permission_confirmed === true; }).slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+    if (!items.length) { el.innerHTML = '<div class="work-empty"><h2>Client reviews will appear here.</h2><p>We publish genuine feedback only when clients choose to share it.</p></div>'; return; }
     el.innerHTML = items.map(function (t) {
       var stars = t.rating ? "★".repeat(Math.max(0, Math.min(5, t.rating))) : "";
-      return '<article class="card reveal"><p style="font-size:1.05rem">“' + esc(t.quote || "") + '”</p>' + (stars ? '<p style="color:#7A5A2E">' + stars + "</p>" : "") + "<p><strong>" + esc(t.name) + "</strong>" + (t.role ? '<br><span class="muted">' + esc(t.role) + "</span>" : "") + "</p></article>";
+      var avatar = t.avatar_url ? '<img class="review-avatar" src="' + esc(t.avatar_url) + '" alt="" loading="lazy">' : "";
+      var business = t.business_name || t.role || "";
+      var project = t.project_url ? '<a class="review-project-link" href="' + esc(t.project_url) + '" target="_blank" rel="noopener">View related storefront</a>' : "";
+      return '<article class="card reveal review-card"><p class="review-quote">“' + esc(t.quote || "") + '”</p>' + (stars ? '<p class="review-stars" aria-label="' + esc(String(t.rating)) + ' out of 5 stars">' + stars + "</p>" : "") + '<div class="review-author">' + avatar + '<p><strong>' + esc(t.name) + "</strong>" + (business ? '<br><span class="muted">' + esc(business) + "</span>" : "") + "</p></div>" + project + "</article>";
     }).join("");
   }
   /* Proper labels + inline brand glyphs. The database stores the platform as a
@@ -952,11 +982,11 @@
 
   function renderAll() {
     resolveOffer();
-    applySettings(state.settings); renderNav(); renderServices(); renderPortfolio();
-    /* privacy.html has the theme toggle but no content sections; static page
-       still needs settings + theme wiring. Guarded: missing nodes no-op. */
+    applySettings(state.settings); renderNav(); renderServices(); renderPortfolio(); renderTestimonials();
+    /* Standalone public pages (portfolio, reviews, privacy) reuse shared theme
+       and content rendering without requiring the homepage sections. */
     if (!document.getElementById("services")) { applyOffer(); scheduleOfferRefresh(); initTheme(); return; }
-    renderPricing(); applyOffer(); renderFaqs(); renderTestimonials(); renderSocials(); applySections(); initReveal();
+    renderPricing(); applyOffer(); renderFaqs(); renderSocials(); applySections(); initReveal();
     scheduleOfferRefresh();
   }
 
