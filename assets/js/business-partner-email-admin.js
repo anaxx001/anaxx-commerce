@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-var db=null,template={subject:"Your Anaxx Commerce Partner Dashboard Access",body:"Hello [Partner Name],\n\nWe are pleased to confirm your business referral partnership with Anaxx Commerce. Your private partner dashboard is ready.\n\nDashboard access: [Dashboard Link]\n\nFrom your dashboard, you can review the businesses you introduce, track referral progress, and monitor commission status and payout history.\n\nPlease keep this access link private. If you have any difficulty accessing your dashboard, reply to this email and we will assist.\n\nKind regards,\nCelestine Churchill\nFounder | Anaxx Commerce\nCustomised Online Storefronts\nhttps://anaxx-commerce.pages.dev\ncelestinechurchill@gmail.com"};
+var db=null,started=false,template={subject:"Your Anaxx Commerce Partner Dashboard Access",body:"Hello [Partner Name],\n\nWe are pleased to confirm your business referral partnership with Anaxx Commerce. Your private partner dashboard is ready.\n\nDashboard access: [Dashboard Link]\n\nFrom your dashboard, you can review the businesses you introduce, track referral progress, and monitor commission status and payout history.\n\nPlease keep this access link private. If you have any difficulty accessing your dashboard, reply to this email and we will assist.\n\nKind regards,\nCelestine Churchill\nFounder | Anaxx Commerce\nCustomised Online Storefronts\nhttps://anaxx-commerce.pages.dev\ncelestinechurchill@gmail.com"};
 var $=function(s,r){return (r||document).querySelector(s);};
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function toast(s){var e=$("#toast");if(e){e.textContent=s;e.classList.add("show");setTimeout(function(){e.classList.remove("show");},3200);}}
@@ -39,6 +39,6 @@ window.open(url,"_blank","noopener");
 var copy=$("#bp-copy-link",box);if(copy)copy.insertAdjacentElement("afterend",button);else box.appendChild(button);
 }catch(err){toast("Could not prepare the Gmail draft: "+err.message);}
 });
-function start(){db=window.AnaxxDB&&window.AnaxxDB.getClient();if(!db)return;db.auth.onAuthStateChange(function(event,session){if(session&&session.user)setTimeout(function(){load().catch(function(e){toast("Email template could not be loaded: "+e.message);});},0);});inject();observer.observe(document.documentElement,{childList:true,subtree:true});}
+function start(){if(started)return;db=window.AnaxxDB&&window.AnaxxDB.getClient();if(!db)return;started=true;db.auth.onAuthStateChange(function(event,session){if(session&&session.user)setTimeout(function(){load().catch(function(e){toast("Email template could not be loaded: "+e.message);});},0);});inject();observer.observe(document.documentElement,{childList:true,subtree:true});}
 document.addEventListener("DOMContentLoaded",start);setTimeout(start,900);setTimeout(start,2600);
 })();
