@@ -5,6 +5,5 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 
-# Sitemap — replace YOURDOMAIN.COM with the real domain once it is set
-# (see sitemap.xml, which carries the same placeholder).
+# Sitemap uses the currently published Anaxx Commerce Pages address.
 Sitemap: https://anaxx-commerce.pages.dev/sitemap.xml
