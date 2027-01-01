@@ -645,8 +645,12 @@
     sync();
     btn.addEventListener("click", function () {
       var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      try { localStorage.setItem("anaxx-theme", next); } catch (e) {}
+      if (window.AnaxxAppearance) {
+        next = window.AnaxxAppearance.set(next);
+      } else {
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("anaxx-theme", next); } catch (e) {}
+      }
       applyDesign(state.settings || {});
       sync();
     });
