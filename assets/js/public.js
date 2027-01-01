@@ -1013,7 +1013,7 @@
     applySettings(state.settings); renderNav(); renderServices(); renderPortfolio(); renderTestimonials();
     /* Standalone public pages (portfolio, reviews, privacy) reuse shared theme
        and content rendering without requiring the homepage sections. */
-    if (!document.getElementById("services")) { applyOffer(); scheduleOfferRefresh(); initTheme(); return; }
+    if (!document.getElementById("services")) { applyOffer(); scheduleOfferRefresh(); initTheme(); initReveal(); return; }
     renderPricing(); applyOffer(); renderFaqs(); renderSocials(); applySections(); initReveal();
     scheduleOfferRefresh();
   }
