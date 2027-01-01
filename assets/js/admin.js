@@ -1329,9 +1329,10 @@
     }
     el.innerHTML = rows.map(function(r) {
       var state = r.onboarding_status || "awaiting_setup";
-      var action = r.store_id
+      var action = (r.store_id
         ? '<button type="button" class="btn btn-outline btn-sm" data-onboard-store="' + esc(r.store_id) + '">Open store</button>'
-        : '<button type="button" class="btn btn-primary btn-sm" data-onboard-create="' + esc(r.id) + '">Prepare store</button>';
+        : '<button type="button" class="btn btn-primary btn-sm" data-onboard-create="' + esc(r.id) + '">Prepare store</button>') +
+        ' <button type="button" class="btn btn-ghost btn-sm" data-onboard-detail="' + esc(r.id) + '">View details</button>';
       return '<tr><td><strong>' + esc(r.business_name) + '</strong><br><span class="hint">' + esc(r.contact_name) + ' · ' + esc(r.email || r.whatsapp || "") + '</span></td>' +
         '<td>' + esc(r.preferred_plan || "Not specified") + '</td>' +
         '<td><select class="onboarding-status" data-onboard-status="' + esc(r.id) + '" aria-label="Onboarding status for ' + esc(r.business_name) + '">' +
@@ -1344,7 +1345,10 @@
         if(row) createStoreForm(row);
       });
     });
-    $$("button[data-onboard-store]",el).forEach(function(b){
+    $("button[data-onboard-detail]",el).forEach(function(b){
+      b.addEventListener("click",function(){intakeDetail(b.getAttribute("data-onboard-detail"));});
+    });
+    $("button[data-onboard-store]",el).forEach(function(b){
       b.addEventListener("click",function(){
         var store=(cache.stores||[]).filter(function(s){return s.id===b.getAttribute("data-onboard-store");})[0];
         if(store){storesState.activeId=store.id;switchView("store-detail");}
@@ -4499,7 +4503,19 @@
           slug: slug,
           customer_name: prefill && prefill.contact_name || null,
           owner_email: prefill && prefill.email || null,
-          notes: prefill ? ["Created from approved client intake.", prefill.category ? "Category: " + prefill.category : "", prefill.sells ? "Products: " + prefill.sells : "", prefill.needs ? "Requested functionality: " + prefill.needs : "", prefill.notes || ""].filter(Boolean).join("\n") : null,
+          notes: prefill ? [
+            "Created from approved client intake.",
+            prefill.category ? "Category: " + prefill.category : "",
+            prefill.city_state ? "Location: " + prefill.city_state : "",
+            prefill.sells ? "Products sold: " + prefill.sells : "",
+            prefill.channels && prefill.channels.length ? "Selling channels: " + prefill.channels.join(", ") : "",
+            prefill.products_count ? "Approximate product count: " + prefill.products_count : "",
+            prefill.has_logo === true ? "Logo: ready" : prefill.has_logo === false ? "Logo: not ready" : "Logo: not specified",
+            prefill.has_domain === true ? "Owns domain: yes" + (prefill.domain_name ? " (" + prefill.domain_name + ")" : "") : prefill.has_domain === false ? "Owns domain: no" : "Domain: not specified",
+            prefill.preferred_plan ? "Requested plan: " + prefill.preferred_plan : "",
+            prefill.needs ? "Requested functionality: " + prefill.needs : "",
+            prefill.notes || ""
+          ].filter(Boolean).join("\n") : null,
           tagline: $("#sc-tagline").value.trim() || null,
           logo_url: logoUrl || null,
           whatsapp_number: whatsapp,
