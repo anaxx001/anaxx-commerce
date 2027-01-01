@@ -858,7 +858,9 @@
       '<div class="field"><label>Business logo URL</label><input id="cp-logo" type="url" placeholder="https://" value="' + esc(p.business_logo_url || '') + '"></div>' +
       '<div class="two-col"><div class="field"><label>Desktop screenshot URL</label><input id="cp-desktop" type="url" placeholder="https://" value="' + esc(p.desktop_screenshot_url || '') + '"></div>' +
       '<div class="field"><label>Mobile screenshot URL</label><input id="cp-mobile" type="url" placeholder="https://" value="' + esc(p.mobile_screenshot_url || '') + '"></div></div>' +
-      '<div class="field"><label><input type="checkbox" id="cp-permission"' + (p.permission_confirmed === true ? " checked" : "") + '> Client has explicitly approved public portfolio use of their business identity and selected assets.</label></div>' +
+      '<div class="field"><label><input type="checkbox" id="cp-permission"' + (p.permission_confirmed === true ? " checked" : "") + '> Client approved listing the business name and live storefront in Our Work.</label></div>' +
+      '<div class="field"><label><input type="checkbox" id="cp-screenshots"' + (p.screenshots_permission === true ? " checked" : "") + '> Client approved use of storefront screenshots and preview images.</label></div>' +
+      '<div class="field"><label><input type="checkbox" id="cp-brand"' + (p.brand_permission === true ? " checked" : "") + '> Client approved display of their business logo and brand identity.</label></div>' +
       '<div class="two-col"><div class="field"><label><input type="checkbox" id="cp-featured"' + (p.is_featured ? " checked" : "") + '> Featured project</label></div>' +
       '<div class="field"><label>Status</label><select id="cp-status"><option value="draft"' + (p.status !== "published" ? " selected" : "") + '>Draft</option><option value="published"' + (p.status === "published" ? " selected" : "") + '>Published</option></select></div></div>' +
       '<p class="hint">A project cannot be published until permission is confirmed. Exclude private customer and order information from screenshots.</p>' +
@@ -874,7 +876,8 @@
         var row={title:$("#cp-title").value.trim(),category:$("#cp-category").value.trim(),description:$("#cp-description").value.trim(),
           project_url:$("#cp-url").value.trim(),image_url:imageUrl,business_logo_url:$("#cp-logo").value.trim(),
           desktop_screenshot_url:$("#cp-desktop").value.trim(),mobile_screenshot_url:$("#cp-mobile").value.trim(),
-          package_tier:$("#cp-tier").value||null,permission_confirmed:permission,is_demo:false,
+          package_tier:$("#cp-tier").value||null,permission_confirmed:permission,
+          screenshots_permission:$("#cp-screenshots").checked,brand_permission:$("#cp-brand").checked,is_demo:false,
           is_featured:$("#cp-featured").checked,status:status,sort_order:p.sort_order||0};
         if(p.id) row.id=p.id;
         var saved=await saveRow("portfolio_projects",row); await snapshotAfterChange("portfolio_projects",saved.id,saved,"Saved");
@@ -1251,6 +1254,12 @@
       line("Owns a domain", yn(r.has_domain) + (r.domain_name ? " - " + r.domain_name : "")) +
       line("Preferred plan", r.preferred_plan) +
       block("Anything else", r.notes) +
+      "<hr style='border:none;border-top:1px solid var(--line);margin:16px 0'>" +
+      "<p><strong>Optional permissions</strong></p>" +
+      line("List business name and storefront in Our Work", yn(r.portfolio_permission)) +
+      line("Use storefront screenshots / preview images", yn(r.screenshots_permission)) +
+      line("Display business logo / brand identity", yn(r.brand_permission)) +
+      line("Willing to provide honest feedback after testing", yn(r.feedback_willing)) +
       "<div class='field'><label>Status</label><select id='in-status'>" +
       INTAKE_STATUSES.map(function (s) { return "<option value='" + s + "'" + (r.status === s ? " selected" : "") + ">" + s.charAt(0).toUpperCase() + s.slice(1) + "</option>"; }).join("") +
       "</select></div>" +
