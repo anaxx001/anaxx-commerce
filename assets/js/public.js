@@ -80,24 +80,13 @@
     root.setProperty("--brand-accent", palette.accent);
     root.setProperty("--brand-bg", palette.bg);
     root.setProperty("--brand-surface", palette.surface);
-    if (themeKey === "off-white-deep-night" && mode === "dark") {
-      var darkVars = {
-        "--ivory": "#090D12", "--ivory-2": "#111923", "--sand": "#151F2A",
-        "--charcoal": "#090D12", "--ink": "#E5EDF3", "--line": "#293846",
-        "--white": "#111923", "--muted": "#A7B7C5",
-        "--shadow": "0 12px 32px rgba(0,0,0,.34)", "--shadow-lg": "0 26px 64px rgba(0,0,0,.48)"
-      };
-      Object.keys(darkVars).forEach(function (key) { root.setProperty(key, darkVars[key]); });
-    } else {
-      ["--ivory","--ivory-2","--sand","--charcoal","--ink","--line","--white","--muted","--shadow","--shadow-lg"].forEach(function (key) { root.removeProperty(key); });
-    }
-    if (themeKey === "off-white-deep-night") {
-      root.setProperty("--heading-font", '"Inter", "Segoe UI", Arial, sans-serif');
-      root.setProperty("--body-font", '"Inter", "Segoe UI", Arial, sans-serif');
-    } else {
-      root.setProperty("--heading-font", FONT_MAP[s.heading_font] || FONT_MAP.serif);
-      root.setProperty("--body-font", FONT_MAP[s.body_font] || FONT_MAP.sans);
-    }
+    /* Only Copper Gold and the presets reach here; Off-White / Deep Night
+       returned above. The old twin of this block also carried a second
+       Off-White/Deep Night palette and font stack that could never run but
+       read as a second source of truth, so it is gone. */
+    ["--ivory","--ivory-2","--sand","--charcoal","--ink","--line","--white","--muted","--shadow","--shadow-lg"].forEach(function (key) { root.removeProperty(key); });
+    root.setProperty("--heading-font", FONT_MAP[s.heading_font] || FONT_MAP.serif);
+    root.setProperty("--body-font", FONT_MAP[s.body_font] || FONT_MAP.sans);
     var radius = s.border_radius == null || s.border_radius === "" ? DESIGN_DEFAULTS.border_radius : s.border_radius;
     root.setProperty("--card-radius", radius + "px");
     var btnRadius = s.button_style === "square" ? "6px" : s.button_style === "rounded" ? "12px" : "999px";

@@ -1817,3 +1817,15 @@ html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header:not
   color:var(--ow-accent)!important;
   -webkit-text-fill-color:var(--ow-accent)!important;
 }
+
+/* 12. The "More" disclosure in the header nav is a summary/button, not an <a>,
+   so main.css leaves it on its own tan ink. Same scale as the rest of the nav. */
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #main-nav summary,
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #main-nav button,
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #main-nav .nav-more,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header:not(.site-header--light):not(.intake-header) #main-nav summary,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header:not(.site-header--light):not(.intake-header) #main-nav button,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header:not(.site-header--light):not(.intake-header) #main-nav .nav-more{
+  color:var(--ow-ink-2)!important;
+  -webkit-text-fill-color:var(--ow-ink-2)!important;
+}
