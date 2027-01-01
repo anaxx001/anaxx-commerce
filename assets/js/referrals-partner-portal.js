@@ -31,7 +31,7 @@ function renderPartnerActivity(data){
  if(history)history.innerHTML=payouts.length?'<table class="portal-table"><thead><tr><th>Business</th><th>Amount paid</th><th>Date paid</th><th>Reference</th></tr></thead><tbody>'+payouts.map(function(p){return "<tr><td>"+escapeHtml(p.business_name)+"</td><td>"+money(p.amount,p.currency)+"</td><td>"+shortDate(p.paid_at)+"</td><td>"+escapeHtml(p.payment_reference||"—")+"</td></tr>";}).join("")+"</tbody></table>":'<div class="portal-note">No completed payouts have been recorded yet.</div>';
 }
 async function requestPayout(leadId){
- var button=document.querySelector('[data-request-payout="'+String(leadId).replace(/"/g,"")+""]');
+ var button=document.querySelector('[data-request-payout="' + String(leadId) + '"]');
  if(button){button.disabled=true;button.textContent="Submitting…";}
  try{
   var r=await db.rpc("referral_partner_request_payout",{p_token_hash:tokenHash,p_lead_id:leadId});
