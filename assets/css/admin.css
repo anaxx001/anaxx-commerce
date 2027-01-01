@@ -1813,3 +1813,13 @@ html[data-theme="dark"] .admin-shell .panel-head{background:rgba(24,21,16,.72)!i
 .settings-page-head p{margin:0}
 .settings-page>.panel{margin-bottom:16px}
 @media(max-width:700px){.admin-shell .sidebar .nav-btn-sub{min-height:34px;padding-left:18px;font-size:.8rem}.settings-page-head{margin-bottom:14px}}
+
+
+/* Testimonial rating: five accessible, whole-star choices. */
+.tm-star-picker{display:flex;align-items:center;gap:5px;min-height:48px}
+.tm-star{width:42px;height:42px;padding:0;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);color:var(--line-strong);font-size:1.65rem;line-height:1;transition:color .16s ease,background .16s ease,border-color .16s ease,transform .16s ease}
+.tm-star:hover{border-color:var(--bronze);transform:translateY(-1px)}
+.tm-star.is-active{color:var(--bronze);background:var(--surface);border-color:var(--bronze-2)}
+.tm-star:focus-visible{outline:2px solid var(--bronze);outline-offset:3px}
+.tm-rating-summary{display:inline-block;margin-top:4px;color:var(--bronze);letter-spacing:.1em}
+@media(max-width:520px){.tm-star{width:38px;height:40px}}
