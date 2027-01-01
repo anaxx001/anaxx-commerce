@@ -46,15 +46,27 @@
       light: { primary: "#1C1B18", secondary: "#A67C44", accent: "#C9A96A", bg: "#FAF7F1", surface: "#FFFFFF" },
       dark:  { primary: "#1C1B18", secondary: "#C08350", accent: "#E8BD91", bg: "#FAF7F1", surface: "#FFFFFF" }
     },
-    "off-white-deep-night": {
-      light: { primary: "#17212B", secondary: "#34566F", accent: "#527D99", bg: "#F4F6F8", surface: "#FFFFFF" },
-      dark:  { primary: "#EAF0F5", secondary: "#8EABC0", accent: "#75A5C2", bg: "#090D12", surface: "#111923" }
-    }
+    /* "off-white-deep-night" is deliberately absent. It used to carry a
+       slate-blue palette plus a second set of dark --ivory/--ink values that
+       were pushed as inline styles on <html>, which beat every stylesheet and
+       is why half the site stayed on the old palette. That theme now owns its
+       colours entirely in assets/css/tokens.css, so nothing here may write
+       palette values for it. See applyDesign below. */
   };
   function applyDesign(s) {
     var root = document.documentElement.style;
     var themeKey = ["legacy-presets","off-white-deep-night"].indexOf(s.public_site_theme) >= 0 ? s.public_site_theme : "copper-gold";
     var mode = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    if (themeKey === "off-white-deep-night") {
+      /* Single source of truth: stylesheets only. Clear anything a previous
+         theme wrote inline so it cannot outrank tokens.css. */
+      ["--brand-primary","--brand-secondary","--brand-accent","--brand-bg","--brand-surface",
+       "--ivory","--ivory-2","--sand","--charcoal","--ink","--line","--white","--muted",
+       "--shadow","--shadow-lg","--heading-font","--body-font","--card-radius","--btn-radius"]
+        .forEach(function (key) { root.removeProperty(key); });
+      document.documentElement.setAttribute("data-site-theme", themeKey);
+      return;
+    }
     var palette = themeKey === "legacy-presets" ? {
       primary: s.brand_primary || "#1E3A2F",
       secondary: s.brand_secondary || "#2F6B4F",
