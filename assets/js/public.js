@@ -156,7 +156,7 @@
     var ogt = $('meta[property="og:title"]'); if (ogt && s.seo_title) ogt.setAttribute("content", s.seo_title);
     var ogd = $('meta[property="og:description"]'); if (ogd && s.seo_description) ogd.setAttribute("content", s.seo_description);
     var ogi = $('meta[property="og:image"]'); if (ogi && s.og_image_url) ogi.setAttribute("content", s.og_image_url);
-    if (s.favicon_url) { var f = $('link[rel="icon"]'); if (f) f.setAttribute("href", s.favicon_url); }
+    if (s.favicon_url) { var f = $('link[rel="icon"]'); if (f && f.href !== s.favicon_url) f.setAttribute("href", s.favicon_url); }
     var brand = $("#brand-name"); if (brand) brand.textContent = s.business_name || "Anaxx Commerce";
     var logo = $("#brand-logo");
     /* The bundled anaxx-logo.jpg is the full 1280x853 lockup: at a 36px-tall
@@ -166,7 +166,7 @@
        The old hardcoded "A" letter tile is gone from the markup entirely, so
        there is nothing here to hide. */
     var bundledLockup = /anaxx-logo(-sm)?\.jpg$/.test(s.logo_url || "");
-    if (logo && s.logo_url && !bundledLockup) {
+    if (logo && s.logo_url && !bundledLockup && logo.src !== s.logo_url) {
       logo.removeAttribute("srcset"); logo.removeAttribute("sizes");
       logo.src = s.logo_url; logo.style.display = "block";
     } else if (logo && logo.getAttribute("src")) {
