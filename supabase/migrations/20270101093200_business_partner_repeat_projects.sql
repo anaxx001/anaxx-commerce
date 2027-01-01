@@ -105,16 +105,16 @@ begin
   if not found then
     raise exception 'The original business referral was not found.';
   end if;
-  if v_accepted_at is null then
-    raise exception 'Anaxx must accept the original referral before repeat projects can be recorded.';
-  end if;
-  if now() > v_accepted_at + interval '12 months' then
-    raise exception 'The 12-month additional-project attribution window has expired.';
-  end if;
-  if v_referral_status = 'rejected' then
-    raise exception 'Projects cannot be added to a rejected referral.';
-  end if;
   if tg_op = 'INSERT' then
+    if v_accepted_at is null then
+      raise exception 'Anaxx must accept the original referral before repeat projects can be recorded.';
+    end if;
+    if now() > v_accepted_at + interval '12 months' then
+      raise exception 'The 12-month additional-project attribution window has expired.';
+    end if;
+    if v_referral_status = 'rejected' then
+      raise exception 'Projects cannot be added to a rejected referral.';
+    end if;
     new.commission_rate := v_rate;
   elsif new.referral_id is distinct from old.referral_id then
     raise exception 'A project cannot be reassigned to another referral.';
