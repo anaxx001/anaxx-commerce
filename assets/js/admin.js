@@ -1644,6 +1644,7 @@
     $("#set-logo").value = s.logo_url || "";
     $("#set-favicon").value = s.favicon_url || "";
     $("#set-og").value = s.og_image_url || "";
+    setPreview("#set-og-preview", s.og_image_url || "", s.og_image_url ? "Currently saved social-sharing thumbnail." : "No custom thumbnail uploaded.");
     var d = DESIGN_PRESETS.classic;
     ["primary","secondary","accent","bg","surface"].forEach(function (key) {
       var settingKey = "brand_" + key, input = $("#set-brand-" + key), hex = $("#set-brand-" + key + "-hex");
@@ -5809,6 +5810,30 @@
       var f = this.files[0]; if (!f) return;
       try { var url = await uploadImage(f, "brand"); $("#set-logo").value = url; toast("Logo uploaded — click Save settings to publish."); }
       catch (err) { toast("Error: " + err.message); }
+    });
+    var ogUpload = $("#og-image-upload");
+    if (ogUpload) ogUpload.addEventListener("change", async function () {
+      var f = this.files[0]; if (!f) return;
+      if (["image/jpeg", "image/png", "image/webp", "image/avif"].indexOf(f.type) === -1 || f.size > 5 * 1024 * 1024) {
+        toast("Choose a JPG, PNG, WebP or AVIF thumbnail no larger than 5 MB."); this.value = ""; return;
+      }
+      try {
+        setPreview("#set-og-preview", URL.createObjectURL(f), "Uploading…", "busy");
+        var url = await uploadImage(f, "brand/social");
+        $("#set-og").value = url;
+        setPreview("#set-og-preview", url, "Uploaded. Click Save & publish settings.", "done");
+        toast("Social-sharing thumbnail uploaded — save settings to publish.");
+      } catch (err) {
+        setPreview("#set-og-preview", $("#set-og").value, "Upload failed: " + err.message, "err");
+        toast("Thumbnail upload failed: " + err.message);
+      }
+      this.value = "";
+    });
+    var ogClear = $("#og-image-clear");
+    if (ogClear) ogClear.addEventListener("click", function () {
+      $("#set-og").value = "";
+      if (ogUpload) ogUpload.value = "";
+      setPreview("#set-og-preview", "", "Thumbnail cleared — save settings to publish.", "done");
     });
     $("#favicon-upload").addEventListener("change", async function () {
       var f = this.files[0]; if (!f) return;
