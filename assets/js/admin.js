@@ -293,6 +293,7 @@
     if (view === "sections") renderSections();
     if (view === "services") renderServices();
     if (view === "portfolio") renderPortfolio();
+    if (view === "client-portfolio") renderClientPortfolio();
     if (view === "pricing") renderPricing();
     if (view === "faqs") renderFaqs();
     if (view === "testimonials") renderTestimonials();
@@ -799,6 +800,89 @@
         closeModal(); await loadAll(); renderPortfolio(); toast("Demo store saved.");
       } catch (err) { toast("Error: " + err.message); }
     });
+
+  /* ---------- Real client portfolio (separate from demo stores) ---------- */
+  function renderClientPortfolio() {
+    var el = $("#client-portfolio-list"); if (!el) return;
+    var projects = cache.portfolio.filter(function (p) { return p.is_demo !== true; }).slice()
+      .sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+    if (!projects.length) { el.innerHTML = '<tr><td colspan="4"><div class="empty">No client projects yet. Completed, permission-approved projects will appear here.</div></td></tr>'; return; }
+    el.innerHTML = projects.map(function (p) {
+      var i = cache.portfolio.indexOf(p);
+      var permission = p.permission_confirmed === true ? '<span class="badge badge-published">Approved</span>' : '<span class="badge badge-draft">Not approved</span>';
+      return '<tr><td>' + (p.image_url ? '<img class="thumb" src="' + esc(p.image_url) + '" alt=""> ' : '') + '<strong>' + esc(p.title) + '</strong>' +
+        (p.is_featured ? ' <span class="badge badge-published">FEATURED</span>' : '') + '<br><span class="hint">' + esc(p.category || '') +
+        (p.package_tier ? ' · ' + esc(p.package_tier) : '') + '</span></td><td>' + permission + '</td><td>' + statusBadge(p.status) +
+        '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-client-act="up" data-i="' + i + '">↑</button>' +
+        '<button class="btn btn-ghost btn-sm" data-client-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-client-act="edit" data-i="' + i + '">Edit</button>' +
+        '<button class="btn btn-ghost btn-sm" data-client-act="feature" data-i="' + i + '">' + (p.is_featured ? 'Unfeature' : 'Feature') + '</button>' +
+        '<button class="btn btn-ghost btn-sm" data-client-act="status" data-i="' + i + '">Publish/Draft</button>' +
+        '<button class="btn btn-danger btn-sm" data-client-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
+    }).join('');
+    $("button[data-client-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
+      var i = +b.getAttribute("data-i"), act = b.getAttribute("data-client-act"), p = cache.portfolio[i];
+      if (!p || p.is_demo === true) return;
+      if (act === "edit") return clientPortfolioForm(p);
+      if (act === "status") {
+        if (p.permission_confirmed !== true) { toast("Client publication permission must be confirmed before publishing."); return; }
+        try { await saveRow("portfolio_projects", Object.assign({}, p, { status: p.status === "published" ? "draft" : "published" })); await loadAll(); renderClientPortfolio(); toast("Client project status updated."); }
+        catch (err) { toast("Error: " + err.message); } return;
+      }
+      if (act === "feature") {
+        try { await saveRow("portfolio_projects", Object.assign({}, p, { is_featured: !p.is_featured })); await loadAll(); renderClientPortfolio(); toast("Featured status updated."); }
+        catch (err) { toast("Error: " + err.message); } return;
+      }
+      if (act === "del") { confirmDelete("Delete client project “" + p.title + "”?", async function () { await deleteRow("portfolio_projects", p.id); await loadAll(); renderClientPortfolio(); toast("Client project deleted."); }); return; }
+      if (act === "up" || act === "down") {
+        var list = cache.portfolio.filter(function (x) { return x.is_demo !== true; }).slice().sort(function (a,b) { return (a.sort_order || 0)-(b.sort_order || 0); });
+        var at = list.findIndex(function (x) { return x.id === p.id; }), other = at + (act === "up" ? -1 : 1);
+        if (at < 0 || other < 0 || other >= list.length) return;
+        var a = list[at], c = list[other], order = a.sort_order;
+        try { await saveRow("portfolio_projects", Object.assign({}, a, {sort_order:c.sort_order})); await saveRow("portfolio_projects", Object.assign({}, c, {sort_order:order})); await loadAll(); renderClientPortfolio(); }
+        catch (err) { toast("Error: " + err.message); }
+      }
+    }); });
+  }
+
+  function clientPortfolioForm(p) {
+    p = p || {title:"",category:"",description:"",image_url:"",project_url:"",package_tier:"",business_logo_url:"",
+      desktop_screenshot_url:"",mobile_screenshot_url:"",permission_confirmed:false,is_demo:false,is_featured:false,status:"draft",
+      sort_order:(cache.portfolio.filter(function(x){return x.is_demo!==true;}).length+1)*10};
+    openModal(p.id ? "Edit client project" : "Add client project",
+      '<form id="cp-form"><div class="field"><label>Business / project name *</label><input id="cp-title" required maxlength="160" value="' + esc(p.title || '') + '"></div>' +
+      '<div class="two-col"><div class="field"><label>Industry / category</label><input id="cp-category" maxlength="100" value="' + esc(p.category || '') + '"></div>' +
+      '<div class="field"><label>Package delivered</label><select id="cp-tier"><option value="">Not specified</option><option value="Starter"' + (p.package_tier === "Starter" ? " selected" : "") + '>Starter</option><option value="Growth"' + (p.package_tier === "Growth" ? " selected" : "") + '>Growth</option></select></div></div>' +
+      '<div class="field"><label>Project description</label><textarea id="cp-description" rows="3" maxlength="1200">' + esc(p.description || '') + '</textarea></div>' +
+      '<div class="field"><label>Live storefront URL</label><input id="cp-url" type="url" placeholder="https://" value="' + esc(p.project_url || '') + '"></div>' +
+      '<div class="field"><label>Portfolio cover image URL (or upload)</label><input id="cp-image" type="url" placeholder="https://" value="' + esc(p.image_url || '') + '"><input type="file" id="cp-file" accept="image/jpeg,image/png,image/webp" style="margin-top:8px"></div>' +
+      '<div class="field"><label>Business logo URL</label><input id="cp-logo" type="url" placeholder="https://" value="' + esc(p.business_logo_url || '') + '"></div>' +
+      '<div class="two-col"><div class="field"><label>Desktop screenshot URL</label><input id="cp-desktop" type="url" placeholder="https://" value="' + esc(p.desktop_screenshot_url || '') + '"></div>' +
+      '<div class="field"><label>Mobile screenshot URL</label><input id="cp-mobile" type="url" placeholder="https://" value="' + esc(p.mobile_screenshot_url || '') + '"></div></div>' +
+      '<div class="field"><label><input type="checkbox" id="cp-permission"' + (p.permission_confirmed === true ? " checked" : "") + '> Client has explicitly approved public portfolio use of their business identity and selected assets.</label></div>' +
+      '<div class="two-col"><div class="field"><label><input type="checkbox" id="cp-featured"' + (p.is_featured ? " checked" : "") + '> Featured project</label></div>' +
+      '<div class="field"><label>Status</label><select id="cp-status"><option value="draft"' + (p.status !== "published" ? " selected" : "") + '>Draft</option><option value="published"' + (p.status === "published" ? " selected" : "") + '>Published</option></select></div></div>' +
+      '<p class="hint">A project cannot be published until permission is confirmed. Exclude private customer and order information from screenshots.</p>' +
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="cp-cancel">Cancel</button><button class="btn btn-primary">Save project</button></div></form>');
+    $("#cp-cancel").addEventListener("click", closeModal);
+    $("#cp-form").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      var permission=$("#cp-permission").checked, status=$("#cp-status").value;
+      if(status==="published"&&!permission){toast("Confirm the client's publication permission before publishing.");return;}
+      try {
+        var imageUrl=$("#cp-image").value.trim(), file=$("#cp-file").files[0];
+        if(file) imageUrl=await uploadImage(file,"portfolio");
+        var row={title:$("#cp-title").value.trim(),category:$("#cp-category").value.trim(),description:$("#cp-description").value.trim(),
+          project_url:$("#cp-url").value.trim(),image_url:imageUrl,business_logo_url:$("#cp-logo").value.trim(),
+          desktop_screenshot_url:$("#cp-desktop").value.trim(),mobile_screenshot_url:$("#cp-mobile").value.trim(),
+          package_tier:$("#cp-tier").value||null,permission_confirmed:permission,is_demo:false,
+          is_featured:$("#cp-featured").checked,status:status,sort_order:p.sort_order||0};
+        if(p.id) row.id=p.id;
+        var saved=await saveRow("portfolio_projects",row); await snapshotAfterChange("portfolio_projects",saved.id,saved,"Saved");
+        closeModal(); await loadAll(); renderClientPortfolio(); toast("Client project saved.");
+      } catch(err){toast("Error: "+err.message);}
+    });
+  }
+
   }
 
   /* ---------- Pricing ---------- */
@@ -860,30 +944,46 @@
     });
   }
 
+
   function renderTestimonials() {
-    var el = $("#testimonials-list");
-    if (!cache.testimonials.length) { el.innerHTML = '<div class="empty">No testimonials yet. Add only genuine client words.</div>'; return; }
-    el.innerHTML = cache.testimonials.map(function (t, i) {
-      return "<tr><td><strong>" + esc(t.name) + '</strong> — ' + esc(t.role || "") + '<br><span class="hint">“' + esc((t.quote || "").slice(0, 100)) + '”</span></td><td>' + statusBadge(t.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
-    }).join("");
-    $$("button[data-act]", el).forEach(function (b) { b.addEventListener("click", async function () {
-      var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), t = cache.testimonials[i];
-      if (act === "up") return moveRow(cache.testimonials, i, -1, "testimonials");
-      if (act === "down") return moveRow(cache.testimonials, i, 1, "testimonials");
-      if (act === "edit") return testimonialForm(t);
-      if (act === "status") return toggleStatus(cache.testimonials, i, "testimonials");
-      if (act === "del") confirmDelete("Delete this testimonial?", async function () { await deleteRow("testimonials", t.id); await loadAll(); renderTestimonials(); toast("Deleted."); });
-    }); });
+    var el=$("#testimonials-list");
+    if(!cache.testimonials.length){el.innerHTML='<tr><td colspan="3"><div class="empty">No testimonials yet. Add only genuine, permission-approved client feedback.</div></td></tr>';return;}
+    el.innerHTML=cache.testimonials.map(function(t,i){
+      var permission=t.permission_confirmed===true?'<span class="badge badge-published">Approved</span>':'<span class="badge badge-draft">Not approved</span>';
+      return '<tr><td><strong>'+esc(t.name)+'</strong> — '+esc(t.business_name||t.role||'')+'<br><span class="hint">“'+esc((t.quote||'').slice(0,100))+'”</span></td><td>'+permission+' '+statusBadge(t.status)+'</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="'+i+'">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="'+i+'">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="'+i+'">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="'+i+'">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="'+i+'">Delete</button></div></td></tr>';
+    }).join('');
+    $$("button[data-act]",el).forEach(function(b){b.addEventListener("click",async function(){
+      var i=+b.getAttribute("data-i"),act=b.getAttribute("data-act"),t=cache.testimonials[i];
+      if(act==="up")return moveRow(cache.testimonials,i,-1,"testimonials");
+      if(act==="down")return moveRow(cache.testimonials,i,1,"testimonials");
+      if(act==="edit")return testimonialForm(t);
+      if(act==="status"){if(t.permission_confirmed!==true){toast("Confirm the client's permission before publishing this review.");return;}return toggleStatus(cache.testimonials,i,"testimonials");}
+      if(act==="del")confirmDelete("Delete this testimonial?",async function(){await deleteRow("testimonials",t.id);await loadAll();renderTestimonials();toast("Deleted.");});
+    });});
   }
   function testimonialForm(t) {
-    t = t || { name: "", role: "", quote: "", rating: 5, status: "published", sort_order: (cache.testimonials.length + 1) * 10 };
-    openModal(t.id ? "Edit testimonial" : "Add testimonial", '<form id="tm-form"><div class="two-col"><div class="field"><label>Name *</label><input id="tm-name" required value="' + esc(t.name) + '"></div><div class="field"><label>Role / business</label><input id="tm-role" value="' + esc(t.role || "") + '"></div></div><div class="field"><label>Quote</label><textarea id="tm-quote" rows="3">' + esc(t.quote || "") + '</textarea></div><div class="two-col"><div class="field"><label>Rating (1–5)</label><input id="tm-rating" type="number" min="1" max="5" value="' + (t.rating || 5) + '"></div><div class="field"><label>Status</label><select id="tm-s"><option value="published"' + (t.status === "published" ? " selected" : "") + '>Published</option><option value="draft"' + (t.status === "draft" ? " selected" : "") + '>Draft</option></select></div></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="tm-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
-    $("#tm-cancel").addEventListener("click", closeModal);
-    $("#tm-form").addEventListener("submit", async function (e) {
-      e.preventDefault();
-      var row = { name: $("#tm-name").value.trim(), role: $("#tm-role").value.trim(), quote: $("#tm-quote").value.trim(), rating: +$("#tm-rating").value || 5, status: $("#tm-s").value, sort_order: t.sort_order || 0 };
-      if (t.id) row.id = t.id;
-      try { var saved = await saveRow("testimonials", row); await snapshotAfterChange("testimonials", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderTestimonials(); toast("Testimonial saved."); } catch (err) { toast("Error: " + err.message); }
+    t=t||{name:"",role:"",business_name:"",quote:"",rating:null,avatar_url:"",project_url:"",permission_confirmed:false,status:"draft",sort_order:(cache.testimonials.length+1)*10};
+    openModal(t.id?"Edit testimonial":"Add testimonial",
+      '<form id="tm-form"><div class="two-col"><div class="field"><label>Client name *</label><input id="tm-name" required maxlength="120" value="'+esc(t.name)+'"></div><div class="field"><label>Business name</label><input id="tm-business" maxlength="160" value="'+esc(t.business_name||'')+'"></div></div>'+
+      '<div class="field"><label>Role / description (optional)</label><input id="tm-role" maxlength="160" value="'+esc(t.role||'')+'"></div>'+
+      '<div class="field"><label>Client’s exact feedback *</label><textarea id="tm-quote" rows="4" required maxlength="1800">'+esc(t.quote||'')+'</textarea></div>'+
+      '<div class="two-col"><div class="field"><label>Rating (1–5, optional)</label><input id="tm-rating" type="number" min="1" max="5" value="'+(t.rating||'')+'"></div><div class="field"><label>Status</label><select id="tm-s"><option value="draft"'+(t.status!=="published"?" selected":"")+'>Draft</option><option value="published"'+(t.status==="published"?" selected":"")+'>Published</option></select></div></div>'+
+      '<div class="field"><label>Client image URL (optional)</label><input id="tm-avatar" type="url" placeholder="https://" value="'+esc(t.avatar_url||'')+'"></div>'+
+      '<div class="field"><label>Related storefront URL (optional)</label><input id="tm-project-url" type="url" placeholder="https://" value="'+esc(t.project_url||'')+'"></div>'+
+      '<div class="field"><label><input type="checkbox" id="tm-permission"'+(t.permission_confirmed===true?" checked":"")+'> Client has explicitly approved publication of this feedback and displayed identity/image.</label></div>'+
+      '<p class="hint">Use the client’s actual words. Do not fabricate or strengthen an endorsement. Keep unpublished reviews private.</p>'+
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="tm-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
+    $("#tm-cancel").addEventListener("click",closeModal);
+    $("#tm-form").addEventListener("submit",async function(e){
+      e.preventDefault();var permission=$("#tm-permission").checked,status=$("#tm-s").value;
+      if(status==="published"&&!permission){toast("Confirm the client's publication permission before publishing.");return;}
+      var ratingValue=$("#tm-rating").value;
+      var row={name:$("#tm-name").value.trim(),business_name:$("#tm-business").value.trim(),role:$("#tm-role").value.trim(),
+        quote:$("#tm-quote").value.trim(),rating:ratingValue?+ratingValue:null,avatar_url:$("#tm-avatar").value.trim(),
+        project_url:$("#tm-project-url").value.trim(),permission_confirmed:permission,status:status,sort_order:t.sort_order||0};
+      if(t.id)row.id=t.id;
+      try{var saved=await saveRow("testimonials",row);await snapshotAfterChange("testimonials",saved.id,saved,"Saved");closeModal();await loadAll();renderTestimonials();toast("Testimonial saved.");}
+      catch(err){toast("Error: "+err.message);}
     });
   }
 
@@ -5784,6 +5884,8 @@
     $("#add-section-btn").addEventListener("click", function () { sectionForm(null); });
     $("#add-service-btn").addEventListener("click", function () { serviceForm(null); });
     $("#add-portfolio-btn").addEventListener("click", function () { portfolioForm(null); });
+    var addClientProjectBtn = $("#add-client-project-btn");
+    if (addClientProjectBtn) addClientProjectBtn.addEventListener("click", function () { clientPortfolioForm(null); });
     $("#add-pricing-btn").addEventListener("click", function () { pricingForm(null); });
     $("#add-faq-btn").addEventListener("click", function () { faqForm(null); });
     $("#add-testimonial-btn").addEventListener("click", function () { testimonialForm(null); });
