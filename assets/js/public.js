@@ -388,10 +388,11 @@
     }
     if (workPage) {
       el.innerHTML = items.map(function (p) {
-        var cover = p.image_url || p.desktop_screenshot_url || p.mobile_screenshot_url || "";
-        var logo = p.business_logo_url ? '<img class="work-logo" src="' + esc(p.business_logo_url) + '" alt="' + esc(p.title) + ' logo" loading="lazy">' : "";
-        var coverHtml = cover ? '<img class="work-cover" src="' + esc(cover) + '" alt="' + esc(p.title) + ' storefront preview" loading="lazy" decoding="async">' : '<div class="work-cover work-cover-empty">Project preview</div>';
-        var shots = [p.desktop_screenshot_url,p.mobile_screenshot_url].filter(function (u) { return !!u && u !== cover; });
+        var screenshotsAllowed = p.screenshots_permission === true;
+        var cover = screenshotsAllowed ? (p.image_url || p.desktop_screenshot_url || p.mobile_screenshot_url || "") : "";
+        var logo = p.brand_permission === true && p.business_logo_url ? '<img class="work-logo" src="' + esc(p.business_logo_url) + '" alt="' + esc(p.title) + ' logo" loading="lazy">' : "";
+        var coverHtml = cover ? '<img class="work-cover" src="' + esc(cover) + '" alt="' + esc(p.title) + ' storefront preview" loading="lazy" decoding="async">' : '<div class="work-cover work-cover-empty">Storefront preview</div>';
+        var shots = screenshotsAllowed ? [p.desktop_screenshot_url,p.mobile_screenshot_url].filter(function (u) { return !!u && u !== cover; }) : [];
         var shotHtml = shots.length ? '<div class="work-shots">' + shots.map(function (u,i) { return '<img src="' + esc(u) + '" alt="' + esc(p.title) + ' ' + (i ? 'mobile' : 'desktop') + ' screenshot" loading="lazy">'; }).join("") + '</div>' : "";
         var link = p.project_url ? '<a class="work-link" href="' + esc(p.project_url) + '" target="_blank" rel="noopener">Visit live storefront <span aria-hidden="true">→</span></a>' : "";
         return '<article class="work-card">' + coverHtml + '<div class="work-card-body">' + logo + '<p class="work-category">' + esc(p.category || "Client project") + (p.package_tier ? ' · ' + esc(p.package_tier) : '') + '</p><h2>' + esc(p.title) + '</h2><p>' + esc(p.description || "") + '</p>' + shotHtml + link + '</div></article>';
