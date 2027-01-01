@@ -67,7 +67,8 @@ Material changes will be issued under a new agreement version and apply prospect
 This agreement is governed by the laws of the Federal Republic of Nigeria. The parties will first attempt to resolve disputes in good faith through the process in section 12. If unresolved, either party may bring the matter before a court of competent jurisdiction in Nigeria. Nothing in this section limits mandatory rights or remedies under applicable law.
 
 16. ACCEPTANCE
-By typing their full legal name as an electronic acceptance signature, checking the agreement consent and submitting the application, the applicant confirms that they have read, understood and agreed to this agreement. Acceptance does not guarantee application approval or appointment as a partner.',true);
+By typing their full legal name as an electronic acceptance signature, checking the agreement consent and submitting the application, the applicant confirms that they have read, understood and agreed to this agreement. Acceptance does not guarantee application approval or appointment as a partner.',true)
+on conflict (version) do update set title=excluded.title, body=excluded.body, is_active=true;
 update public.business_partner_agreement_versions set is_active=false where is_active=true;
 insert into public.business_partner_agreement_versions(version,title,body,is_active) values ('2027-01-01-business-v3','Anaxx Commerce Business Referral Partner Agreement','ANAXX COMMERCE — BUSINESS REFERRAL PARTNER AGREEMENT
 
@@ -135,5 +136,6 @@ Material changes will be issued under a new agreement version and apply prospect
 This agreement is governed by the laws of the Federal Republic of Nigeria. The parties will first attempt to resolve disputes in good faith through the process in section 13. If unresolved, either party may bring the matter before a court of competent jurisdiction in Nigeria. Nothing in this section limits mandatory rights or remedies under applicable law.
 
 17. ACCEPTANCE
-The applicant confirms acceptance by typing the authorised contact person’s full legal name as an electronic acceptance signature, checking the agreement consent and submitting the application. The person submitting confirms that they are authorised to accept on behalf of the applying business or organisation. Acceptance does not guarantee approval or appointment.',true);
+The applicant confirms acceptance by typing the authorised contact person’s full legal name as an electronic acceptance signature, checking the agreement consent and submitting the application. The person submitting confirms that they are authorised to accept on behalf of the applying business or organisation. Acceptance does not guarantee approval or appointment.',true)
+on conflict (version) do update set title=excluded.title, body=excluded.body, is_active=true;
 commit;
