@@ -4395,3 +4395,24 @@ html[data-theme="light"] .site-header .nav-more-menu,html[data-theme="light"] .s
 html[data-theme="light"] .site-header .nav-more-menu a,html[data-theme="light"] .site-header .main-nav>.nav-more .nav-more-menu a{color:rgba(245,241,232,.94)!important;-webkit-text-fill-color:rgba(245,241,232,.94)!important;opacity:1!important;visibility:visible!important;text-shadow:none!important}
 html[data-theme="light"] .site-header .nav-more-menu a:hover,html[data-theme="light"] .site-header .nav-more-menu a:focus-visible,html[data-theme="light"] .site-header .nav-more-menu a.active,html[data-theme="light"] .site-header .main-nav>.nav-more .nav-more-menu a:hover,html[data-theme="light"] .site-header .main-nav>.nav-more .nav-more-menu a:focus-visible,html[data-theme="light"] .site-header .main-nav>.nav-more .nav-more-menu a.active{color:#E8BD91!important;-webkit-text-fill-color:#E8BD91!important;background:rgba(192,131,80,.12)!important}
 @media(max-width:1023px){html[data-theme="light"] .site-header .nav-more-menu,html[data-theme="light"] .site-header .main-nav>.nav-more .nav-more-menu{background:#1C1A17!important;border-color:rgba(192,131,80,.18)!important}html[data-theme="light"] .site-header .nav-more-menu a,html[data-theme="light"] .site-header .main-nav>.nav-more .nav-more-menu a{color:rgba(245,241,232,.94)!important;-webkit-text-fill-color:rgba(245,241,232,.94)!important;border-bottom-color:rgba(224,169,109,.08)!important}}
+
+
+/* ---------- Client reviews discovery CTA --------------------- */
+.reviews-home-cta{
+  display:flex;align-items:center;justify-content:space-between;gap:24px;
+  margin:34px 0 4px;padding:26px 30px;
+  border:1px solid rgba(192,131,80,.28);border-radius:20px;
+  background:linear-gradient(125deg,rgba(192,131,80,.10),rgba(201,169,106,.06) 52%,rgba(255,255,255,.52));
+  box-shadow:0 14px 34px rgba(20,16,12,.06);
+}
+.reviews-home-copy{max-width:620px}
+.reviews-home-copy .eyebrow{margin:0 0 8px}
+.reviews-home-copy h3{margin:0 0 7px;font-family:var(--serif,"Playfair Display",serif);font-size:clamp(1.25rem,2.5vw,1.8rem);line-height:1.2;color:var(--charcoal,#24211d)}
+.reviews-home-copy p:last-child{margin:0;color:var(--muted,#6e685f);line-height:1.6}
+.reviews-home-cta>.btn{flex:0 0 auto}
+html[data-theme="dark"] .reviews-home-cta{background:linear-gradient(125deg,rgba(192,131,80,.14),rgba(201,169,106,.07));border-color:rgba(224,169,109,.24)}
+html[data-theme="dark"] .reviews-home-copy h3{color:var(--ivory,#f7f0e5)}
+@media(max-width:680px){
+  .reviews-home-cta{align-items:stretch;flex-direction:column;padding:22px 18px;gap:18px}
+  .reviews-home-cta>.btn{width:100%;justify-content:center}
+}
