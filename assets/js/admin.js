@@ -4751,6 +4751,30 @@
     var v = typeof o.wordmark_position === "string" ? o.wordmark_position.toLowerCase() : "";
     return ["left", "center", "right"].indexOf(v) === -1 ? "" : v;
   }
+  /* Curated system-font pairings for text-only storefront wordmarks. */
+  var WORDMARK_FONT_PRESETS = [
+    ["", "Template default"],
+    ["editorial", "Editorial — refined serif + clean sans"],
+    ["modern-luxury", "Modern Luxury — elegant serif + geometric sans"],
+    ["minimal", "Minimal — crisp sans + neutral sans"],
+    ["boutique", "Boutique — soft serif + humanist sans"],
+    ["bold-modern", "Bold Modern — strong sans + compact sans"],
+    ["classic", "Classic — traditional serif + classic sans"]
+  ];
+  function wordmarkFontFromTheme(theme) {
+    var o = themeObject(theme) || {};
+    var v = typeof o.wordmark_font_preset === "string" ? o.wordmark_font_preset : "";
+    return WORDMARK_FONT_PRESETS.some(function (p) { return p[0] === v; }) ? v : "";
+  }
+  function withWordmarkFont(theme, value) {
+    var v = String(value == null ? "" : value).trim();
+    if (!WORDMARK_FONT_PRESETS.some(function (p) { return p[0] === v; })) throw new Error("Choose a valid wordmark font pairing.");
+    var o = themeObject(theme) || {}, current = typeof o.wordmark_font_preset === "string" ? o.wordmark_font_preset : "";
+    if (v === current) return theme;
+    var out = Object.assign({}, o);
+    if (v) out.wordmark_font_preset = v; else delete out.wordmark_font_preset;
+    return Object.keys(out).length ? out : null;
+  }
   /* Store-scoped wordmark width. The storefront derives height from the
      uploaded image's natural aspect ratio, so the complete artwork scales. */
   function wordmarkSizeFromTheme(theme, viewport) {
@@ -5318,6 +5342,9 @@
       '<div class="field" id="st-wordmark-position-wrap"><label for="st-wordmark-position">Header wordmark position</label><select id="st-wordmark-position">' +
         WORDMARK_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (wordmarkPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") +
         '</select><span class="hint">Where the wordmark sits in the storefront header, on desktop and mobile. Works on every template. Template default keeps the design’s own placement.</span></div>' +
+      '<div class="field"><label for="st-wordmark-font">Text wordmark font pairing</label><select id="st-wordmark-font">' +
+        WORDMARK_FONT_PRESETS.map(function (p) { return '<option value="' + p[0] + '"' + (wordmarkFontFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") +
+        '</select><span class="hint">Applies only when the store uses its text wordmark. These pairings use device-safe fonts and need no external font download.</span></div>' +
       '<div class="two-col" id="st-wordmark-size-wrap">' +
         '<div class="field"><label for="st-wordmark-mobile-size">Mobile wordmark width (px)</label><input id="st-wordmark-mobile-size" type="number" min="100" max="360" step="1" value="' + wordmarkSizeFromTheme(s.theme, "mobile") + '"></div>' +
         '<div class="field"><label for="st-wordmark-desktop-size">Desktop wordmark width (px)</label><input id="st-wordmark-desktop-size" type="number" min="120" max="480" step="1" value="' + wordmarkSizeFromTheme(s.theme, "desktop") + '"></div>' +
@@ -5712,6 +5739,7 @@
         }
         nextTheme = withTextOverrides(nextTheme, textDraft);
         nextTheme = withWordmarkPosition(nextTheme, $("#st-wordmark-position").value);
+        nextTheme = withWordmarkFont(nextTheme, $("#st-wordmark-font").value);
         nextTheme = withWordmarkSize(nextTheme, $("#st-wordmark-mobile-size").value, $("#st-wordmark-desktop-size").value);
         nextTheme = withStoreFavicon(nextTheme, storeFavicon);
         nextTheme.social_image_url = socialImageUrl || "";
