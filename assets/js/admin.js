@@ -6350,7 +6350,7 @@
     });
     /* Design presets + restore. Presets update the existing palette fields;
        the public theme manager's two new themes remain independently selectable. */
-    Array.prototype.forEach.call($(".preset-btn[data-preset]"), function (b) {
+    Array.prototype.forEach.call($$(".preset-btn[data-preset]"), function (b) {
       b.addEventListener("click", function () {
         var p = DESIGN_PRESETS[b.getAttribute("data-preset")]; if (!p) return;
         ["primary","secondary","accent","bg","surface"].forEach(function (key) {
