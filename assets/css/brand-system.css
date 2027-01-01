@@ -114,3 +114,13 @@ h1,h2,h3,h4,h5,.login-title,.intro h1{font-family:"Playfair Display",Georgia,ser
 @media(max-width:760px){
   .theme-toggle{width:40px;height:40px;flex-basis:40px}
 }
+
+/* Client-pack chrome uses the same Forest & Cream accents as the other portals. */
+.pack-body{--pack-accent:var(--anaxx-forest-2);--pack-accent-hover:var(--anaxx-forest);--pack-btn:var(--anaxx-forest);--pack-btn-hover:var(--anaxx-forest-2)}
+html[data-theme="dark"] .pack-body{--pack-accent:var(--anaxx-sage);--pack-accent-hover:#D0E0CC;--pack-btn:var(--anaxx-sage);--pack-btn-hover:#D0E0CC}
+html:not([data-theme="dark"]) .pack-body{--pack-accent:var(--anaxx-forest-2);--pack-accent-hover:var(--anaxx-forest);--pack-btn:var(--anaxx-forest);--pack-btn-hover:var(--anaxx-forest-2)}
+.pack-header{background:rgba(244,241,232,.96)!important;border-bottom-color:var(--anaxx-line)!important}
+html[data-theme="dark"] .pack-header{background:rgba(20,39,29,.96)!important}
+.pack-brand-logo{background:var(--anaxx-forest)!important;border-color:var(--anaxx-sage)!important;box-shadow:0 0 0 3px rgba(168,195,160,.12)!important}
+.pack-header .theme-toggle{background:var(--anaxx-paper)!important;border:1px solid var(--anaxx-line)!important;color:var(--anaxx-forest)!important;box-shadow:0 4px 12px rgba(30,58,47,.08)!important}
+html[data-theme="dark"] .pack-header .theme-toggle{background:var(--anaxx-paper)!important;border-color:var(--anaxx-line)!important;color:var(--anaxx-sage)!important}
