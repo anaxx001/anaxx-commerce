@@ -4723,25 +4723,6 @@
     return typeof o.wordmark_image_url === "string" ? o.wordmark_image_url : "";
   }
 
-  /* Header wordmark position. Shared by every template that renders a header
-     wordmark on both viewports, so it lives on the theme JSON and is read back
-     by the runtime. "left" is the runtime default, so it is not stored. */
-  var WORDMARK_POSITIONS = [["", "Template default"], ["left", "Left"], ["center", "Centre"], ["right", "Right"]];
-  function withWordmarkPosition(theme, value) {
-    var v = String(value == null ? "" : value).trim().toLowerCase();
-    if (["", "left", "center", "right"].indexOf(v) === -1) throw new Error("Wordmark position must be left, centre or right.");
-    var o = themeObject(theme) || {};
-    var current = typeof o.wordmark_position === "string" ? o.wordmark_position : "";
-    if (v === current) return theme;
-    var out = Object.assign({}, o);
-    if (!v) delete out.wordmark_position; else out.wordmark_position = v;
-    return Object.keys(out).length ? out : null;
-  }
-  function wordmarkPositionFromTheme(theme) {
-    var o = themeObject(theme) || {};
-    var v = typeof o.wordmark_position === "string" ? o.wordmark_position.toLowerCase() : "";
-    return ["left", "center", "right"].indexOf(v) === -1 ? "" : v;
-  }
   /* Curated system-font pairings for text-only storefront wordmarks. */
   var WORDMARK_FONT_PRESETS = [
     ["", "Template default"],
@@ -5330,9 +5311,6 @@
         '<div class="img-preview" id="st-wordmark-preview" hidden><img alt="Wordmark preview" style="object-fit:contain;background:#f4f1eb;padding:12px"></div>' +
         '<span class="hint">SVG is preferred for crisp scaling. Transparent PNG is also supported. The image replaces the text wordmark in the storefront header. Leave no new file selected to keep the current one.</span>' +
         '<label><input type="checkbox" id="st-wordmark-remove"> Remove the uploaded wordmark and show the text name</label></div>' +
-      '<div class="field" id="st-wordmark-position-wrap"><label for="st-wordmark-position">Header wordmark position</label><select id="st-wordmark-position">' +
-        WORDMARK_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (wordmarkPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") +
-        '</select><span class="hint">Where the wordmark sits in the storefront header, on desktop and mobile. Works on every template. Template default keeps the design’s own placement.</span></div>' +
       '<div class="field"><label for="st-wordmark-font">Text wordmark font pairing</label><select id="st-wordmark-font">' +
         WORDMARK_FONT_PRESETS.map(function (p) { return '<option value="' + p[0] + '"' + (wordmarkFontFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") +
         '</select><span class="hint">Applies only to text wordmarks. Each pairing loads its chosen fonts so the appearance stays consistent across phones and desktop; uploaded image wordmarks are unchanged.</span></div>' +
@@ -5729,7 +5707,6 @@
           nextTheme = withDecorativeImages(nextTheme, decorativeUpdates);
         }
         nextTheme = withTextOverrides(nextTheme, textDraft);
-        nextTheme = withWordmarkPosition(nextTheme, $("#st-wordmark-position").value);
         nextTheme = withWordmarkFont(nextTheme, $("#st-wordmark-font").value);
         nextTheme = withWordmarkSize(nextTheme, $("#st-wordmark-mobile-size").value, $("#st-wordmark-desktop-size").value);
         nextTheme = withStoreFavicon(nextTheme, storeFavicon);
