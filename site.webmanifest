@@ -8,9 +8,9 @@
   "theme_color": "#1C1B18",
   "icons": [
     {
-      "src": "assets/images/favicon.svg",
+      "src": "https://rartqeehwlaonuwibrzf.supabase.co/storage/v1/object/public/media/brand/1797979800670-3087b04f-5b49-4162-827d-2ecf4e3c1701-1208425.jpg",
       "sizes": "any",
-      "type": "image/svg+xml",
+      "type": "image/jpeg",
       "purpose": "any"
     }
   ]
