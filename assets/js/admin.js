@@ -2995,8 +2995,15 @@
   async function loadStoreReviews(store) {
     var list = $("#store-reviews-list");
     if (list) list.innerHTML = '<div class="empty">Loading customer reviews…</div>';
-    var res = await db.from("store_reviews").select("*").eq("store_id", store.id)
-      .order("sort_order", { ascending: true }).order("created_at", { ascending: false });
+    var res;
+    try {
+      res = await db.from("store_reviews").select("*").eq("store_id", store.id)
+        .order("sort_order", { ascending: true }).order("created_at", { ascending: false });
+    } catch (err) {
+      activeStoreReviews = [];
+      if (list) list.innerHTML = '<div class="empty">Could not load customer reviews: ' + esc(err.message || "network error") + '</div>';
+      return;
+    }
     if (res.error) {
       activeStoreReviews = [];
       if (list) list.innerHTML = '<div class="empty">Could not load customer reviews: ' + esc(res.error.message) + '</div>';
@@ -3080,6 +3087,7 @@
     try{
       var photoUrl=$("#store-review-existing-photo").value||null;
       if(file){
+        if(!permission)throw new Error("Confirm the customer's permission to publish the photo before uploading it.");
         if(["image/jpeg","image/png","image/webp"].indexOf(file.type)===-1)throw new Error("Choose a JPG, PNG or WebP photo.");
         if(file.size>5*1024*1024)throw new Error("The photo must be no larger than 5 MB.");
         photoUrl=await uploadImage(file,"stores/"+store.slug+"/reviews");
