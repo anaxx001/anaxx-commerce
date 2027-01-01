@@ -346,6 +346,30 @@
         <span class="hint">This order is the order shoppers see. Deleting a category never deletes a product: the product keeps the category text it had and simply loses that chip.</span>
       </div>
 
+      <div class="panel" id="store-reviews-panel">
+        <div class="panel-head"><h3>Customer reviews</h3><span class="grow"></span><span class="hint">Entered by Anaxx after customer feedback and permission</span></div>
+        <div class="store-reviews-layout">
+          <form id="store-review-form" class="store-review-form" autocomplete="off">
+            <input type="hidden" id="store-review-id">
+            <input type="hidden" id="store-review-existing-photo">
+            <div class="field"><label for="store-review-name">Customer display name</label><input id="store-review-name" type="text" maxlength="120" required placeholder="e.g. Amaka O."></div>
+            <div class="field"><label for="store-review-quote">Customer feedback</label><textarea id="store-review-quote" rows="4" maxlength="1500" required placeholder="Enter the customer's actual words. Do not rewrite it as a claim they did not make."></textarea></div>
+            <div class="store-review-fields">
+              <div class="field"><label for="store-review-rating">Rating (optional)</label><select id="store-review-rating"><option value="">No rating supplied</option><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select></div>
+              <div class="field"><label for="store-review-date">Feedback date (optional)</label><input id="store-review-date" type="date"></div>
+            </div>
+            <div class="field"><label for="store-review-photo">Customer photo (optional)</label><input id="store-review-photo" type="file" accept="image/jpeg,image/png,image/webp"><span class="hint">JPG, PNG or WebP · maximum 5 MB. Upload only a photo the customer agreed to share.</span></div>
+            <div class="store-review-fields">
+              <label class="check-label"><input id="store-review-permission" type="checkbox"> Customer has explicitly agreed to public display</label>
+              <div class="field"><label for="store-review-status">Publication</label><select id="store-review-status"><option value="draft">Save as draft</option><option value="published">Publish on storefront</option></select></div>
+            </div>
+            <div class="store-review-actions"><button class="btn btn-primary btn-sm" id="store-review-save" type="submit">Save review</button><button class="btn btn-ghost btn-sm" id="store-review-cancel" type="button" hidden>Cancel edit</button></div>
+            <p class="hint">A review cannot appear publicly unless permission is confirmed. A rating is never required or inferred from the wording.</p>
+          </form>
+          <div class="store-reviews-list" id="store-reviews-list"><div class="empty">Loading customer reviews…</div></div>
+        </div>
+      </div>
+
       <div class="panel danger-zone" id="store-danger-panel">
         <div class="panel-head">
           <h3>Delete store</h3>
