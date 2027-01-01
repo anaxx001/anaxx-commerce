@@ -1801,3 +1801,15 @@ html[data-theme="dark"] .admin-shell .panel-head{background:rgba(24,21,16,.72)!i
 .prospect-due-over{color:#ff9b8e;font-weight:700}
 .prospect-due-today{color:#e2bd79;font-weight:700}
 #prospect-form-message{margin-top:10px}
+
+
+/* Dedicated settings pages */
+.admin-shell .sidebar .nav-btn-sub{min-height:36px;padding-left:22px;font-size:.84rem;opacity:.94}
+.admin-shell .sidebar .nav-btn-sub .nav-ico{width:16px;height:16px;flex-basis:16px;opacity:.72}
+.admin-shell .sidebar .nav-btn-sub .nav-ico svg{width:16px;height:16px}
+.settings-page{max-width:1120px;margin:0 auto;padding-bottom:28px}
+.settings-page-head{margin:0 0 18px;padding:4px 2px 14px;border-bottom:1px solid var(--line,rgba(80,90,80,.16))}
+.settings-page-head h3{margin:3px 0 6px;font-size:1.35rem}
+.settings-page-head p{margin:0}
+.settings-page>.panel{margin-bottom:16px}
+@media(max-width:700px){.admin-shell .sidebar .nav-btn-sub{min-height:34px;padding-left:18px;font-size:.8rem}.settings-page-head{margin-bottom:14px}}
