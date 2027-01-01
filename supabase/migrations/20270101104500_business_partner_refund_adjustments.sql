@@ -209,16 +209,30 @@ begin
   select * into v_target from public.business_partner_commission_ledger
   where id=p_ledger_id and partner_id=v_adjustment.partner_id and currency=v_adjustment.currency
     and status in ('pending','approved')
+    and not exists(select 1 from public.business_partner_commission_statement_items i where i.ledger_id=business_partner_commission_ledger.id)
   for update;
-  if not found then raise exception 'Choose an unpaid commission entry for the same partner and currency.'; end if;
-  if p_amount>v_adjustment.partner_recovery_amount then
-    raise exception 'Offset exceeds the outstanding recovery amount.';
+  if not found then raise exception 'Choose an unstatemented unpaid commission entry for the same partner and currency.'; end if;
+  if p_amount>v_adjustment.partner_recovery_amount or p_amount>v_target.commission_amount then
+    raise exception 'Offset exceeds the outstanding recovery or available commission.';
   end if;
   v_remaining:=v_adjustment.partner_recovery_amount-p_amount;
 
   update public.business_partner_commission_ledger
-  set commission_amount=greatest(0,commission_amount-p_amount)
+  set commission_amount=commission_amount-p_amount
   where id=p_ledger_id;
+
+  if v_target.project_id is null then
+    update public.business_partner_referrals r set
+      commission_amount=(select coalesce(sum(l.commission_amount),0) from public.business_partner_commission_ledger l
+        where l.referral_id=r.id and l.project_id is null and l.status<>'cancelled')
+    where r.id=v_target.referral_id and r.commission_status<>'paid';
+  else
+    update public.business_partner_projects p set
+      commission_amount=(select coalesce(sum(l.commission_amount),0) from public.business_partner_commission_ledger l
+        where l.project_id=p.id and l.status<>'cancelled')
+    where p.id=v_target.project_id and p.commission_status<>'paid';
+  end if;
+
   update public.business_partner_commission_adjustments
   set partner_recovery_amount=v_remaining,
       status=case when v_remaining=0 then 'settled' else 'offset_applied' end,
