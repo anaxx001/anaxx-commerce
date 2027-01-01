@@ -125,10 +125,14 @@
         <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/><path d="M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg></span>
         <span class="nav-txt">Themes</span>
       </button>
-      <button class="nav-btn" data-view="settings">
-        <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h9M17 18h3"/><circle cx="16" cy="6" r="1.8"/><circle cx="10" cy="12" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span>
-        <span class="nav-txt">Site Settings</span>
-      </button>
+            <p class="nav-label">Settings</p>
+      <button class="nav-btn nav-btn-sub" data-view="settings-business"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h9M17 18h3"/><circle cx="16" cy="6" r="1.8"/><circle cx="10" cy="12" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span><span class="nav-txt">Business & Hero</span></button>
+      <button class="nav-btn nav-btn-sub" data-view="settings-founder"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h9M17 18h3"/><circle cx="16" cy="6" r="1.8"/><circle cx="10" cy="12" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span><span class="nav-txt">Founder & About</span></button>
+      <button class="nav-btn nav-btn-sub" data-view="settings-contact"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h9M17 18h3"/><circle cx="16" cy="6" r="1.8"/><circle cx="10" cy="12" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span><span class="nav-txt">Contact</span></button>
+      <button class="nav-btn nav-btn-sub" data-view="settings-offers"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h9M17 18h3"/><circle cx="16" cy="6" r="1.8"/><circle cx="10" cy="12" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span><span class="nav-txt">Offers & Pricing</span></button>
+      <button class="nav-btn nav-btn-sub" data-view="settings-design"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h9M17 18h3"/><circle cx="16" cy="6" r="1.8"/><circle cx="10" cy="12" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span><span class="nav-txt">Design & Branding</span></button>
+      <button class="nav-btn nav-btn-sub" data-view="settings-seo"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h9M17 18h3"/><circle cx="16" cy="6" r="1.8"/><circle cx="10" cy="12" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span><span class="nav-txt">SEO & Brand Assets</span></button>
+      <button class="nav-btn nav-btn-sub" data-view="settings-security"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h9M17 18h3"/><circle cx="16" cy="6" r="1.8"/><circle cx="10" cy="12" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span><span class="nav-txt">Account & Security</span></button>
 
       <p class="nav-label">Inbox</p>
       <button class="nav-btn" data-view="enquiries">
@@ -532,8 +536,9 @@
       </div>
     </section>
 
-    <!-- SETTINGS -->
-    <section class="view" id="view-settings" style="display:none">
+    <!-- SETTINGS: INDIVIDUAL PAGES -->
+    <section class="view settings-page" id="view-settings-business" style="display:none">
+      <div class="settings-page-head"><p class="hint">Site Settings</p><h3>Business & Hero</h3><p class="hint">Manage this area independently. Use the Settings navigation to move between pages.</p></div>
       <div class="panel">
         <h3>Business &amp; Hero</h3>
         <div class="two-col">
@@ -564,6 +569,11 @@
         <div class="field"><label>Hero image URL (optional — replaces the illustrative storefront mock)</label><input id="set-hero-img" placeholder="https://..."></div>
         <div class="field"><label>Or upload hero image</label><input type="file" id="hero-img-upload" accept="image/*"></div>
       </div>
+      <div class="save-row"><button class="btn btn-primary" data-save-settings type="button">Save &amp; publish settings</button></div><p class="hint">Settings save immediately to the live site. Changes are published when saved.</p>
+    </section>
+
+    <section class="view settings-page" id="view-settings-founder" style="display:none">
+      <div class="settings-page-head"><p class="hint">Site Settings</p><h3>Founder & About</h3><p class="hint">Manage this area independently. Use the Settings navigation to move between pages.</p></div>
       <div class="panel">
         <h3>Founder &amp; founder photo</h3>
         <p class="hint">This is the circular portrait with the gold ring in the About section, and the text under it. Until you upload a photo or type a name, the page keeps the current headshot and the “The founder, Anaxx Commerce” caption.</p>
@@ -590,7 +600,7 @@
         </div>
         <div class="field"><label>Founder short bio</label><textarea id="set-founder-bio" rows="3" placeholder="One or two sentences under the name. Optional — empty hides it."></textarea></div>
       </div>
-      <div class="panel">
+<div class="panel">
         <h3>About</h3>
         <div class="field"><label>About title</label><input id="set-about-title"></div>
         <div class="field"><label>About body</label><textarea id="set-about-body" rows="6"></textarea></div>
@@ -601,6 +611,11 @@
           <div class="field"><label>“Who we work with” body</label><textarea id="set-clients-body" rows="2"></textarea></div>
         </div>
       </div>
+      <div class="save-row"><button class="btn btn-primary" data-save-settings type="button">Save &amp; publish settings</button></div><p class="hint">Settings save immediately to the live site. Changes are published when saved.</p>
+    </section>
+
+    <section class="view settings-page" id="view-settings-contact" style="display:none">
+      <div class="settings-page-head"><p class="hint">Site Settings</p><h3>Contact</h3><p class="hint">Manage this area independently. Use the Settings navigation to move between pages.</p></div>
       <div class="panel">
         <h3>Contact</h3>
         <p class="hint">These are the marketing website’s details (the anaxx-commerce page itself). They do not change any store. A store’s own ordering number is set per store in Stores → [store] → Store settings.</p>
@@ -611,6 +626,11 @@
         </div>
         <div class="field"><label>Address</label><input id="set-address"></div>
       </div>
+      <div class="save-row"><button class="btn btn-primary" data-save-settings type="button">Save &amp; publish settings</button></div><p class="hint">Settings save immediately to the live site. Changes are published when saved.</p>
+    </section>
+
+    <section class="view settings-page" id="view-settings-offers" style="display:none">
+      <div class="settings-page-head"><p class="hint">Site Settings</p><h3>Offers & Pricing</h3><p class="hint">Manage this area independently. Use the Settings navigation to move between pages.</p></div>
       <div class="panel" id="offers-panel">
         <h3>Offers &amp; pricing by date</h3>
         <p class="hint">The offer strip, the offer line in the pricing block, both store-card price ranges and the countdown target are all decided from these periods, by the clock, in West Africa Time (WAT, UTC+1, no daylight saving). Nothing has to be switched on at midnight: the period whose start and end bracket the current time is the one the site shows. Leave a period empty, or its dates unreadable, and the site keeps its built-in Christmas copy instead of breaking.</p>
@@ -670,6 +690,11 @@
         </div>
         <p class="hint">Saving writes one setting, <code>offer_schedule</code>. Use “Save &amp; publish settings” below to publish it to the live site.</p>
       </div>
+      <div class="save-row"><button class="btn btn-primary" data-save-settings type="button">Save &amp; publish settings</button></div><p class="hint">Settings save immediately to the live site. Changes are published when saved.</p>
+    </section>
+
+    <section class="view settings-page" id="view-settings-design" style="display:none">
+      <div class="settings-page-head"><p class="hint">Site Settings</p><h3>Design & Branding</h3><p class="hint">Manage this area independently. Use the Settings navigation to move between pages.</p></div>
       <div class="panel">
         <h3>Design &amp; Branding</h3>
         <p class="hint">Choose one of the existing colour presets or customise the palette. These presets remain available alongside the public website themes.</p>
@@ -696,6 +721,11 @@
           <div class="field"><label>Corner radius (px, 0–32)</label><input id="set-border-radius" type="number" min="0" max="32" value="20"></div>
         </div>
       </div>
+      <div class="save-row"><button class="btn btn-primary" data-save-settings type="button">Save &amp; publish settings</button></div><p class="hint">Settings save immediately to the live site. Changes are published when saved.</p>
+    </section>
+
+    <section class="view settings-page" id="view-settings-seo" style="display:none">
+      <div class="settings-page-head"><p class="hint">Site Settings</p><h3>SEO & Brand Assets</h3><p class="hint">Manage this area independently. Use the Settings navigation to move between pages.</p></div>
       <div class="panel">
         <h3>SEO &amp; Branding</h3>
         <div class="field"><label>SEO title</label><input id="set-seo-title"></div>
@@ -708,6 +738,11 @@
         <button class="btn btn-primary" id="save-settings-btn">Save &amp; publish settings</button>
       </div>
       <p class="hint">Settings save immediately to the live site (no draft for settings — use Publish/Draft on content rows for staged changes).</p>
+      <div class="save-row"><button class="btn btn-primary" data-save-settings type="button">Save &amp; publish settings</button></div><p class="hint">Settings save immediately to the live site. Changes are published when saved.</p>
+    </section>
+
+    <section class="view settings-page" id="view-settings-security" style="display:none">
+      <div class="settings-page-head"><p class="hint">Site Settings</p><h3>Account &amp; Security</h3><p class="hint">Manage access to the administrator account.</p></div>
       <div class="panel" id="recovery-panel">
         <h3 id="recovery-panel-title">Account &amp; security</h3>
         <div id="recovery-banner" class="alert alert-ok" style="display:none">Recovery link accepted. Set a new password below to finish.</div>
@@ -741,7 +776,7 @@
     <button class="nav-btn bnav-btn" data-view="stores"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5V7a1.5 1.5 0 011.5-1.5h14A1.5 1.5 0 0120.5 7v2.5"/><path d="M3.5 9.5a2.5 2.5 0 005 0 2.5 2.5 0 005 0 2.5 2.5 0 005 0"/><path d="M5 12v8.5h14V12"/><path d="M9.5 20.5V16h5v4.5"/></svg></span><span class="bnav-txt">Stores</span></button>
     <button class="nav-btn bnav-btn" data-view="enquiries"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.6 7.2l8.4 6 8.4-6"/></svg></span><span class="bnav-txt">Inbox</span></button>
     <button class="nav-btn bnav-btn" data-view="media"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M3.5 17l5-5 4 4 3-2.5 5 4.5"/></svg></span><span class="bnav-txt">Media</span></button>
-    <button class="nav-btn bnav-btn" data-view="settings"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h9M17 18h3"/><circle cx="16" cy="6" r="1.8"/><circle cx="10" cy="12" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span><span class="bnav-txt">Settings</span></button>
+    <button class="nav-btn bnav-btn" data-view="settings-business"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h9M17 18h3"/><circle cx="16" cy="6" r="1.8"/><circle cx="10" cy="12" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg></span><span class="bnav-txt">Settings</span></button>
   </nav>
 
 </div>
