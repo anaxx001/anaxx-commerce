@@ -15,7 +15,7 @@ async function init(){
   var r=await db.rpc("referral_partner_portal_get",{p_token_hash:tokenHash});
   if(r.error)throw r.error;
   var data=r.data||{},p=data.partner||{};
-  $("portal-loading").classList.add("portal-hidden");$("portal-content").classList.remove("portal-hidden");
+  $("portal-loading").classList.add("portal-hidden");$("portal-content").classList.remove("portal-hidden");document.querySelectorAll("[data-portal-page]").forEach(function(el){el.setAttribute("data-portal-active","false");});$("portal-content").addEventListener("click",function(e){var tab=e.target.closest("[data-portal-tab]");if(!tab)return;var page=tab.getAttribute("data-portal-tab");document.querySelectorAll("[data-portal-tab]").forEach(function(b){b.classList.toggle("active",b===tab);});document.querySelectorAll("[data-portal-page]").forEach(function(el){el.setAttribute("data-portal-active",el.getAttribute("data-portal-page")===page?"true":"false");});});
   $("partner-name").textContent="Welcome, "+p.full_name;
   $("partner-code").textContent="Referral code: "+p.referral_code;
   $("partner-rate").textContent="Commission: "+Math.round(Number(p.commission_rate)*100)+"%";
