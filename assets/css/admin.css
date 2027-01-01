@@ -1829,3 +1829,8 @@ html[data-theme="dark"] .admin-shell .panel-head{background:rgba(24,21,16,.72)!i
 .tm-avatar-preview{display:flex;align-items:center;gap:12px;margin-top:10px}
 .tm-avatar-preview[hidden]{display:none}
 .tm-avatar-preview img{width:68px;height:68px;object-fit:cover;border-radius:50%;border:1px solid var(--line);background:var(--surface-2)}
+
+/* Client onboarding workspace */
+.onboarding-status{font:inherit;font-size:.82rem;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);max-width:100%}
+#view-onboarding .toolbar .hint{max-width:760px}
+@media(max-width:640px){#view-onboarding .table-wrap table{min-width:720px}}

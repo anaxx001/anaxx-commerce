@@ -147,6 +147,7 @@
         <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2.5" width="8" height="4" rx="1.2"/><path d="M8.5 11h7M8.5 15h4.5"/></svg></span>
         <span class="nav-txt">Client intakes</span>
       </button>
+      <button class="nav-btn" data-view="onboarding"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5z"/><path d="m8 12 2.2 2.2L16 8.5"/></svg></span><span class="nav-txt">Client Onboarding</span></button>
       <button class="nav-btn" data-view="prospects">
         <span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20v-1.3A4.7 4.7 0 018.2 14h1.6a4.7 4.7 0 014.7 4.7V20"/><path d="M17 8h4M19 6v4M17 14.5h4"/></svg></span>
         <span class="nav-txt">Prospects</span>
@@ -395,7 +396,7 @@
     <!-- CLIENT INTAKES — responses from the /intake link you send on WhatsApp -->
     <section class="view" id="view-intakes" style="display:none">
       <div class="toolbar">
-        <select id="intake-filter" class="search"><option value="all">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option><option value="quoted">Quoted</option><option value="won">Won</option><option value="lost">Lost</option></select>
+        <select id="intake-filter" class="search"><option value="all">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option><option value="quoted">Quoted</option><option value="approved">Approved</option><option value="won">Won</option><option value="lost">Lost</option></select>
         <span class="grow hint">Client intake is private — only you can view it.</span>
         <button class="btn btn-ghost btn-sm" id="intake-copy-link" type="button">Copy intake link</button>
         <a class="btn btn-ghost btn-sm" href="../intake/" target="_blank" rel="noopener">Open form ↗</a>
@@ -410,6 +411,13 @@
         <div class="table-fade" aria-hidden="true"></div>
       </div>
       <p class="hint" id="intake-foot">Sending the /intake link never creates a store or an account. A row here is only a set of answers to read.</p>
+    </section>
+
+    <!-- APPROVED CLIENT ONBOARDING -->
+    <section class="view" id="view-onboarding" style="display:none">
+      <div class="toolbar"><span class="grow hint">Approved clients appear here automatically. Review their submitted details, prepare a draft storefront and track setup without re-entering their information.</span><button class="btn btn-ghost btn-sm" id="onboarding-reload" type="button">Refresh</button></div>
+      <div class="panel panel-flush"><div class="table-wrap"><table><thead><tr><th>Client</th><th>Requested plan</th><th>Setup status</th><th>Received</th><th>Action</th></tr></thead><tbody id="onboarding-list"><tr><td colspan="5"><div class="empty">Loading approved clients…</div></td></tr></tbody></table></div><div class="table-fade" aria-hidden="true"></div></div>
+      <p class="hint">Preparing a store opens the existing creation form with client details prefilled. You choose the template, review the slug and settings, and press Create store yourself. The store remains a draft.</p>
     </section>
 
     <!-- PRIVATE OUTBOUND PROSPECT PIPELINE -->
@@ -807,7 +815,7 @@
 <script src="../assets/js/storefront-text.js?v=1"></script>
 <script src="../assets/js/offer-schedule.js?v=offers1"></script>
 <script src="../assets/js/product-variants-editor.js?v=variation-editor-20261230"></script>
-<script src="../assets/js/admin.js?v=client-portfolio-2"></script>
+<script src="../assets/js/admin.js?v=client-onboarding-20270101"></script>
 <script src="../assets/js/prospects-admin.js?v=brand-system-20270101"></script>
 <script src="../assets/js/referrals-admin.js?v=founding-allocation-20270101a"></script>
 <script src="../assets/js/referrals-admin-operations.js?v=partner-operations-page-20261230"></script>

@@ -278,6 +278,7 @@
     if (view === "dashboard") renderDashboard();
     if (view === "enquiries") renderEnquiries();
     if (view === "intakes") { renderIntakes(); loadIntakes().then(renderIntakes); }
+    if (view === "onboarding") { renderOnboarding(); loadIntakes().then(renderOnboarding); }
     if (view === "prospects" && window.AnaxxProspectsAdmin) window.AnaxxProspectsAdmin.load();
     if (view === "support") {
       ["support-status-filter","support-priority-filter","support-store-filter","support-category-filter"].forEach(function(id){var el=$("#"+id);if(el)el.onchange=renderSupportTickets;});
@@ -1099,7 +1100,7 @@
      WhatsApp. This panel is read + status only: it never creates a store,
      a product, an account or a vendor row. If the table is missing the
      panel says so in plain words instead of showing a broken table. */
-  var INTAKE_STATUSES = ["new", "contacted", "quoted", "won", "lost"];
+  var INTAKE_STATUSES = ["new", "contacted", "quoted", "approved", "won", "lost"];
 
   function intakeErrsAsMissing(err) {
     var code = (err && err.code) || "";
@@ -1228,7 +1229,9 @@
         var prev = (cache.intakes.filter(function (x) { return x.id === sel.getAttribute("data-status-for"); })[0] || {}).status;
         sel.disabled = true;
         try {
-          var res = await db.from("client_intakes").update({ status: sel.value }).eq("id", sel.getAttribute("data-status-for")).select();
+          var intakePatch = { status: sel.value };
+          if (sel.value === "approved") { intakePatch.onboarding_status = "awaiting_setup"; intakePatch.approved_at = new Date().toISOString(); }
+          var res = await db.from("client_intakes").update(intakePatch).eq("id", sel.getAttribute("data-status-for")).select();
           if (res.error) throw res.error;
           if (!res.data || !res.data.length) throw new Error("no row updated");
           var row = cache.intakes.filter(function (x) { return x.id === sel.getAttribute("data-status-for"); })[0];
@@ -1287,7 +1290,9 @@
     $("#in-save").addEventListener("click", async function () {
       try {
         var v = $("#in-status").value;
-        var res = await db.from("client_intakes").update({ status: v }).eq("id", r.id).select();
+        var intakePatch = { status: v };
+        if (v === "approved") { intakePatch.onboarding_status = "awaiting_setup"; intakePatch.approved_at = new Date().toISOString(); }
+        var res = await db.from("client_intakes").update(intakePatch).eq("id", r.id).select();
         if (res.error) throw res.error;
         if (!res.data || !res.data.length) throw new Error("no row updated");
         r.status = v;
@@ -1301,6 +1306,67 @@
   function intakeShareLink() {
     return location.origin + "/intake/";
   }
+  var ONBOARDING_STATES = ["awaiting_setup","in_progress","awaiting_client","ready_for_review","live"];
+  function onboardingLabel(value) {
+    return String(value || "awaiting_setup").replace(/_/g," ").replace(/(^| )([a-z])/g,function(_,p,c){return p+c.toUpperCase();});
+  }
+  async function updateOnboardingState(row, value) {
+    var res = await db.from("client_intakes").update({ onboarding_status: value }).eq("id",row.id).select("id,onboarding_status");
+    if (res.error) throw res.error;
+    if (!res.data || !res.data.length) throw new Error("No onboarding record was updated.");
+    row.onboarding_status = value;
+  }
+  function renderOnboarding() {
+    var el = $("#onboarding-list"); if (!el) return;
+    if (cache.intakesMissing) {
+      el.innerHTML = '<tr><td colspan="5"><div class="empty">' + esc(cache.intakesMessage || "Client onboarding is unavailable.") + "</div></td></tr>";
+      return;
+    }
+    var rows = (cache.intakes || []).filter(function(r){return r.status === "approved" || (r.onboarding_status && r.onboarding_status !== "not_started");});
+    if (!rows.length) {
+      el.innerHTML = '<tr><td colspan="5"><div class="empty">No approved clients yet. Approve a submission in Client intakes and it will appear here.</div></td></tr>';
+      return;
+    }
+    el.innerHTML = rows.map(function(r) {
+      var state = r.onboarding_status || "awaiting_setup";
+      var action = (r.store_id
+        ? '<button type="button" class="btn btn-outline btn-sm" data-onboard-store="' + esc(r.store_id) + '">Open store</button>'
+        : '<button type="button" class="btn btn-primary btn-sm" data-onboard-create="' + esc(r.id) + '">Prepare store</button>') +
+        ' <button type="button" class="btn btn-ghost btn-sm" data-onboard-detail="' + esc(r.id) + '">View details</button>';
+      return '<tr><td><strong>' + esc(r.business_name) + '</strong><br><span class="hint">' + esc(r.contact_name) + ' · ' + esc(r.email || r.whatsapp || "") + '</span></td>' +
+        '<td>' + esc(r.preferred_plan || "Not specified") + '</td>' +
+        '<td><select class="onboarding-status" data-onboard-status="' + esc(r.id) + '" aria-label="Onboarding status for ' + esc(r.business_name) + '">' +
+        ONBOARDING_STATES.map(function(s){return '<option value="' + s + '"' + (state === s ? " selected" : "") + '>' + esc(onboardingLabel(s)) + '</option>';}).join("") +
+        '</select></td><td><span class="hint">' + esc(intakeDate(r.created_at)) + '</span></td><td>' + action + '</td></tr>';
+    }).join("");
+    $$("button[data-onboard-create]",el).forEach(function(b){
+      b.addEventListener("click",function(){
+        var row=(cache.intakes||[]).filter(function(r){return r.id===b.getAttribute("data-onboard-create");})[0];
+        if(row) createStoreForm(row);
+      });
+    });
+    Array.prototype.forEach.call(el.querySelectorAll("button[data-onboard-detail]"),function(b){
+      b.addEventListener("click",function(){intakeDetail(b.getAttribute("data-onboard-detail"));});
+    });
+    Array.prototype.forEach.call(el.querySelectorAll("button[data-onboard-store]"),function(b){
+      b.addEventListener("click",function(){
+        var store=(cache.stores||[]).filter(function(s){return s.id===b.getAttribute("data-onboard-store");})[0];
+        if(store){storesState.activeId=store.id;switchView("store-detail");}
+        else toast("The linked store could not be found. Refresh Stores and check the record.");
+      });
+    });
+    $$("select[data-onboard-status]",el).forEach(function(sel){
+      sel.addEventListener("change",async function(){
+        var row=(cache.intakes||[]).filter(function(r){return r.id===sel.getAttribute("data-onboard-status");})[0];
+        if(!row)return;
+        var previous=row.onboarding_status||"awaiting_setup";sel.disabled=true;
+        try{await updateOnboardingState(row,sel.value);toast("Onboarding status updated.");}
+        catch(err){sel.value=previous;toast("Could not update onboarding: "+(err.message||err));}
+        finally{sel.disabled=false;}
+      });
+    });
+  }
+
 
   /* Delete one intake row. Admin-only (the delete policy is is_admin()),
      confirm first, and the row is only removed from the screen once the
@@ -4231,7 +4297,7 @@
     }).join("") + "</span>";
   }
 
-  function createStoreForm() {
+  function createStoreForm(prefill) {
     openModal("New store",
       '<form id="store-create-form"><div id="create-alert" class="alert" style="display:none"></div>' +
 
@@ -4350,6 +4416,14 @@
       $("#sc-logo-file").value = "";
       $("#sc-logo-preview").style.display = "none";
     });
+    if (prefill) {
+      $("#sc-name").value = prefill.business_name || "";
+      $("#sc-slug").value = storeSlug(prefill.business_name || "");
+      $("#sc-wa").value = prefill.whatsapp || "";
+      $("#sc-currency").value = "NGN";
+      $("#sc-tier").value = String(prefill.preferred_plan || "Starter").toLowerCase() === "growth" ? "growth" : "starter";
+      slugTouched = false;
+    }
     syncLive();
     syncDesign();
 
@@ -4427,6 +4501,21 @@
         var row = {
           name: name,
           slug: slug,
+          customer_name: prefill && prefill.contact_name || null,
+          owner_email: prefill && prefill.email || null,
+          notes: prefill ? [
+            "Created from approved client intake.",
+            prefill.category ? "Category: " + prefill.category : "",
+            prefill.city_state ? "Location: " + prefill.city_state : "",
+            prefill.sells ? "Products sold: " + prefill.sells : "",
+            prefill.channels && prefill.channels.length ? "Selling channels: " + prefill.channels.join(", ") : "",
+            prefill.products_count ? "Approximate product count: " + prefill.products_count : "",
+            prefill.has_logo === true ? "Logo: ready" : prefill.has_logo === false ? "Logo: not ready" : "Logo: not specified",
+            prefill.has_domain === true ? "Owns domain: yes" + (prefill.domain_name ? " (" + prefill.domain_name + ")" : "") : prefill.has_domain === false ? "Owns domain: no" : "Domain: not specified",
+            prefill.preferred_plan ? "Requested plan: " + prefill.preferred_plan : "",
+            prefill.needs ? "Requested functionality: " + prefill.needs : "",
+            prefill.notes || ""
+          ].filter(Boolean).join("\n") : null,
           tagline: $("#sc-tagline").value.trim() || null,
           logo_url: logoUrl || null,
           whatsapp_number: whatsapp,
@@ -4468,6 +4557,17 @@
         }
         created = Object.assign({}, created, actual);
         var resultWarnings = [logoWarn];
+        if (prefill && prefill.id) {
+          try {
+            var linked = await db.from("client_intakes").update({ store_id: created.id, onboarding_status: "in_progress" }).eq("id", prefill.id).select("id");
+            if (linked.error || !linked.data || !linked.data.length) throw (linked.error || new Error("intake link not confirmed"));
+            prefill.store_id = created.id;
+            prefill.onboarding_status = "in_progress";
+            await loadIntakes(); renderOnboarding();
+          } catch (linkErr) {
+            resultWarnings.push("The draft store was created, but its intake record could not be linked automatically. Check Client Onboarding before creating another store.");
+          }
+        }
         try {
           await loadStores();
           renderStores();
@@ -5956,6 +6056,8 @@
     var pwForm = $("#pw-form");
     if (pwForm) pwForm.addEventListener("submit", function (e) { e.preventDefault(); changePassword(); });
     $("#enquiry-filter").addEventListener("change", renderEnquiries);
+    var onboardingReload = $("#onboarding-reload");
+    if (onboardingReload) onboardingReload.addEventListener("click", function () { loadIntakes().then(renderOnboarding); });
     var intakeFilter = $("#intake-filter");
     if (intakeFilter) intakeFilter.addEventListener("change", renderIntakes);
     var appFilter = $("#application-filter");
