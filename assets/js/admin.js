@@ -2701,6 +2701,22 @@
      database is ever connected, without blocking the core Stores view. */
   var STORE_OPTIONAL_COLUMNS = "instagram_url,tiktok_url,facebook_url,x_url,pickup_line,pickup_note";
   var adminRefreshRunning = false;
+  /* Keep the visual picker and editable hex field in sync, including dynamically rendered palette editors. */
+  document.addEventListener("input", function (e) {
+    var el = e.target;
+    if (!el || !el.id) return;
+    var match = el.id.match(/^(.*-c-(?:navy|bg|surface|amber|line))(?:-hex)?$/);
+    if (!match) return;
+    var picker = document.getElementById(match[1]);
+    var code = document.getElementById(match[1] + "-hex");
+    if (!picker || !code) return;
+    if (el === code) {
+      var value = code.value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(value)) picker.value = value;
+    } else {
+      code.value = picker.value.toUpperCase();
+    }
+  }, true);
   document.addEventListener("input", function(e){var f=e.target&&e.target.closest?e.target.closest("form"):null;if(f)f.dataset.dirty="1";}, true);
   document.addEventListener("change", function(e){var f=e.target&&e.target.closest?e.target.closest("form"):null;if(f)f.dataset.dirty="1";}, true);
   document.addEventListener("reset", function(e){var f=e.target;if(f&&f.tagName==="FORM")f.dataset.dirty="0";}, true);
@@ -4050,6 +4066,12 @@
      prefix ("sc" on create, "st" in settings); the colour inputs become
      <prefix>-c-navy / -c-bg / -c-amber (ids kept from the original three-token
      form; the labels and the keys they write are family-aware). */
+  function paletteColourField(prefix, key, label, value) {
+    var id = prefix + "-c-" + key;
+    return '<div class="field"><label for="' + id + '">' + label + '</label>' +
+      '<div class="palette-code-row"><input type="color" id="' + id + '" value="' + esc(value) + '" aria-label="' + label + ' colour picker">' +
+      '<input type="text" id="' + id + '-hex" class="palette-hex-input" value="' + esc(value) + '" maxlength="7" spellcheck="false" autocapitalize="off" placeholder="#RRGGBB" aria-label="' + label + ' hex colour code"></div></div>';
+  }
   function paletteBlock(prefix, stored) {
     var parts = themeParts(stored);
     var p = parts.palette || paletteOf(null);
@@ -4061,11 +4083,11 @@
       '<label>Custom colours</label>' +
       '<span class="hint">Admin-only controls. Set the storefront colours here; clients do not edit theme colours themselves.</span>' +
       '<div class="three-col">' +
-      '<div class="field"><label for="' + prefix + '-c-navy">Text &amp; headings</label><input type="color" id="' + prefix + '-c-navy" value="' + esc(p.ink) + '"></div>' +
-      '<div class="field"><label for="' + prefix + '-c-bg">Page background</label><input type="color" id="' + prefix + '-c-bg" value="' + esc(p.bg) + '"></div>' +
-      '<div class="field"><label for="' + prefix + '-c-surface">Soft surfaces</label><input type="color" id="' + prefix + '-c-surface" value="' + esc(p.surface) + '"></div>' +
-      '<div class="field"><label for="' + prefix + '-c-amber">Buttons &amp; highlights</label><input type="color" id="' + prefix + '-c-amber" value="' + esc(p.accent) + '"></div>' +
-      '<div class="field"><label for="' + prefix + '-c-line">Borders</label><input type="color" id="' + prefix + '-c-line" value="' + esc(p.line) + '"></div>' +
+      paletteColourField(prefix, "navy", "Text &amp; headings", p.ink) +
+      paletteColourField(prefix, "bg", "Page background", p.bg) +
+      paletteColourField(prefix, "surface", "Soft surfaces", p.surface) +
+      paletteColourField(prefix, "amber", "Buttons &amp; highlights", p.accent) +
+      paletteColourField(prefix, "line", "Borders", p.line) +
       "</div>" +
       '<span class="hint">' + hint + "</span></div>";
   }
@@ -4192,6 +4214,11 @@
     inkEl.value = byLum[0];
     surfaceEl.value = defs[keys.surface] || byLum[2];
     lineEl.value = defs[keys.line] || byLum[0];
+    ["navy", "bg", "surface", "amber", "line"].forEach(function (key) {
+      var picker = $("#" + prefix + "-c-" + key);
+      var code = $("#" + prefix + "-c-" + key + "-hex");
+      if (picker && code) code.value = picker.value;
+    });
     var previous = paletteMemo[prefix] || {};
     paletteMemo[prefix] = { kind: "fresh", raw: previous.raw, family: family, rendered: null };
   }
