@@ -273,8 +273,7 @@
     $("#view-title").textContent = view === "store-detail" ? "Store" : (settingsTitles[view] || view.charAt(0).toUpperCase() + view.slice(1).replace("-", " "));
     $("#sidebar").classList.remove("open");
     if (isSettingsPage) {
-      var settingsSaveButtons = $("[data-save-settings]");
-      settingsSaveButtons.forEach(function (button) { button.onclick = async function () { button.disabled = true; try { await saveSettings(); } catch (err) { toast("Error: " + err.message); } finally { button.disabled = false; } }; });
+      document.querySelectorAll("[data-save-settings]").forEach(function (button) { button.onclick = async function () { button.disabled = true; try { await saveSettings(); } catch (err) { toast("Error: " + err.message); } finally { button.disabled = false; } }; });
     }
     if (view === "dashboard") renderDashboard();
     if (view === "enquiries") renderEnquiries();
@@ -300,7 +299,7 @@
     if (view === "navigation") renderNavSocial();
     if (view === "media") renderMedia();
     if (view === "themes") renderThemes();
-    if (view === "settings") renderSettings();
+    if (isSettingsPage) renderSettings();
     if (view === "revisions") renderRevisions();
     if (view === "stores") renderStores();
     if (view === "store-detail") renderStoreDetail();
