@@ -2494,6 +2494,7 @@
   }
   var STOCK_STATES = ["in_stock", "low_stock", "sold_out"];
   var storesState = { ready: false, error: "", activeId: null };
+  var activeStoreReviews = [];
   cache.stores = []; cache.storeProducts = []; cache.storeMembers = [];
 
   /* The shared storefront runtime is a separate deployment from the marketing
@@ -2984,6 +2985,119 @@
     });
   }
 
+  /* ---------- Anaxx-managed customer reviews ---------- */
+  function storeReviewStars(rating) {
+    return '<span class="store-review-stars" role="img" aria-label="' + (rating == null ? 'No rating supplied' : String(rating) + ' out of 5 stars') + '">' +
+      [1,2,3,4,5].map(function(n){return '<svg viewBox="0 0 24 24" aria-hidden="true" class="' + (rating != null && n <= rating ? 'is-rated' : '') + '"><path d="M12 2.35 14.96 8.34 21.57 9.3 16.78 13.97 17.91 20.58 12 17.47 6.09 20.58 7.22 13.97 2.43 9.3 9.04 8.34 12 2.35Z"/></svg>';}).join('') +
+      '</span>';
+  }
+
+  async function loadStoreReviews(store) {
+    var list = $("#store-reviews-list");
+    if (list) list.innerHTML = '<div class="empty">Loading customer reviews…</div>';
+    var res = await db.from("store_reviews").select("*").eq("store_id", store.id)
+      .order("sort_order", { ascending: true }).order("created_at", { ascending: false });
+    if (res.error) {
+      activeStoreReviews = [];
+      if (list) list.innerHTML = '<div class="empty">Could not load customer reviews: ' + esc(res.error.message) + '</div>';
+      return;
+    }
+    activeStoreReviews = res.data || [];
+    renderStoreReviews(store);
+  }
+
+  function resetStoreReviewForm() {
+    var form = $("#store-review-form");
+    if (!form) return;
+    form.reset();
+    $("#store-review-id").value = "";
+    $("#store-review-existing-photo").value = "";
+    $("#store-review-cancel").hidden = true;
+    $("#store-review-save").textContent = "Save review";
+    form.dataset.dirty = "0";
+  }
+
+  function renderStoreReviews(store) {
+    var list = $("#store-reviews-list");
+    var form = $("#store-review-form");
+    if (!list || !form) return;
+    if (!activeStoreReviews.length) {
+      list.innerHTML = '<div class="empty">No customer reviews have been entered for this store. Add one only after receiving real feedback and permission.</div>';
+      return;
+    }
+    list.innerHTML = activeStoreReviews.map(function(r) {
+      var status = r.status === "published" && r.permission_confirmed ? "Published" : "Draft";
+      var photo = r.photo_url ? '<img class="store-review-photo" src="' + esc(r.photo_url) + '" alt="">' : '';
+      return '<article class="store-review-row">' + photo +
+        '<div class="store-review-copy"><div class="store-review-top"><strong>' + esc(r.customer_name) + '</strong><span class="store-review-status ' + (status === "Published" ? 'is-live' : '') + '">' + status + '</span></div>' +
+        (r.rating == null ? '<span class="hint">No rating supplied</span>' : storeReviewStars(r.rating)) +
+        '<p>' + esc(r.quote) + '</p>' +
+        '<span class="hint">' + (r.permission_confirmed ? 'Permission confirmed' : 'Permission not confirmed') + (r.review_date ? ' · ' + esc(r.review_date) : '') + '</span>' +
+        '<div class="store-review-row-actions"><button type="button" class="btn btn-outline btn-sm" data-review-edit="' + esc(r.id) + '">Edit</button>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-review-toggle="' + esc(r.id) + '">' + (r.status === "published" ? 'Unpublish' : 'Publish') + '</button>' +
+        '<button type="button" class="btn btn-danger btn-sm" data-review-delete="' + esc(r.id) + '">Delete</button></div></div></article>';
+    }).join("");
+
+    $("[data-review-edit]", list).forEach(function(b){b.addEventListener("click",function(){
+      var r=activeStoreReviews.find(function(x){return x.id===b.getAttribute("data-review-edit");});if(!r)return;
+      $("#store-review-id").value=r.id;$("#store-review-name").value=r.customer_name||"";
+      $("#store-review-quote").value=r.quote||"";$("#store-review-rating").value=r.rating==null?"":String(r.rating);
+      $("#store-review-date").value=r.review_date||"";$("#store-review-existing-photo").value=r.photo_url||"";
+      $("#store-review-permission").checked=!!r.permission_confirmed;$("#store-review-status").value=r.status||"draft";
+      $("#store-review-photo").value="";$("#store-review-cancel").hidden=false;$("#store-review-save").textContent="Update review";
+      form.dataset.dirty="0";form.scrollIntoView({behavior:"smooth",block:"start"});
+    });});
+    $("[data-review-toggle]", list).forEach(function(b){b.addEventListener("click",async function(){
+      var r=activeStoreReviews.find(function(x){return x.id===b.getAttribute("data-review-toggle");});if(!r)return;
+      var next=r.status==="published"?"draft":"published";
+      if(next==="published"&&!r.permission_confirmed){toast("Confirm the customer's permission before publishing.");return;}
+      b.disabled=true;
+      try{var saved=await db.from("store_reviews").update({status:next}).eq("id",r.id).eq("store_id",store.id).select("id");if(saved.error)throw saved.error;if(!saved.data||!saved.data.length)throw new Error("The review status change was not confirmed.");await loadStoreReviews(store);toast(next==="published"?"Review published.":"Review unpublished.");}
+      catch(err){b.disabled=false;toast("Could not update review: "+(err.message||"unknown error"));}
+    });});
+    $("[data-review-delete]", list).forEach(function(b){b.addEventListener("click",async function(){
+      var r=activeStoreReviews.find(function(x){return x.id===b.getAttribute("data-review-delete");});if(!r)return;
+      if(!window.confirm("Delete this customer review permanently?"))return;b.disabled=true;
+      try{var del=await db.from("store_reviews").delete().eq("id",r.id).eq("store_id",store.id).select("id");if(del.error)throw del.error;if(!del.data||!del.data.length)throw new Error("The delete was not confirmed.");await loadStoreReviews(store);toast("Review deleted.");}
+      catch(err){b.disabled=false;toast("Could not delete review: "+(err.message||"unknown error"));}
+    });});
+  }
+
+  async function saveStoreReview(event) {
+    event.preventDefault();
+    var store=cache.stores.find(function(x){return x.id===storesState.activeId;});
+    if(!store)return;
+    var id=$("#store-review-id").value.trim();
+    var customerName=$("#store-review-name").value.trim();
+    var quote=$("#store-review-quote").value.trim();
+    var ratingValue=$("#store-review-rating").value;
+    var permission=$("#store-review-permission").checked;
+    var status=$("#store-review-status").value;
+    if(!customerName||quote.length<8){toast("Enter the customer's name and their actual feedback (at least 8 characters).");return;}
+    if(status==="published"&&!permission){toast("Confirm the customer's permission before publishing.");return;}
+    var file=$("#store-review-photo").files&&$("#store-review-photo").files[0];
+    var btn=$("#store-review-save");btn.disabled=true;
+    try{
+      var photoUrl=$("#store-review-existing-photo").value||null;
+      if(file){
+        if(["image/jpeg","image/png","image/webp"].indexOf(file.type)===-1)throw new Error("Choose a JPG, PNG or WebP photo.");
+        if(file.size>5*1024*1024)throw new Error("The photo must be no larger than 5 MB.");
+        photoUrl=await uploadImage(file,"stores/"+store.slug+"/reviews");
+      }
+      var existing=activeStoreReviews.find(function(x){return x.id===id;});
+      var row={store_id:store.id,customer_name:customerName,quote:quote,rating:ratingValue?Number(ratingValue):null,
+        photo_url:photoUrl,review_date:$("#store-review-date").value||null,permission_confirmed:permission,
+        status:status,sort_order:existing?existing.sort_order:activeStoreReviews.length,created_by:user.id};
+      var saved=id
+        ? await db.from("store_reviews").update(row).eq("id",id).eq("store_id",store.id).select("id")
+        : await db.from("store_reviews").insert([row]).select("id");
+      if(saved.error)throw saved.error;
+      if(!saved.data||!saved.data.length)throw new Error("The review was not confirmed as saved.");
+      resetStoreReviewForm();await loadStoreReviews(store);toast(status==="published"?"Review saved and published.":"Review saved as draft.");
+    }catch(err){toast("Could not save review: "+(err.message||"unknown error"));}
+    finally{btn.disabled=false;}
+  }
+
   async function renderStoreDetail() {
     var s = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
     if (!s) { switchView("stores"); return; }
@@ -3068,6 +3182,7 @@
     /* The store's own category list (migration_011). Loaded before the
        products so the product form always opens with the real list. */
     await loadStoreCategories(s.id);
+    await loadStoreReviews(s);
 
     var res = await db.from("store_products").select("*").eq("store_id", s.id)
       .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
@@ -6116,6 +6231,10 @@
       var s = cache.stores.filter(function (x) { return x.id === storesState.activeId; })[0];
       if (s) storeForm(s);
     });
+    var storeReviewForm = $("#store-review-form");
+    if (storeReviewForm) storeReviewForm.addEventListener("submit", saveStoreReview);
+    var storeReviewCancel = $("#store-review-cancel");
+    if (storeReviewCancel) storeReviewCancel.addEventListener("click", resetStoreReviewForm);
     var addProductBtn = $("#add-product-btn");
     if (addProductBtn) addProductBtn.addEventListener("click", function () { productForm(null); });
     var pwForm = $("#pw-form");
