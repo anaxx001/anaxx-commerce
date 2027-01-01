@@ -3851,17 +3851,17 @@
   var paletteMemo = {};
   var lastThemeSel = {};
   var PALETTE_FAMILIES = {
-    anaxx:   { ink: "navy",   bg: "bg",    accent: "amber" },
-    neria:   { ink: "forest", bg: "ivory", accent: "champagne" },
-    velora:  { ink: "ink",    bg: "cream", accent: "accent" },
-    neutral: { ink: "base",   bg: "base",  accent: "base" }
+    anaxx:   { ink: "navy",   bg: "bg",    surface: "surface", accent: "amber", line: "line" },
+    neria:   { ink: "forest", bg: "ivory", surface: "white",   accent: "champagne", line: "line" },
+    velora:  { ink: "ink",    bg: "cream", surface: "sand",    accent: "accent", line: "line" },
+    neutral: { ink: "base",   bg: "base",  surface: "base",    accent: "base", line: "base" }
   };
   /* Family defaults, copied from the runtime's familyBase() so an empty
      palette previews the colour the storefront will actually paint. */
   var PALETTE_DEFAULTS = {
-    anaxx:   { navy: "#0E1B2B", bg: "#FFFFFF", amber: "#C0873C" },
-    neria:   { forest: "#193D32", ivory: "#F8F6F0", champagne: "#C5AD7A" },
-    velora:  { ink: "#291c1b", cream: "#faf6f0", accent: "#c5a16b" },
+    anaxx:   { navy: "#0E1B2B", bg: "#FFFFFF", surface: "#F6F4EF", amber: "#C0873C", line: "#D9DDE2" },
+    neria:   { forest: "#193D32", ivory: "#F8F6F0", white: "#FFFFFF", champagne: "#C5AD7A", line: "#D9DED7" },
+    velora:  { ink: "#291c1b", cream: "#faf6f0", sand: "#e9dfd3", accent: "#c5a16b", line: "#DED7CF" },
     neutral: { base: "#222222" }
   };
   var PALETTE_HEX = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -3961,7 +3961,7 @@
       }
       return defs[k] || "#000000";
     }
-    return { family: family, keys: keys, ink: pick(keys.ink), bg: pick(keys.bg), accent: pick(keys.accent) };
+    return { family: family, keys: keys, ink: pick(keys.ink), bg: pick(keys.bg), surface: pick(keys.surface), accent: pick(keys.accent), line: pick(keys.line) };
   }
   function themeSelect(id, current) {
     var parts = themeParts(current);
@@ -4051,35 +4051,21 @@
      <prefix>-c-navy / -c-bg / -c-amber (ids kept from the original three-token
      form; the labels and the keys they write are family-aware). */
   function paletteBlock(prefix, stored) {
-    /* `stored` is the row's own theme value, untouched: object, JSON string,
-       bare hex or preset id. themeParts() normalises it for the inputs, but the
-       memo keeps the ORIGINAL so an untouched save writes back byte for byte.
-       Passing a normalised palette in here is what still dropped keys after the
-       first palette fix: paletteOf() only knows ink/bg/accent, so a velora
-       palette lost `muted` and `line`, and a JSON string came back as a
-       {family, keys, ink, bg, accent} wrapper. */
     var parts = themeParts(stored);
     var p = parts.palette || paletteOf(null);
-    /* Remember what was rendered so an untouched save can write the stored
-       value back byte for byte. lastThemeSel is cleared here too: the settings
-       modal is rebuilt per store, and a stale value from the *previous* store
-       would look like "the admin just switched to custom" and seed this store's
-       palette from the last store's preset. */
     paletteMemo[prefix] = { kind: parts.kind, raw: parts.raw, family: p.family,
-      rendered: { ink: p.ink, bg: p.bg, accent: p.accent } };
+      rendered: { ink: p.ink, bg: p.bg, surface: p.surface, accent: p.accent, line: p.line } };
     lastThemeSel[prefix] = null;
-    var hint = p.family === "neutral"
-      ? "This palette carries one colour, <code>base</code>. All three inputs set it."
-      : "The three colours this design reads: <code>" + esc(p.keys.ink) + "</code> (ink), <code>" +
-        esc(p.keys.bg) + "</code> (page), <code>" + esc(p.keys.accent) +
-        "</code> (accent). Every other colour already in this palette is left exactly as it is.";
+    var hint = "Five editable colours: text and headings, page background, soft surfaces, buttons and highlights, and borders. Existing palette keys and template settings are preserved.";
     return '<div class="field" id="' + prefix + '-custom" style="display:none">' +
       '<label>Custom colours</label>' +
-      '<span class="hint">Admin-only controls. Set the colours here after the client tells you what they want; clients do not edit theme colours themselves.</span>' +
+      '<span class="hint">Admin-only controls. Set the storefront colours here; clients do not edit theme colours themselves.</span>' +
       '<div class="three-col">' +
-      '<div class="field"><label for="' + prefix + '-c-navy">Ink</label><input type="color" id="' + prefix + '-c-navy" value="' + esc(p.ink) + '"></div>' +
-      '<div class="field"><label for="' + prefix + '-c-bg">Page</label><input type="color" id="' + prefix + '-c-bg" value="' + esc(p.bg) + '"></div>' +
-      '<div class="field"><label for="' + prefix + '-c-amber">Accent</label><input type="color" id="' + prefix + '-c-amber" value="' + esc(p.accent) + '"></div>' +
+      '<div class="field"><label for="' + prefix + '-c-navy">Text &amp; headings</label><input type="color" id="' + prefix + '-c-navy" value="' + esc(p.ink) + '"></div>' +
+      '<div class="field"><label for="' + prefix + '-c-bg">Page background</label><input type="color" id="' + prefix + '-c-bg" value="' + esc(p.bg) + '"></div>' +
+      '<div class="field"><label for="' + prefix + '-c-surface">Soft surfaces</label><input type="color" id="' + prefix + '-c-surface" value="' + esc(p.surface) + '"></div>' +
+      '<div class="field"><label for="' + prefix + '-c-amber">Buttons &amp; highlights</label><input type="color" id="' + prefix + '-c-amber" value="' + esc(p.accent) + '"></div>' +
+      '<div class="field"><label for="' + prefix + '-c-line">Borders</label><input type="color" id="' + prefix + '-c-line" value="' + esc(p.line) + '"></div>' +
       "</div>" +
       '<span class="hint">' + hint + "</span></div>";
   }
@@ -4087,13 +4073,13 @@
     return {
       ink: $('#' + prefix + '-c-navy').value,
       bg: $('#' + prefix + '-c-bg').value,
-      accent: $('#' + prefix + '-c-amber').value
+      surface: $('#' + prefix + '-c-surface').value,
+      accent: $('#' + prefix + '-c-amber').value,
+      line: $('#' + prefix + '-c-line').value
     };
   }
-  /* Merge the three edited colours into the stored palette, keeping every key
-     the form does not show. A key is only written when the stored palette
-     already has it (or when there is no stored palette yet), so a save can
-     never add a `navy` to a neria palette and flip the renderer. */
+  /* Merge all five editable colours into the existing family-specific tokens.
+     Unrelated theme metadata and additional legacy palette keys are preserved. */
   function mergePalette(prefix, now, memo) {
     var base = {};
     var rawObj = null;
@@ -4103,19 +4089,14 @@
     }
     if (rawObj && typeof rawObj === "object") Object.keys(rawObj).forEach(function (k) { base[k] = rawObj[k]; });
     var family = (memo && memo.family) || paletteFamily(base);
+    if (family === "neutral") family = "velora";
     var keys = PALETTE_FAMILIES[family];
-    if (family === "neutral") { if (now.ink) base[keys.ink] = now.ink; return base; }
-    var hasStored = Object.keys(base).length > 0;
-    [["ink", keys.ink], ["bg", keys.bg], ["accent", keys.accent]].forEach(function (pair) {
+    [["ink", keys.ink], ["bg", keys.bg], ["surface", keys.surface], ["accent", keys.accent], ["line", keys.line]].forEach(function (pair) {
       var val = now[pair[0]];
       if (!val) return;
-      if (!hasStored || pair[1] in base) {
-        /* A hex that only differs in letter case is the same colour: keep the
-           stored spelling instead of churning the palette on every save. */
-        var prev = base[pair[1]];
-        if (typeof prev === "string" && prev.toLowerCase() === String(val).toLowerCase()) return;
-        base[pair[1]] = val;
-      }
+      var prev = base[pair[1]];
+      if (typeof prev === "string" && prev.toLowerCase() === String(val).toLowerCase()) return;
+      base[pair[1]] = val;
     });
     return base;
   }
@@ -4167,7 +4148,7 @@
        the stored palette may hold #193D32 — that mismatch alone used to push an
        untouched save through the merge path. */
     var sameHex = function (a, b) { return String(a || "").toLowerCase() === String(b || "").toLowerCase(); };
-    if (memo.rendered && sameHex(now.ink, memo.rendered.ink) && sameHex(now.bg, memo.rendered.bg) && sameHex(now.accent, memo.rendered.accent)) {
+    if (memo.rendered && sameHex(now.ink, memo.rendered.ink) && sameHex(now.bg, memo.rendered.bg) && sameHex(now.surface, memo.rendered.surface) && sameHex(now.accent, memo.rendered.accent) && sameHex(now.line, memo.rendered.line)) {
       if (memo.raw != null && memo.raw !== "") return memo.raw;
     }
     return mergePalette(prefix, now, memo);
