@@ -41,7 +41,7 @@ window.ANAXX_CONFIG.isConfigured = function () {
   window.__anaxxFaviconBootstrap = true;
   var self = document.currentScript;
   if (!self || !self.src) return;
-  var src = self.src.replace(/config\.js(\?.*)?$/, "favicon.js?v=favicon1");
+  var src = self.src.replace(/config\.js(\?.*)?$/, "favicon.js?v=brand-system-20270101");
   if (src === self.src) return;
   var tag = document.createElement("script");
   tag.src = src;
