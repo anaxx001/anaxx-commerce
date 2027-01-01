@@ -1308,7 +1308,7 @@
   }
   var ONBOARDING_STATES = ["awaiting_setup","in_progress","awaiting_client","ready_for_review","live"];
   function onboardingLabel(value) {
-    return String(value || "awaiting_setup").replace(/_/g," ").replace(/\\b\\w/g,function(c){return c.toUpperCase();});
+    return String(value || "awaiting_setup").replace(/_/g," ").replace(/(^| )([a-z])/g,function(_,p,c){return p+c.toUpperCase();});
   }
   async function updateOnboardingState(row, value) {
     var res = await db.from("client_intakes").update({ onboarding_status: value }).eq("id",row.id).select("id,onboarding_status");
