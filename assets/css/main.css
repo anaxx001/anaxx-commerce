@@ -4390,65 +4390,6 @@ html[data-theme="dark"] #main > .section > .container[style*="max-width:820px"] 
 }
 
 
-/* Public website theme: Off-White / Deep Night. Palette only; shared layout remains unchanged. */
-html[data-site-theme="off-white-deep-night"]:not([data-theme="dark"]) body{background:#F7F6F1}
-html[data-site-theme="off-white-deep-night"]:not([data-theme="dark"]) .site-header{background:rgba(247,246,241,.94)}
-html[data-site-theme="off-white-deep-night"]:not([data-theme="dark"]) .main-nav{background:#F7F6F1}
-html[data-site-theme="off-white-deep-night"]:not([data-theme="dark"]) .site-footer{background:#171717}
-html[data-site-theme="off-white-deep-night"][data-theme="dark"]{
-  --ivory:#050505;--ivory-2:#101010;--sand:#0B0B0B;--charcoal:#050505;
-  --ink:#F3EEE5;--line:#252525;--white:#101010;--muted:#B8B1A5;color-scheme:dark;
-}
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] body{background:#050505!important;color:#F3EEE5}
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] h1,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] h2,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] h3,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] h4{color:#F3EEE5}
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .main-nav,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-footer,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .section-charcoal,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] #portfolio,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] #contact,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .offer-bar,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .industry-strip{background:#050505!important;border-color:#252525!important}
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .card,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .form-card,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .step,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .faq-item,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .mission-box,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .storefront-mock,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .mock-card,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .float-card,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] #portfolio .showcase,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] #portfolio .showcase-body,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] #pricing .price-card,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] #about .mission-box,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] #about .card,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] #benefits .card,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] #contact .form-card,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] #contact .card,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .empty{
-  background:#101010!important;border-color:#252525!important;color:#F3EEE5;
-}
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .field input,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .field textarea,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .field select{
-  background:#090909!important;border-color:#303030!important;color:#F3EEE5!important;
-}
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .card p,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .step p,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .faq-a,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .mission-box p{color:#C9C3B9!important}
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header .brand,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .main-nav a,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-footer a{color:#F3EEE5}
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .nav-cta,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .btn-primary,
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .back-to-top{
-  background:linear-gradient(145deg,#E8BD91,#C08350);color:#17130F!important;
-}
-html[data-site-theme="off-white-deep-night"][data-theme="dark"] .hero::before{background:radial-gradient(circle,rgba(232,189,145,.10),transparent 65%)}
 /* 2026-12-31 LIGHT-MODE MORE-DROPDOWN ITEMS - fix for -webkit-text-fill-color inheritance. Dark panel kept, items painted ivory. */
 html[data-theme="light"] .site-header .nav-more-menu,html[data-theme="light"] .site-header .main-nav>.nav-more .nav-more-menu{background:rgba(22,20,17,.98)!important;border-color:rgba(192,131,80,.28)!important}
 html[data-theme="light"] .site-header .nav-more-menu a,html[data-theme="light"] .site-header .main-nav>.nav-more .nav-more-menu a{color:rgba(245,241,232,.94)!important;-webkit-text-fill-color:rgba(245,241,232,.94)!important;opacity:1!important;visibility:visible!important;text-shadow:none!important}
