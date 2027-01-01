@@ -4411,7 +4411,9 @@ html[data-theme="light"] .site-header .nav-more-menu a:hover,html[data-theme="li
 .reviews-home-copy p:last-child{margin:0;color:var(--muted,#6e685f);line-height:1.6}
 .reviews-home-cta>.btn{flex:0 0 auto}
 html[data-theme="dark"] .reviews-home-cta{background:linear-gradient(125deg,rgba(192,131,80,.14),rgba(201,169,106,.07));border-color:rgba(224,169,109,.24)}
-html[data-theme="dark"] .reviews-home-copy h3{color:var(--ivory,#f7f0e5)}
+html[data-theme="dark"] .reviews-home-copy h3{color:#F5EFE0}
+html[data-theme="dark"] .reviews-home-copy .eyebrow{color:#E8BD91}
+html[data-theme="dark"] .reviews-home-copy p:last-child{color:#D2C4A8}
 @media(max-width:680px){
   .reviews-home-cta{align-items:stretch;flex-direction:column;padding:22px 18px;gap:18px}
   .reviews-home-cta>.btn{width:100%;justify-content:center}
