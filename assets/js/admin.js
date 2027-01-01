@@ -4988,11 +4988,16 @@
   function storeForm(s) {
     if (!s) return createStoreForm();
     var textDraft = textOverridesFromTheme(s.theme);
+    var socialMetaDraft = themeObject(s.theme) || {};
     openModal("Store settings",
       '<form id="store-form"><div id="store-alert" class="alert" style="display:none"></div>' +
       '<div class="field"><label for="st-name">Store name *</label><input id="st-name" value="' + esc(s.name) + '" required placeholder="Glow Beauty"></div>' +
       '<div class="field"><label for="st-tagline">Tagline</label><input id="st-tagline" value="' + esc(s.tagline || "") + '" placeholder="Skincare that actually works">' +
       '<span class="hint">The one line under the store name on the storefront. Leave blank and the default copy shows instead.</span></div>' +
+      '<div class="panel" id="st-social-sharing-panel"><div class="panel-head"><h3>Social sharing &amp; SEO</h3><p class="hint">Control how this storefront appears when its link is shared.</p></div>' +
+      '<div class="field"><label for="st-social-title">Sharing title</label><input id="st-social-title" maxlength="120" value="' + esc(socialMetaDraft.social_title || "") + '" placeholder="Blank uses the store name and tagline"></div>' +
+      '<div class="field"><label for="st-social-description">Sharing description</label><textarea id="st-social-description" rows="2" maxlength="300" placeholder="Blank uses the automatically generated store description">' + esc(socialMetaDraft.social_description || "") + '</textarea></div>' +
+      '<div class="field"><label for="st-social-image-file">Social sharing thumbnail</label><input type="file" id="st-social-image-file" accept="image/jpeg,image/png,image/webp,image/avif" style="margin-top:8px"><input type="hidden" id="st-social-image-url" value="' + esc(socialMetaDraft.social_image_url || "") + '"><div class="img-preview wide" id="st-social-image-preview" hidden><img alt="Store social thumbnail preview" style="aspect-ratio:1200/630;height:auto;object-fit:cover"><div class="img-preview-body"><span class="bar" aria-hidden="true"></span><span class="hint"></span></div></div><button type="button" class="btn btn-outline btn-sm" id="st-social-image-clear" style="margin-top:8px">Remove thumbnail</button><span class="hint">Recommended 1200 × 630 px. JPG, PNG, WebP or AVIF, up to 5 MB. If left empty, the storefront uses its existing hero image or logo as the fallback.</span></div></div>' +
 
       '<div class="field"><label for="st-pickup-line">Pickup line</label><input id="st-pickup-line" value="' + esc(s.pickup_line || "") + '" placeholder="Pickup: 12 Aba Road, Port Harcourt">' +
       '<span class="hint">Shown in the storefront pickup band. Blank uses the default line.</span></div>' +
@@ -5088,6 +5093,24 @@
     wireDesktopBannerPreview("#st-hero-desktop", "#st-hero-desktop-file", "#st-hero-desktop-preview");
     wirePreview("#st-hero-mobile", "#st-hero-mobile-file", "#st-hero-mobile-preview");
     wirePreview("#st-favicon", "#st-favicon-file", "#st-favicon-preview");
+    var socialImageCleared = false;
+    var socialImageInput = $("#st-social-image-file");
+    if (socialImageInput) socialImageInput.addEventListener("change", function () {
+      var file = this.files && this.files[0]; if (!file) return;
+      if (["image/jpeg", "image/png", "image/webp", "image/avif"].indexOf(file.type) === -1 || file.size > 5 * 1024 * 1024) {
+        toast("Choose a JPG, PNG, WebP or AVIF thumbnail no larger than 5 MB."); this.value = ""; return;
+      }
+      socialImageCleared = false;
+      setPreview("#st-social-image-preview", URL.createObjectURL(file), "Preview only — Save settings to upload.");
+    });
+    setPreview("#st-social-image-preview", socialMetaDraft.social_image_url || "", socialMetaDraft.social_image_url ? "Currently saved thumbnail." : "");
+    var socialImageClear = $("#st-social-image-clear");
+    if (socialImageClear) socialImageClear.addEventListener("click", function () {
+      socialImageCleared = true;
+      $("#st-social-image-url").value = "";
+      if (socialImageInput) socialImageInput.value = "";
+      setPreview("#st-social-image-preview", "", "Thumbnail will be removed when saved.", "done");
+    });
     setPreview("#st-favicon-preview", /^(https:\/\/|\/(?!\/)|data:image\/)/i.test(faviconFromTheme(s.theme)) ? faviconFromTheme(s.theme) : "", faviconFromTheme(s.theme) ? "Currently saved favicon." : "");
     var savedMobileHero = heroMobileFromTheme(s.theme);
     var mobileHeroCleared = false;
@@ -5380,6 +5403,21 @@
           }
           decorativeUpdates[decSlot.key] = decUrl;
         }
+        var socialImageUrl = $("#st-social-image-url") ? $("#st-social-image-url").value.trim() : "";
+        var socialImageFile = $("#st-social-image-file") && $("#st-social-image-file").files[0];
+        if (socialImageFile) {
+          setPreview("#st-social-image-preview", URL.createObjectURL(socialImageFile), "Uploading…", "busy");
+          try {
+            socialImageUrl = await uploadImage(socialImageFile, "stores/" + s.slug + "/social");
+            $("#st-social-image-url").value = socialImageUrl;
+            setPreview("#st-social-image-preview", socialImageUrl, "Uploaded.", "done");
+          } catch (socialError) {
+            setPreview("#st-social-image-preview", socialMetaDraft.social_image_url || "", "Upload failed: " + (socialError.message || "unknown error"), "err");
+            throw socialError;
+          }
+        } else if (!socialImageCleared && !socialImageUrl) {
+          socialImageUrl = socialMetaDraft.social_image_url || "";
+        }
         var nextTheme = withTemplate(themeValue("st"), activeTemplate);
         nextTheme = withHeroImage(nextTheme, hero);
         nextTheme = withHeroPosition(nextTheme, $("#st-hero-position").value);
@@ -5406,6 +5444,9 @@
         nextTheme = withTextOverrides(nextTheme, textDraft);
         nextTheme = withWordmarkPosition(nextTheme, $("#st-wordmark-position").value);
         nextTheme = withStoreFavicon(nextTheme, storeFavicon);
+        nextTheme.social_image_url = socialImageUrl || "";
+        nextTheme.social_title = $("#st-social-title") ? $("#st-social-title").value.trim().slice(0, 120) : "";
+        nextTheme.social_description = $("#st-social-description") ? $("#st-social-description").value.trim().slice(0, 300) : "";
         var row = {
           name: name,
           tagline: $("#st-tagline").value.trim() || null,
