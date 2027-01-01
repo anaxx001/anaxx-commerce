@@ -5,42 +5,12 @@ const { join } = require("node:path");
 const vm = require("node:vm");
 
 const source = readFileSync(join(__dirname, "../assets/js/admin.js"), "utf8");
-
-function declaration(name) {
-  const match = new RegExp(`^  (?:async )?function ${name}\\\\(`, "m").exec(source);
-  assert.ok(match, `Missing admin function ${name}`);
-  const start = match.index;
-  const open = source.indexOf("{", match.index + match[0].length);
-  let depth = 0;
-  let quote = "";
-  let escaped = false;
-  let lineComment = false;
-  let blockComment = false;
-  for (let i = open; i < source.length; i++) {
-    const char = source[i];
-    const next = source[i + 1];
-    if (lineComment) { if (char === "\\n") lineComment = false; continue; }
-    if (blockComment) {
-      if (char === "*" && next === "/") { blockComment = false; i++; }
-      continue;
-    }
-    if (quote) {
-      if (escaped) escaped = false;
-      else if (char === "\\\\") escaped = true;
-      else if (char === quote) quote = "";
-      continue;
-    }
-    if (char === "/" && next === "/") { lineComment = true; i++; continue; }
-    if (char === "/" && next === "*") { blockComment = true; i++; continue; }
-    if (char === "\"" || char === "'" || char === "`") { quote = char; continue; }
-    if (char === "{") depth++;
-    if (char === "}" && --depth === 0) return source.slice(start, i + 1);
-  }
-  throw new Error(`Unclosed admin function ${name}`);
-}
+const start = source.indexOf("  function settingsKeysForView(");
+const end = source.indexOf("\\n  async function saveSettings()", start);
+assert.ok(start >= 0 && end > start, "Missing settingsKeysForView helper");
 
 const context = vm.createContext({});
-vm.runInContext(declaration("settingsKeysForView"), context);
+vm.runInContext(source.slice(start, end), context);
 const keysFor = (view) => Array.from(vm.runInContext("settingsKeysForView", context)(view));
 
 describe("page-scoped admin Settings saves", () => {
@@ -91,9 +61,9 @@ describe("page-scoped admin Settings saves", () => {
   });
 
   it("writes the selected page's update batch and only builds offers on the offers page", () => {
-    assert.match(source, /var settingsKeys = settingsKeysForView\\(currentView\\)/);
-    assert.match(source, /db\\.from\\("site_settings"\\)\\.upsert\\(updates, \\{ onConflict: "key" \\}\\)/);
-    assert.match(source, /if \\(currentView === "settings-offers"\\) \\{[\\s\\S]*?buildOfferSchedule\\(\\)/);
-    assert.doesNotMatch(source, /for \\(var k in map\\)/);
+    assert.ok(source.includes("var settingsKeys = settingsKeysForView(currentView)"));
+    assert.ok(source.includes('db.from("site_settings").upsert(updates, { onConflict: "key" })'));
+    assert.match(source, /if \(currentView === "settings-offers"\) \{[\s\S]*?buildOfferSchedule\(\)/);
+    assert.doesNotMatch(source, /for \(var k in map\)/);
   });
 });
