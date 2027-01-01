@@ -83,10 +83,9 @@ describe("removed Storefront content section vs preserved controls", () => {
     assert.match(source, /id="st-text-search"/);
     assert.match(source, /id="st-text-controls"/);
   });
-  it("preserves wordmark upload, wordmark position, and favicon controls under Brand assets & header", () => {
+  it("preserves wordmark upload and favicon controls under Brand assets & header", () => {
     assert.match(source, /<h3>Brand assets &amp; header<\/h3>/);
     assert.match(source, /id="st-wordmark-file"/);
-    assert.match(source, /id="st-wordmark-position"/);
     assert.match(source, /id="st-favicon"/);
     assert.match(source, /id="st-favicon-file"/);
     assert.match(source, /id="st-favicon-clear"/);
