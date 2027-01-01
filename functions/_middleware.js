@@ -45,18 +45,18 @@ export async function onRequest(context) {
     let updated = html;
 
     if (title) {
-      updated = updated.replace(/(<meta\\s+property=["']og:title["']\\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(title) + "$2");
-      updated = updated.replace(/(<meta\\s+name=["']twitter:title["']\\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(title) + "$2");
+      updated = updated.replace(/(<meta\s+property=["']og:title["']\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(title) + "$2");
+      updated = updated.replace(/(<meta\s+name=["']twitter:title["']\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(title) + "$2");
     }
     if (description) {
-      updated = updated.replace(/(<meta\\s+property=["']og:description["']\\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(description) + "$2");
-      updated = updated.replace(/(<meta\\s+name=["']twitter:description["']\\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(description) + "$2");
-      updated = updated.replace(/(<meta\\s+name=["']description["']\\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(description) + "$2");
+      updated = updated.replace(/(<meta\s+property=["']og:description["']\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(description) + "$2");
+      updated = updated.replace(/(<meta\s+name=["']twitter:description["']\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(description) + "$2");
+      updated = updated.replace(/(<meta\s+name=["']description["']\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(description) + "$2");
     }
-    if (image && /^https:\\/\\//i.test(image)) {
-      updated = updated.replace(/(<meta\\s+property=["']og:image["']\\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(image) + "$2");
-      updated = updated.replace(/(<meta\\s+property=["']og:image:secure_url["']\\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(image) + "$2");
-      updated = updated.replace(/(<meta\\s+name=["']twitter:image["']\\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(image) + "$2");
+    if (image && /^https:\/\//i.test(image)) {
+      updated = updated.replace(/(<meta\s+property=["']og:image["']\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(image) + "$2");
+      updated = updated.replace(/(<meta\s+property=["']og:image:secure_url["']\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(image) + "$2");
+      updated = updated.replace(/(<meta\s+name=["']twitter:image["']\s+content=["'])[^"']*(["'][^>]*>)/i, "$1" + attr(image) + "$2");
     }
 
     const headers = new Headers(response.headers);
