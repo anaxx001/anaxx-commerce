@@ -953,7 +953,8 @@
     if(!cache.testimonials.length){el.innerHTML='<tr><td colspan="3"><div class="empty">No testimonials yet. Add only genuine, permission-approved client feedback.</div></td></tr>';return;}
     el.innerHTML=cache.testimonials.map(function(t,i){
       var permission=t.permission_confirmed===true?'<span class="badge badge-published">Approved</span>':'<span class="badge badge-draft">Not approved</span>';
-      return '<tr><td><strong>'+esc(t.name)+'</strong> — '+esc(t.business_name||t.role||'')+'<br><span class="hint">“'+esc((t.quote||'').slice(0,100))+'”</span></td><td>'+permission+' '+statusBadge(t.status)+'</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="'+i+'">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="'+i+'">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="'+i+'">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="'+i+'">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="'+i+'">Delete</button></div></td></tr>';
+      var stars=t.rating?'<span class="tm-rating-summary" aria-label="'+Math.max(1,Math.min(5,Number(t.rating)))+' out of 5 stars">'+'★'.repeat(Math.max(1,Math.min(5,Number(t.rating))))+'</span>':'<span class="hint">Unrated</span>';
+      return '<tr><td><strong>'+esc(t.name)+'</strong> — '+esc(t.business_name||t.role||'')+'<br><span class="hint">“'+esc((t.quote||'').slice(0,100))+'”</span><br>'+stars+'</td><td>'+permission+' '+statusBadge(t.status)+'</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="'+i+'">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="'+i+'">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="'+i+'">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="'+i+'">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="'+i+'">Delete</button></div></td></tr>';
     }).join('');
     $$("button[data-act]",el).forEach(function(b){b.addEventListener("click",async function(){
       var i=+b.getAttribute("data-i"),act=b.getAttribute("data-act"),t=cache.testimonials[i];
@@ -970,19 +971,20 @@
       '<form id="tm-form"><div class="two-col"><div class="field"><label>Client name *</label><input id="tm-name" required maxlength="120" value="'+esc(t.name)+'"></div><div class="field"><label>Business name</label><input id="tm-business" maxlength="160" value="'+esc(t.business_name||'')+'"></div></div>'+
       '<div class="field"><label>Role / description (optional)</label><input id="tm-role" maxlength="160" value="'+esc(t.role||'')+'"></div>'+
       '<div class="field"><label>Client’s exact feedback *</label><textarea id="tm-quote" rows="4" required maxlength="1800">'+esc(t.quote||'')+'</textarea></div>'+
-      '<div class="two-col"><div class="field"><label>Rating (1–5, optional)</label><input id="tm-rating" type="number" min="1" max="5" value="'+(t.rating||'')+'"></div><div class="field"><label>Status</label><select id="tm-s"><option value="draft"'+(t.status!=="published"?" selected":"")+'>Draft</option><option value="published"'+(t.status==="published"?" selected":"")+'>Published</option></select></div></div>'+
+      '<div class="two-col"><div class="field"><label>Client rating (optional)</label><input type="hidden" id="tm-rating" value="'+(t.rating||"")+'"><div class="tm-star-picker" id="tm-star-picker" role="radiogroup" aria-label="Client rating from 1 to 5">[1,2,3,4,5].map(function(n){return '<button type="button" class="tm-star'+(Number(t.rating)>=n?' is-active':'')+'" data-rating="'+n+'" role="radio" aria-label="'+n+' '+(n===1?'star':'stars')+'" aria-checked="'+(Number(t.rating)===n?'true':'false')+'">★</button>';}).join("")+</div><p class="hint">Select up to five stars, or leave unrated.</p></div><div class="field"><label>Status</label><select id="tm-s"><option value="draft"+(t.status!=="published"?" selected":"")+>Draft</option><option value="published"+(t.status==="published"?" selected":"")+>Published</option></select></div></div>'+
       '<div class="field"><label>Client image URL (optional)</label><input id="tm-avatar" type="url" placeholder="https://" value="'+esc(t.avatar_url||'')+'"></div>'+
       '<div class="field"><label>Related storefront URL (optional)</label><input id="tm-project-url" type="url" placeholder="https://" value="'+esc(t.project_url||'')+'"></div>'+
       '<div class="field"><label><input type="checkbox" id="tm-permission"'+(t.permission_confirmed===true?" checked":"")+'> Client has explicitly approved publication of this feedback and displayed identity/image.</label></div>'+
       '<p class="hint">Use the client’s actual words. Do not fabricate or strengthen an endorsement. Keep unpublished reviews private.</p>'+
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="tm-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
     $("#tm-cancel").addEventListener("click",closeModal);
+    $(".tm-star",$("#tm-star-picker")).forEach(function(button){button.addEventListener("click",function(){var value=+button.getAttribute("data-rating");$("#tm-rating").value=String(value);$(".tm-star",$("#tm-star-picker")).forEach(function(star){var n=+star.getAttribute("data-rating");star.classList.toggle("is-active",n<=value);star.setAttribute("aria-checked",n===value?"true":"false");});});});
     $("#tm-form").addEventListener("submit",async function(e){
       e.preventDefault();var permission=$("#tm-permission").checked,status=$("#tm-s").value;
       if(status==="published"&&!permission){toast("Confirm the client's publication permission before publishing.");return;}
       var ratingValue=$("#tm-rating").value;
       var row={name:$("#tm-name").value.trim(),business_name:$("#tm-business").value.trim(),role:$("#tm-role").value.trim(),
-        quote:$("#tm-quote").value.trim(),rating:ratingValue?+ratingValue:null,avatar_url:$("#tm-avatar").value.trim(),
+        quote:$("#tm-quote").value.trim(),rating:ratingValue?Math.max(1,Math.min(5,Number(ratingValue))):null,avatar_url:$("#tm-avatar").value.trim(),
         project_url:$("#tm-project-url").value.trim(),permission_confirmed:permission,status:status,sort_order:t.sort_order||0};
       if(t.id)row.id=t.id;
       try{var saved=await saveRow("testimonials",row);await snapshotAfterChange("testimonials",saved.id,saved,"Saved");closeModal();await loadAll();renderTestimonials();toast("Testimonial saved.");}
