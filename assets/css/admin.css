@@ -1834,3 +1834,29 @@ html[data-theme="dark"] .admin-shell .panel-head{background:rgba(24,21,16,.72)!i
 .onboarding-status{font:inherit;font-size:.82rem;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);max-width:100%}
 #view-onboarding .toolbar .hint{max-width:760px}
 @media(max-width:640px){#view-onboarding .table-wrap table{min-width:720px}}
+
+
+/* Store-scoped, Anaxx-managed customer reviews */
+.store-reviews-layout{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(320px,1.15fr);gap:22px;align-items:start}
+.store-review-form{display:grid;gap:12px;padding:16px;border:1px solid var(--line,#ddd);border-radius:12px;background:rgba(255,255,255,.025)}
+.store-review-form .field{display:grid;gap:6px}
+.store-review-form input:not([type=checkbox]),.store-review-form textarea,.store-review-form select{width:100%;min-width:0}
+.store-review-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.store-review-form .check-label{display:flex;align-items:center;gap:8px;font-size:13px;min-height:40px}
+.store-review-form .check-label input{accent-color:#a47b52}
+.store-review-actions,.store-review-row-actions{display:flex;gap:8px;flex-wrap:wrap}
+.store-reviews-list{display:grid;gap:12px;min-width:0}
+.store-review-row{display:flex;gap:14px;padding:14px;border:1px solid var(--line,#ddd);border-radius:12px;min-width:0}
+.store-review-photo{width:58px;height:58px;flex:none;object-fit:cover;border-radius:50%}
+.store-review-copy{min-width:0;flex:1}
+.store-review-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.store-review-top strong{overflow-wrap:anywhere}
+.store-review-status{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(150,150,150,.14);white-space:nowrap}
+.store-review-status.is-live{background:rgba(49,145,98,.14);color:#319162}
+.store-review-copy p{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.store-review-stars{display:inline-flex;gap:3px;margin-top:7px}
+.store-review-stars svg{width:18px;height:18px;fill:transparent;stroke:var(--muted,#999);stroke-width:1.4;opacity:.55}
+.store-review-stars svg.is-rated{fill:#D5A33D;stroke:#D5A33D;opacity:1}
+.store-review-row-actions{margin-top:10px}
+@media(max-width:900px){.store-reviews-layout{grid-template-columns:1fr}}
+@media(max-width:520px){.store-review-fields{grid-template-columns:1fr}.store-review-row{gap:10px;padding:11px}.store-review-photo{width:44px;height:44px}}
