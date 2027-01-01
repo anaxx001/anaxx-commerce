@@ -4174,16 +4174,19 @@
     var p = null;
     STORE_PRESETS.forEach(function (x) { if (x.id === presetId) p = x; });
     if (!p || !p.swatch || p.swatch.length < 3) return;
-    var inkEl = $("#" + prefix + "-c-navy"), bgEl = $("#" + prefix + "-c-bg"), accentEl = $("#" + prefix + "-c-amber");
-    if (!inkEl || !bgEl || !accentEl) return;
-    /* The swatch arrays are not in a consistent order across presets, so sort
-       by luminance: lightest is the page, darkest the ink, the middle the
-       accent. */
+    var inkEl = $("#" + prefix + "-c-navy"), bgEl = $("#" + prefix + "-c-bg");
+    var surfaceEl = $("#" + prefix + "-c-surface"), accentEl = $("#" + prefix + "-c-amber"), lineEl = $("#" + prefix + "-c-line");
+    if (!inkEl || !bgEl || !surfaceEl || !accentEl || !lineEl) return;
+    /* Seed all five controls from the selected preset and its family defaults. */
     var byLum = p.swatch.slice().sort(function (a, b) { return paletteLum(a) - paletteLum(b); });
+    var family = PRESET_FAMILY[presetId] || "anaxx";
+    var keys = PALETTE_FAMILIES[family], defs = PALETTE_DEFAULTS[family];
     bgEl.value = byLum[2];
     accentEl.value = byLum[1];
     inkEl.value = byLum[0];
-    paletteMemo[prefix] = { kind: "fresh", raw: null, family: PRESET_FAMILY[presetId] || "anaxx", rendered: null };
+    surfaceEl.value = defs[keys.surface] || byLum[2];
+    lineEl.value = defs[keys.line] || byLum[0];
+    paletteMemo[prefix] = { kind: "fresh", raw: null, family: family, rendered: null };
   }
   function syncDesignBlock(prefix, noteId) {
     var sel = $("#" + prefix + "-theme");
