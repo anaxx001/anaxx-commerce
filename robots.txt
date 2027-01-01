@@ -7,4 +7,4 @@ Disallow: /admin/
 
 # Sitemap — replace YOURDOMAIN.COM with the real domain once it is set
 # (see sitemap.xml, which carries the same placeholder).
-Sitemap: https://YOURDOMAIN.COM/sitemap.xml
+Sitemap: https://anaxx-commerce.pages.dev/sitemap.xml
