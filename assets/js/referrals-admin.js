@@ -22,7 +22,7 @@ function mount(){
  root=$("#view-referrals");
 }
 
-function infoLabel(tab){return ({applications:"Applications",referrers:"Partners",leads:"Business referrals",payments:"Client payments",payouts:"Partner payouts"})[tab]||"Section";}
+function infoLabel(tab){return ({applications:"Applications",referrers:"Partners",leads:"Business referrals",payments:"Client payments",requests:"Payout requests",payouts:"Partner payouts"})[tab]||"Section";}
 async function refreshActiveSection(){
  if(!db)throw new Error("Database client unavailable.");
  var q;
@@ -131,7 +131,7 @@ async function changeRate(id){
  var r=referrers.filter(function(x){return x.id===id;})[0];if(!r||r.status==="removed")return;
  var current=Number(r.commission_rate||0.2);
  var inner='<div class="ref-modal-field full"><label for="ref-change-rate">Commission rate</label><select id="ref-change-rate" name="rate"><option value="0.2" '+(current===0.2?"selected":"")+'>Standard · 20%</option><option value="0.3" '+(current===0.3?"selected":"")+'>Founding · 30%</option></select></div>';
- openRefModal("Change partner commission rate","Update the commission rate for "+r.full_name+".",inner,"This changes the partner's commission rate only. It does not grant or remove founding-partner status or consume a founding allocation. Existing referral records retain their recorded rate.","Save rate",async function(data,close){
+ openRefModal("Change partner commission rate","Update the commission rate for "+r.full_name+".",inner,"This changes the partner's rate for future introductions. Existing referral records retain their recorded rate. A 30% founding rate uses one of the limited founding-partner allocations while the partner remains active or paused.","Save rate",async function(data,close){
   var rate=Number(data.get("rate"));if(rate!==0.2&&rate!==0.3)throw new Error("Choose the standard 20% or founding 30% rate.");
   if(rate===current){close();return;}
   var freeze=await db.from("referral_leads").update({commission_rate:current}).eq("referral_code",r.referral_code).or("commission_rate.is.null,commission_rate.eq.0");
@@ -216,7 +216,7 @@ async function rejectPayoutRequest(id){
  var inner='<div class="ref-modal-field full"><label for="ref-payout-reject-note">Reason for rejection</label><textarea id="ref-payout-reject-note" name="reason" maxlength="500" required placeholder="Explain what needs to be corrected."></textarea></div>';
  openRefModal("Reject payout request","Reject this individual partner's withdrawal request. The underlying approved commission remains on record and can be requested again after the issue is resolved.",inner,"A rejection does not delete the commission or its referral history.","Reject request",async function(data,close){
   var reason=String(data.get("reason")||"").trim();if(!reason)throw new Error("Add a reason so the partner knows what needs to be corrected.");
-  var q=await db.from("referral_payout_requests").update({status:"rejected",reviewed_at:new Date().toISOString(),admin_notes:reason}).eq("id",id).eq("status","submitted").select("id");
+  var q=await db.from("referral_payout_requests").update({status:"rejected",reviewed_at:new Date().toISOString(),admin_notes:reason}).eq("id",id).in("status",["submitted","approved"]).select("id");
   if(q.error||!q.data||!q.data.length)throw q.error||new Error("This payout request has already been handled.");
   close();await load();activeTab="requests";render();toast("Payout request rejected. The commission remains available for a new request.");
  });
