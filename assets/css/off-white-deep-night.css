@@ -1761,3 +1761,34 @@ html[data-site-theme="off-white-deep-night"] #pricing .price-card.is-featured{
   border-color:var(--ow-accent)!important;
   box-shadow:var(--ow-shadow-3)!important;
 }
+
+/* 10. Header ink, second pass. With the plate now on the theme's light surface,
+   the 2026-12-31 legibility block (main.css:3899+) is still painting the
+   wordmark-adjacent nav links ivory and the tagline champagne, which read on
+   the old navy plate and do not read here: ivory #F2EBDE on #F8F5EF is 1.1:1,
+   champagne #B99A72 is 2.2:1. Repoint them at the theme's own ink scale. */
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .main-nav>a,
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .main-nav>.nav-more>summary,
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .main-nav a,
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #brand-tagline,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header:not(.site-header--light):not(.intake-header) .main-nav>a,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header:not(.site-header--light):not(.intake-header) .main-nav>.nav-more>summary,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header:not(.site-header--light):not(.intake-header) #brand-tagline{
+  color:var(--ow-ink-2)!important;
+  -webkit-text-fill-color:var(--ow-ink-2)!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .main-nav>a:hover,
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .main-nav>a.active,
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .main-nav>.nav-more>summary:hover,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header:not(.site-header--light):not(.intake-header) .main-nav>a:hover,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header:not(.site-header--light):not(.intake-header) .main-nav>a.active{
+  color:var(--ow-accent)!important;
+  -webkit-text-fill-color:var(--ow-accent)!important;
+}
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) .brand span#brand-name,
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #brand-name{
+  color:var(--ow-ink)!important;
+  -webkit-text-fill-color:var(--ow-ink)!important;
+}
