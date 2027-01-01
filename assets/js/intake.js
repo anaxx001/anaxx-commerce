@@ -126,7 +126,11 @@
       has_domain: triBool(fields.has_domain),
       domain_name: trim(fields.domain_name.value) || null,
       preferred_plan: trim(fields.preferred_plan.value) || null,
-      notes: trim(fields.notes.value) || null
+      notes: trim(fields.notes.value) || null,
+      portfolio_permission: fields.portfolio_permission.checked,
+      screenshots_permission: fields.screenshots_permission.checked,
+      brand_permission: fields.brand_permission.checked,
+      feedback_willing: fields.feedback_willing.checked
       /* status and source are left to the database defaults ('new',
          'direct'); the anon insert policy refuses anything else. */
     };
@@ -252,7 +256,11 @@
       has_domain: $("f-domain"),
       domain_name: $("f-domainname"),
       preferred_plan: $("f-plan"),
-      notes: $("f-notes")
+      notes: $("f-notes"),
+      portfolio_permission: $("f-portfolio"),
+      screenshots_permission: $("f-screenshots"),
+      brand_permission: $("f-brand"),
+      feedback_willing: $("f-feedback")
     };
 
     /* clear a field's error as soon as it is answered correctly */
