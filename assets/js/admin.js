@@ -980,7 +980,7 @@
       '<p class="hint">Use the client’s actual words. Do not fabricate or strengthen an endorsement. Keep unpublished reviews private.</p>'+
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="tm-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
     $("#tm-cancel").addEventListener("click",closeModal);
-    $(".tm-star",$("#tm-star-picker")).forEach(function(button){button.addEventListener("click",function(){var value=+button.getAttribute("data-rating");$("#tm-rating").value=String(value);$( ".tm-star",$("#tm-star-picker")).forEach(function(star){var n=+star.getAttribute("data-rating");star.classList.toggle("is-active",n<=value);star.setAttribute("aria-checked",n===value?"true":"false");});});});
+    Array.prototype.forEach.call($("#tm-star-picker").querySelectorAll(".tm-star"),function(button){button.addEventListener("click",function(){var value=+button.getAttribute("data-rating");$("#tm-rating").value=String(value);Array.prototype.forEach.call($("#tm-star-picker").querySelectorAll(".tm-star"),function(star){var n=+star.getAttribute("data-rating");star.classList.toggle("is-active",n<=value);star.setAttribute("aria-checked",n===value?"true":"false");});});});
     $("#tm-form").addEventListener("submit",async function(e){
       e.preventDefault();var permission=$("#tm-permission").checked,status=$("#tm-s").value;
       if(status==="published"&&!permission){toast("Confirm the client's publication permission before publishing.");return;}
