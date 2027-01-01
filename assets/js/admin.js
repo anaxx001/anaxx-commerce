@@ -1973,6 +1973,36 @@
     return { schedule: out, errors: errors };
   }
 
+  /* Keep each Settings page responsible only for its own keys. This prevents
+     a save from one page from rewriting unrelated settings loaded elsewhere. */
+  function settingsKeysForView(view) {
+    var groups = {
+      "settings-business": [
+        "business_name", "tagline", "hero_title", "hero_subtitle",
+        "hero_primary_cta_label", "hero_primary_cta_url",
+        "hero_secondary_cta_label", "hero_secondary_cta_url",
+        "hero_image_url", "hero_gold_cta_label", "hero_gold_cta_url",
+        "hero_eyebrow", "hero_badge", "hero_proof_1", "hero_proof_2",
+        "hero_proof_3", "hero_showcase_caption"
+      ],
+      "settings-founder": [
+        "founder_studio_line", "about_clients_title", "about_clients_body",
+        "founder_image_url", "founder_image_alt", "founder_name",
+        "founder_role", "founder_bio", "about_title", "about_body",
+        "about_mission"
+      ],
+      "settings-contact": ["whatsapp_number", "email", "address"],
+      "settings-offers": ["offer_schedule"],
+      "settings-design": [
+        "brand_primary", "brand_secondary", "brand_accent", "brand_bg",
+        "brand_surface", "button_style", "heading_font", "body_font",
+        "border_radius"
+      ],
+      "settings-seo": ["seo_title", "seo_description", "logo_url", "favicon_url", "og_image_url"]
+    };
+    return groups[view] ? groups[view].slice() : [];
+  }
+
   async function saveSettings() {
     var radiusInput = String($("#set-border-radius").value || "").trim();
     var radiusValue = radiusInput === "" ? 20 : Number(radiusInput);
@@ -2004,23 +2034,34 @@
       button_style: $("#set-button-style").value, heading_font: $("#set-heading-font").value,
       body_font: $("#set-body-font").value, border_radius: String(radiusValue)
     };
-    /* Offers by date. One JSON setting; the panel's fields are the source of
-       truth and the engine's defaults fill the parts the panel does not show. */
-    var offerBuilt = buildOfferSchedule();
-    if (offerBuilt.errors.length) throw new Error(offerBuilt.errors.join(". "));
-    map.offer_schedule = JSON.stringify(offerBuilt.schedule);
+    var settingsKeys = settingsKeysForView(currentView);
+    if (!settingsKeys.length) throw new Error("Open a Settings page before saving.");
+
+    /* The offer editor is the only page that builds or writes the schedule.
+       Other Settings pages must not validate or replace hidden offer fields. */
+    if (currentView === "settings-offers") {
+      var offerBuilt = buildOfferSchedule();
+      if (offerBuilt.errors.length) throw new Error(offerBuilt.errors.join(". "));
+      map.offer_schedule = JSON.stringify(offerBuilt.schedule);
+    }
+
+    var updates = settingsKeys.map(function (key) {
+      return { key: key, value: map[key] };
+    });
+    if (currentView === "settings-design" && pendingLegacyPreset) {
+      updates.push({ key: "public_site_theme", value: "legacy-presets" });
+    }
+
     await snapshot("site_settings", "all", Object.assign({}, cache.settings), "Auto-saved before settings update");
-    for (var k in map) {
-      var res = await db.from("site_settings").upsert({ key: k, value: map[k] }, { onConflict: "key" });
-      if (res.error) throw res.error;
-    }
-    if (pendingLegacyPreset) {
-      var themeSave = await db.from("site_settings").upsert({ key: "public_site_theme", value: "legacy-presets" }, { onConflict: "key" });
-      if (themeSave.error) throw themeSave.error;
-      pendingLegacyPreset = false;
-    }
-    await snapshotAfterChange("site_settings", "all", map, "Settings saved");
-    await loadAll(); toast("Settings saved and published.");
+    var saved = await db.from("site_settings").upsert(updates, { onConflict: "key" });
+    if (saved.error) throw saved.error;
+
+    var nextSettings = Object.assign({}, cache.settings);
+    updates.forEach(function (row) { nextSettings[row.key] = row.value; });
+    await snapshotAfterChange("site_settings", "all", nextSettings, "Saved " + currentView.replace("settings-", "") + " settings");
+    if (currentView === "settings-design") pendingLegacyPreset = false;
+    await loadAll();
+    toast("Settings saved and published.");
   }
 
   /* ---------- Revisions (with restore) ---------- */
