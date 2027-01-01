@@ -1229,7 +1229,9 @@
         var prev = (cache.intakes.filter(function (x) { return x.id === sel.getAttribute("data-status-for"); })[0] || {}).status;
         sel.disabled = true;
         try {
-          var res = await db.from("client_intakes").update({ status: sel.value }).eq("id", sel.getAttribute("data-status-for")).select();
+          var intakePatch = { status: sel.value };
+          if (sel.value === "approved") { intakePatch.onboarding_status = "awaiting_setup"; intakePatch.approved_at = new Date().toISOString(); }
+          var res = await db.from("client_intakes").update(intakePatch).eq("id", sel.getAttribute("data-status-for")).select();
           if (res.error) throw res.error;
           if (!res.data || !res.data.length) throw new Error("no row updated");
           var row = cache.intakes.filter(function (x) { return x.id === sel.getAttribute("data-status-for"); })[0];
@@ -1288,7 +1290,9 @@
     $("#in-save").addEventListener("click", async function () {
       try {
         var v = $("#in-status").value;
-        var res = await db.from("client_intakes").update({ status: v }).eq("id", r.id).select();
+        var intakePatch = { status: v };
+        if (v === "approved") { intakePatch.onboarding_status = "awaiting_setup"; intakePatch.approved_at = new Date().toISOString(); }
+        var res = await db.from("client_intakes").update(intakePatch).eq("id", r.id).select();
         if (res.error) throw res.error;
         if (!res.data || !res.data.length) throw new Error("no row updated");
         r.status = v;
