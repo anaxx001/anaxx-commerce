@@ -1823,3 +1823,9 @@ html[data-theme="dark"] .admin-shell .panel-head{background:rgba(24,21,16,.72)!i
 .tm-star:focus-visible{outline:2px solid var(--bronze);outline-offset:3px}
 .tm-rating-summary{display:inline-block;margin-top:4px;color:var(--bronze);letter-spacing:.1em}
 @media(max-width:520px){.tm-star{width:38px;height:40px}}
+
+
+/* Client photo upload in the testimonial editor. */
+.tm-avatar-preview{display:flex;align-items:center;gap:12px;margin-top:10px}
+.tm-avatar-preview[hidden]{display:none}
+.tm-avatar-preview img{width:68px;height:68px;object-fit:cover;border-radius:50%;border:1px solid var(--line);background:var(--surface-2)}
