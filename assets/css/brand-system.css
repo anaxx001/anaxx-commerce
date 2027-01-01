@@ -1,0 +1,113 @@
+/* ANAXX COMMERCE — shared brand system
+   Master identity: Forest & Cream. Page-specific layouts remain intact;
+   this layer standardises brand colours, typography, controls and logo treatment. */
+:root{
+  --anaxx-forest:#1E3A2F;
+  --anaxx-forest-2:#2F6B4F;
+  --anaxx-sage:#A8C3A0;
+  --anaxx-cream:#F4F1E8;
+  --anaxx-paper:#FFFFFF;
+  --anaxx-ink:#203229;
+  --anaxx-muted:#647268;
+  --anaxx-line:#D9E2D7;
+  --anaxx-shadow:0 12px 32px rgba(30,58,47,.09);
+  --anaxx-radius:18px;
+  --charcoal:var(--anaxx-forest);
+  --ink:var(--anaxx-ink);
+  --bronze:var(--anaxx-forest-2);
+  --bronze-2:var(--anaxx-sage);
+  --bronze-soft:#DFE9DC;
+  --ivory:var(--anaxx-cream);
+  --ivory-2:#EAEFE7;
+  --sand:#E4EADF;
+  --line:var(--anaxx-line);
+  --line-strong:#B9CBB9;
+  --surface:var(--anaxx-paper);
+  --surface-2:#F8FAF6;
+  --white:var(--anaxx-paper);
+  --muted:var(--anaxx-muted);
+  --side-bg:var(--anaxx-forest);
+  --side-ink:var(--anaxx-cream);
+  --side-ink-dim:#C7D8C8;
+  --side-line:rgba(168,195,160,.24);
+  --side-rule:rgba(255,255,255,.10);
+}
+html[data-theme="dark"]{
+  --anaxx-forest:#14271D;
+  --anaxx-forest-2:#6D9A78;
+  --anaxx-sage:#A8C3A0;
+  --anaxx-cream:#EAF0E8;
+  --anaxx-paper:#1B2B21;
+  --anaxx-ink:#EAF0E8;
+  --anaxx-muted:#B7C7B8;
+  --anaxx-line:#34483A;
+  --anaxx-shadow:0 14px 36px rgba(0,0,0,.28);
+  --charcoal:#14271D;
+  --ink:#EAF0E8;
+  --bronze:#6D9A78;
+  --bronze-2:#A8C3A0;
+  --bronze-soft:#263D2E;
+  --ivory:#101C15;
+  --ivory-2:#1B2B21;
+  --sand:#1B2B21;
+  --line:#34483A;
+  --line-strong:#506A55;
+  --surface:#1B2B21;
+  --surface-2:#15241B;
+  --white:#1B2B21;
+  --muted:#B7C7B8;
+  --side-bg:#0F1B14;
+  --side-ink:#EAF0E8;
+  --side-ink-dim:#C1D3C2;
+  --side-line:rgba(168,195,160,.20);
+  --side-rule:rgba(255,255,255,.08);
+}
+body{font-family:Inter,"Segoe UI",Arial,sans-serif}
+h1,h2,h3,h4,h5,.login-title,.intro h1{font-family:"Playfair Display",Georgia,serif}
+:where(a,button,input,select,textarea):focus-visible{outline:2px solid var(--anaxx-sage);outline-offset:3px}
+:where(.brand img,.pack-brand-logo,.monogram img,.ref-brand img,.portal-brand img,.support-brand img){
+  object-fit:contain!important;object-position:center!important;border-radius:50%!important;
+}
+.theme-toggle{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:50%;border:1px solid var(--anaxx-line);background:var(--anaxx-paper);color:var(--anaxx-forest);box-shadow:0 4px 12px rgba(30,58,47,.08);cursor:pointer}
+.theme-toggle .theme-icon{display:grid;place-items:center;line-height:0}
+.theme-toggle .theme-icon svg{display:block;width:20px;height:20px}
+.btn-primary,.ref-btn,.bp-btn,.portal-btn,.primary,.support-shell .primary{
+  border-radius:999px!important;background:var(--anaxx-forest)!important;color:var(--anaxx-cream)!important;
+  border:1px solid var(--anaxx-forest)!important;font-family:Inter,"Segoe UI",Arial,sans-serif!important;
+  font-weight:700!important;box-shadow:0 7px 18px rgba(30,58,47,.16);
+}
+.btn-primary:hover,.ref-btn:hover,.bp-btn:hover,.portal-btn:hover,.primary:hover,.support-shell .primary:hover{
+  background:var(--anaxx-forest-2)!important;border-color:var(--anaxx-forest-2)!important;color:#fff!important;
+}
+.btn-outline,.btn-ghost{font-family:Inter,"Segoe UI",Arial,sans-serif}
+.login-card,.panel,.bp-card,.ref-card,.portal-card,.auth-card,.modal-card{
+  border-radius:var(--anaxx-radius);
+}
+.bp-kicker,.bp-head .kicker,.ref-kicker,.eyebrow,.ref-hero .ref-kicker{
+  color:var(--anaxx-forest-2)!important;
+}
+.bp-rate strong,.rate strong{color:var(--anaxx-forest-2)!important}
+.bp-chip,.portal-chip{border-color:var(--anaxx-line)!important}
+.bp-btn{background:var(--anaxx-forest)!important;color:var(--anaxx-cream)!important}
+.portal-head .kicker{color:var(--anaxx-sage)!important}
+.portal-brand{color:var(--anaxx-cream)!important}
+.portal-card{background:#183126!important;border-color:rgba(168,195,160,.25)!important}
+.portal-card h2,.portal-head h1{color:#F4F1E8!important}
+.portal-card>p,.portal-head p,.portal-summary{color:#D5E0D4!important}
+.portal-field label{color:#EAF0E8!important}
+.portal-field input,.portal-field textarea,.portal-field select{background:#10231A!important;border-color:#526B55!important;color:#F4F1E8!important}
+.portal-btn{background:var(--anaxx-sage)!important;color:#183126!important;border-color:var(--anaxx-sage)!important}
+.portal-chip,.portal-status{border-color:rgba(168,195,160,.35)!important;color:#EAF0E8!important}
+.support-shell{color:#EAF0E8}
+.support-shell .eyebrow,.support-shell .back-link,.support-shell .quiet{color:var(--anaxx-sage)!important}
+.support-shell .auth-card,.support-shell .modal-card{border-color:rgba(168,195,160,.24)!important}
+.admin-shell .sidebar,.admin-shell .sidebar-head .monogram{background:var(--anaxx-forest)!important}
+.admin-shell .sidebar-head .monogram{box-shadow:inset 0 0 0 1px rgba(168,195,160,.3),0 8px 18px rgba(0,0,0,.24)!important}
+.admin-shell .nav-btn.active{background:rgba(168,195,160,.15)!important;color:#F4F1E8!important}
+.admin-shell .nav-btn.active .nav-ico{color:var(--anaxx-sage)!important}
+.admin-shell .theme-toggle{background:var(--surface)!important;color:var(--anaxx-forest-2)!important;border-color:var(--line-strong)!important}
+.admin-shell .btn-outline{border-color:var(--line-strong)!important;color:var(--anaxx-forest-2)!important}
+.admin-shell .btn-ghost{color:var(--anaxx-forest-2)!important}
+@media(max-width:760px){
+  .theme-toggle{width:40px;height:40px;flex-basis:40px}
+}
