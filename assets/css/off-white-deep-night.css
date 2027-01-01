@@ -1701,3 +1701,63 @@ html[data-site-theme="off-white-deep-night"] #contact .btn-primary,
 html[data-site-theme="off-white-deep-night"] .btn-primary{
   color:var(--ow-cta-ink)!important;
 }
+
+/* 9. The header plate itself. main.css:1985 sets it on
+   .site-header:not(.intake-header):not(.site-header--light) (three class
+   weights) and the 2026-12-31 light block at :3899 sets the same plate again
+   on html[data-theme="light"] + two :not() chains (four class weights, all
+   !important). The earlier lock-over rule here carried only one class weight
+   plus the root attributes, so it tied and lost. These selectors reproduce
+   the full chain so they outrank it on count, not on !important volume. */
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header),
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header:not(.site-header--light):not(.intake-header),
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header).scrolled,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header:not(.site-header--light):not(.intake-header).scrolled{
+  background:var(--ow-header-bg)!important;
+  background-color:var(--ow-header-bg)!important;
+  border-bottom-color:var(--ow-header-line)!important;
+  box-shadow:0 8px 28px rgba(0,0,0,.06)!important;
+  -webkit-backdrop-filter:saturate(140%) blur(14px)!important;
+  backdrop-filter:saturate(140%) blur(14px)!important;
+}
+/* The desktop nav strip carries its own navy plate in light mode
+   (main.css:3979 html:not([data-theme="dark"]) .main-nav{background:#080D17}). */
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header .main-nav,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header .main-nav,
+html[data-site-theme="off-white-deep-night"][data-theme="light"] #main-nav,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] #main-nav{
+  background:transparent!important;
+  background-color:transparent!important;
+  border-color:var(--ow-header-line)!important;
+}
+/* Header controls: main.css paints them as white-on-night chips in light
+   mode too (html:not([data-theme="dark"]) .nav-toggle / .theme-toggle). */
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header .nav-toggle,
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header .theme-toggle,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header .nav-toggle,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header .theme-toggle{
+  background:var(--ow-surface-2)!important;
+  background-color:var(--ow-surface-2)!important;
+  border-color:var(--ow-border)!important;
+  color:var(--ow-ink)!important;
+  box-shadow:none!important;
+}
+html[data-site-theme="off-white-deep-night"] .site-header .nav-toggle svg,
+html[data-site-theme="off-white-deep-night"] .site-header .theme-toggle svg{
+  color:inherit!important;stroke:currentColor!important;fill:none!important;
+}
+/* Pricing card hairline: main.css reads --c-hair-light / --c-copper for these,
+   and the featured card's shorthand border resets the longhand. Named here at
+   #id weight so neither can win. */
+html[data-site-theme="off-white-deep-night"] #pricing .price-card,
+html[data-site-theme="off-white-deep-night"] #pricing .price-card.featured,
+html[data-site-theme="off-white-deep-night"] #pricing .price-card.is-featured{
+  border-color:var(--ow-border)!important;
+  border-width:1px!important;
+  border-style:solid!important;
+}
+html[data-site-theme="off-white-deep-night"] #pricing .price-card.featured,
+html[data-site-theme="off-white-deep-night"] #pricing .price-card.is-featured{
+  border-color:var(--ow-accent)!important;
+  box-shadow:var(--ow-shadow-3)!important;
+}
