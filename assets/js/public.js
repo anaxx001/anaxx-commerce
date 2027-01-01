@@ -159,12 +159,9 @@
     if (s.favicon_url) { var f = $('link[rel="icon"]'); if (f && f.href !== s.favicon_url) f.setAttribute("href", s.favicon_url); }
     var brand = $("#brand-name"); if (brand) brand.textContent = s.business_name || "Anaxx Commerce";
     var logo = $("#brand-logo");
-    /* The bundled anaxx-logo.jpg is the full 1280x853 lockup: at a 36px-tall
-       header box it renders the ANAXX wordmark about 4px tall, which reads as a
-       blur. Treat that one as "no custom logo" and keep the crisp mark srcset
-       from the markup; any other logo_url the admin uploads still replaces it.
-       The old hardcoded "A" letter tile is gone from the markup entirely, so
-       there is nothing here to hide. */
+    /* The current brand mark is declared and preloaded in the HTML, so visitors
+       see the approved logo before settings finish loading. Only swap it when
+       the saved setting points to a genuinely different uploaded logo. */
     var bundledLockup = /anaxx-logo(-sm)?\.jpg$/.test(s.logo_url || "");
     if (logo && s.logo_url && !bundledLockup && logo.src !== s.logo_url) {
       logo.removeAttribute("srcset"); logo.removeAttribute("sizes");
