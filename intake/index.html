@@ -16,7 +16,7 @@
 <script defer src="../assets/js/config.js?v=brand-system-20270101"></script>
 <script defer src="../assets/js/vendor/supabase-2.120.0.min.js"></script>
 <script defer src="../assets/js/supabase-client.js"></script>
-<script defer src="../assets/js/intake.js?v=brand-system-20270101"></script>
+<script defer src="../assets/js/intake.js?v=client-consent-1"></script>
 <link rel="preconnect" href="https://rartqeehwlaonuwibrzf.supabase.co" crossorigin>
 <link rel="preload" as="image" href="https://rartqeehwlaonuwibrzf.supabase.co/storage/v1/object/public/media/brand/1798665298921-87eadec9-4d71-4ec3-bd76-5787bb6774aa-1154736.png" fetchpriority="high">
 <link rel="stylesheet" href="../assets/css/brand-system.css?v=forest-cream-20270101c">
@@ -44,7 +44,7 @@
     </section>
 
     <div class="intake-note" role="note">
-      <p><strong>What happens to this:</strong> it is sent to Anaxx for planning, quotation and communication about your storefront. <strong>Submitting does not start work or create an account</strong> — nothing is built or published until we agree and a deposit is paid. <a href="../privacy.html">Read the privacy policy</a>.</p>
+      <p><strong>What happens to this:</strong> it is sent to Anaxx for planning and communication about your storefront. <strong>Submitting does not start work, create an account or publish anything.</strong> We will confirm the scope, any agreed fee (if applicable), timeline and next steps separately before building. <a href="../privacy.html">Read the privacy policy</a>.</p>
     </div>
 
     <!-- One form, four short blocks. Nothing is sent until the button at
@@ -181,6 +181,20 @@
           <p class="alert alert-error" id="intake-error" role="alert" hidden></p>
         </div>
       </fieldset>
+      <fieldset class="intake-set">
+        <legend><span class="set-num">5</span> Optional portfolio and feedback permissions</legend>
+        <p class="hint">These choices are completely optional and do not affect whether Anaxx can build your storefront. You can change your mind later.</p>
+        <div class="field">
+          <span class="group-label">If your storefront is completed, may Anaxx:</span>
+          <div class="checks" role="group" aria-label="Optional portfolio permissions">
+            <label class="check"><input type="checkbox" id="f-portfolio" name="portfolio_permission"><span>List my business name and live storefront in the Anaxx portfolio (Our Work).</span></label>
+            <label class="check"><input type="checkbox" id="f-screenshots" name="screenshots_permission"><span>Use screenshots or preview images of my storefront in the portfolio and promotional materials.</span></label>
+            <label class="check"><input type="checkbox" id="f-brand" name="brand_permission"><span>Display my business logo and brand identity alongside the project.</span></label>
+            <label class="check"><input type="checkbox" id="f-feedback" name="feedback_willing"><span>Contact me after testing to request honest feedback about the experience.</span></label>
+          </div>
+        </div>
+        <p class="hint">A request for feedback does not mean a review will be published. Anaxx will ask for separate approval before publishing any testimonial.</p>
+      </fieldset>
     </form>
 
     <!-- Explicit success state. Replaces the form so nothing can be
@@ -192,8 +206,8 @@
       <p class="done-next-label">What happens next</p>
       <ol class="done-steps">
         <li>I read this myself and reply on your WhatsApp to ask anything missing.</li>
-        <li>If we go ahead, the storefront is built in 10 to 15 working days, counted from the later of the cleared 50% deposit and your complete materials.</li>
-        <li>You get two preview revision rounds before anything is published, and the other 50% is due before it goes live.</li>
+        <li>We confirm the project scope, whether it is a no-cost pilot or a paid build, the materials needed and the expected timeline before work starts.</li>
+        <li>You review the storefront before publication. Any revision rounds and launch arrangements are agreed with you beforehand.</li>
       </ol>
       <p class="hint">You can close this page. If you think of anything else, just message me on WhatsApp.</p>
     </section>
