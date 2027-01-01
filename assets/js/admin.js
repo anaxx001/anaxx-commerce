@@ -4083,11 +4083,17 @@
   function mergePalette(prefix, now, memo) {
     var base = {};
     var rawObj = null;
-    if (memo && memo.kind === "palette" && memo.raw && typeof memo.raw === "object") rawObj = memo.raw;
-    else if (memo && memo.kind === "palette" && typeof memo.raw === "string" && memo.raw.charAt(0) === "{") {
+    if (memo && memo.raw && typeof memo.raw === "object") rawObj = memo.raw;
+    else if (memo && typeof memo.raw === "string" && memo.raw.charAt(0) === "{") {
       try { rawObj = JSON.parse(memo.raw); } catch (e) { rawObj = null; }
     }
-    if (rawObj && typeof rawObj === "object") Object.keys(rawObj).forEach(function (k) { base[k] = rawObj[k]; });
+    if (rawObj && typeof rawObj === "object") Object.keys(rawObj).forEach(function (k) {
+      var value = rawObj[k];
+      if (memo.kind === "fresh") {
+        if (k === "preset") return;
+        if (THEME_NON_COLOUR_KEYS.indexOf(k) !== -1 || !(typeof value === "string" && PALETTE_HEX.test(value.trim()))) base[k] = value;
+      } else base[k] = value;
+    });
     var family = (memo && memo.family) || paletteFamily(base);
     if (family === "neutral") family = "velora";
     var keys = PALETTE_FAMILIES[family];
@@ -4186,7 +4192,8 @@
     inkEl.value = byLum[0];
     surfaceEl.value = defs[keys.surface] || byLum[2];
     lineEl.value = defs[keys.line] || byLum[0];
-    paletteMemo[prefix] = { kind: "fresh", raw: null, family: family, rendered: null };
+    var previous = paletteMemo[prefix] || {};
+    paletteMemo[prefix] = { kind: "fresh", raw: previous.raw, family: family, rendered: null };
   }
   function syncDesignBlock(prefix, noteId) {
     var sel = $("#" + prefix + "-theme");
