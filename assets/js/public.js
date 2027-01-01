@@ -454,15 +454,40 @@
   }
   function renderTestimonials() {
     var el = $("#testimonials-grid"); if (!el) return;
-    var items = state.testimonials.filter(function (t) { return t.permission_confirmed === true; }).slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+    var items = state.testimonials.filter(function (t) {
+      return t.permission_confirmed === true && String(t.status || "").toLowerCase() === "published";
+    }).slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
     if (!items.length) { el.innerHTML = '<div class="work-empty"><h2>Client reviews will appear here.</h2><p>We publish genuine feedback only when clients choose to share it.</p></div>'; return; }
-    el.innerHTML = items.map(function (t) {
-      var stars = t.rating ? "★".repeat(Math.max(0, Math.min(5, t.rating))) : "";
-      var avatar = t.avatar_url ? '<img class="review-avatar" src="' + esc(t.avatar_url) + '" alt="" loading="lazy">' : "";
+    function starMarkup(rating) {
+      var value = Number(rating) || 0;
+      var label = value ? value + " out of 5 stars" : "No rating supplied";
+      return '<span class="review-stars" role="img" aria-label="' + esc(label) + '">' +
+        [1,2,3,4,5].map(function (n) {
+          return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="' + (n <= value ? 'is-rated' : 'is-empty') + '"><path d="M12 2.7 14.8 8.5 21.2 9.4 16.6 13.9 17.7 20.3 12 17.3 6.3 20.3 7.4 13.9 2.8 9.4 9.2 8.5Z"/></svg>';
+        }).join("") + '</span>';
+    }
+    el.innerHTML = items.map(function (t, index) {
+      var rating = Number(t.rating) || 0;
+      var avatar = t.avatar_url ? '<img class="review-avatar" src="' + esc(t.avatar_url) + '" alt="" loading="lazy">' : '<span class="review-avatar review-avatar-fallback" aria-hidden="true">' + esc((t.name || "A").trim().charAt(0).toUpperCase()) + '</span>';
       var business = t.business_name || t.role || "";
-      var project = t.project_url ? '<a class="review-project-link" href="' + esc(t.project_url) + '" target="_blank" rel="noopener">View related storefront</a>' : "";
-      return '<article class="card reveal review-card"><p class="review-quote">“' + esc(t.quote || "") + '”</p>' + (stars ? '<p class="review-stars" aria-label="' + esc(String(t.rating)) + ' out of 5 stars">' + stars + "</p>" : "") + '<div class="review-author">' + avatar + '<p><strong>' + esc(t.name) + "</strong>" + (business ? '<br><span class="muted">' + esc(business) + "</span>" : "") + "</p></div>" + project + "</article>";
+      var project = t.project_url ? '<a class="review-project-link" href="' + esc(t.project_url) + '" target="_blank" rel="noopener">View related storefront <span aria-hidden="true">→</span></a>' : "";
+      var safeIndex = "review-" + index;
+      return '<article class="card reveal review-card" data-review-card>' +
+        '<button class="review-flip-toggle" type="button" aria-expanded="false" aria-label="Show reviewer details for ' + esc(t.name) + '">' +
+          '<span class="review-flip-inner">' +
+            '<span class="review-face review-face-front"><span class="review-face-kicker">CLIENT FEEDBACK</span><span class="review-quote">“' + esc(t.quote || "") + '”</span>' + starMarkup(rating) + '<span class="review-flip-hint"><span aria-hidden="true">↻</span> Tap to meet the reviewer</span></span>' +
+            '<span class="review-face review-face-back"><span class="review-face-kicker">SHARED WITH PERMISSION</span><span class="review-reviewer">' + avatar + '<span><strong>' + esc(t.name) + '</strong>' + (business ? '<small>' + esc(business) + '</small>' : '') + '</span></span><span class="review-back-note">Thank you for sharing your experience with Anaxx Commerce.</span><span class="review-flip-hint"><span aria-hidden="true">↻</span> Tap to read feedback</span></span>' +
+          '</span>' +
+        '</button>' + project + '</article>';
     }).join("");
+    $$(".review-flip-toggle", el).forEach(function (button) {
+      button.addEventListener("click", function () {
+        var card = button.closest("[data-review-card]");
+        var flipped = card.classList.toggle("is-flipped");
+        button.setAttribute("aria-expanded", String(flipped));
+        button.setAttribute("aria-label", flipped ? "Show customer feedback" : "Show reviewer details");
+      });
+    });
   }
   /* Proper labels + inline brand glyphs. The database stores the platform as a
      slug ("x", "tiktok"); printing that raw looked cheap, so each slug maps to a
@@ -886,7 +911,9 @@
   function loadSite(isRetry) {
     /* Static pages (privacy.html) have no content sections: never fetch,
        never show the error card. */
-    if (!document.getElementById("services")) return;
+    var isHomePage = !!document.getElementById("services");
+    var hasStandaloneContent = !!(document.getElementById("testimonials-grid") || document.getElementById("work-grid"));
+    if (!isHomePage && !hasStandaloneContent) return;
     var existing = document.getElementById("content-error");
     if (existing) {
       if (isRetry) {
