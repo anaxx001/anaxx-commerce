@@ -332,7 +332,7 @@
     var configured = String(settings.logo_url || "").trim();
     var lowerLogo = configured.toLowerCase();
     var bundledLockup = lowerLogo.endsWith("anaxx-logo.jpg") || lowerLogo.endsWith("anaxx-logo-sm.jpg");
-    var logoUrl = configured && !bundledLockup ? configured : "../assets/images/favicon.svg";
+    var logoUrl = configured && !bundledLockup ? configured : "https://rartqeehwlaonuwibrzf.supabase.co/storage/v1/object/public/media/brand/1798665298921-87eadec9-4d71-4ec3-bd76-5787bb6774aa-1154736.png";
     Array.prototype.forEach.call(document.querySelectorAll(".admin-shell .monogram img, #login-screen .monogram img"), function(img) {
       img.src = logoUrl;
       img.alt = "Anaxx Commerce logo";
