@@ -68,3 +68,38 @@
 @media(prefers-reduced-motion:reduce){
   .review-flip-inner{transition:none}
 }
+
+
+/* Dark-mode contrast: keep review content readable on the night palette. */
+html[data-theme="dark"] .case-hero h1,
+html[data-theme="dark"] .case-hero .lead,
+html[data-theme="dark"] .review-quote,
+html[data-theme="dark"] .review-reviewer strong {
+  color: #F5EFE0;
+}
+html[data-theme="dark"] .case-hero .eyebrow,
+html[data-theme="dark"] .review-reviewer small,
+html[data-theme="dark"] .review-back-note {
+  color: #D2C4A8;
+}
+html[data-theme="dark"] .review-card {
+  background: #1E1B15;
+  border-color: #514633;
+}
+html[data-theme="dark"] .review-face-front,
+html[data-theme="dark"] .review-face-back {
+  background-color: #1E1B15;
+}
+html[data-theme="dark"] .review-face-front {
+  background-image: linear-gradient(145deg, #252117, #1E1B15);
+}
+html[data-theme="dark"] .review-face-back {
+  background-image: radial-gradient(circle at 85% 12%, rgba(201,169,106,.16), transparent 42%);
+}
+html[data-theme="dark"] .review-avatar-fallback {
+  background: #393021;
+  color: #E8BD91;
+}
+html[data-theme="dark"] .review-flip-hint {
+  color: #E8BD91;
+}
