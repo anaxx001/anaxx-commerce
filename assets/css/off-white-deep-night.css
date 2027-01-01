@@ -1792,3 +1792,28 @@ html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:no
   color:var(--ow-ink)!important;
   -webkit-text-fill-color:var(--ow-ink)!important;
 }
+
+/* 11. Nav ink inside the header, id-weighted. main.css paints nav links with
+   var(--c-ivory) from .site-header .main-nav a and repeats it !important in a
+   mobile block; the id-level forms win on either. These carry the id so they
+   outrank every form of that rule for both appearances. */
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #main-nav>a,
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #main-nav a,
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #main-nav>a.nav-cta{
+  color:var(--ow-ink-2)!important;
+  -webkit-text-fill-color:var(--ow-ink-2)!important;
+}
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header:not(.site-header--light):not(.intake-header) #main-nav>a,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header:not(.site-header--light):not(.intake-header) #main-nav a,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header:not(.site-header--light):not(.intake-header) #main-nav>a.nav-cta{
+  color:var(--ow-ink-2)!important;
+  -webkit-text-fill-color:var(--ow-ink-2)!important;
+}
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #main-nav>a.active,
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #main-nav>a:hover,
+html[data-site-theme="off-white-deep-night"][data-theme="light"] .site-header:not(.site-header--light):not(.intake-header) #main-nav a.active,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header:not(.site-header--light):not(.intake-header) #main-nav>a.active,
+html[data-site-theme="off-white-deep-night"][data-theme="dark"] .site-header:not(.site-header--light):not(.intake-header) #main-nav>a:hover{
+  color:var(--ow-accent)!important;
+  -webkit-text-fill-color:var(--ow-accent)!important;
+}
