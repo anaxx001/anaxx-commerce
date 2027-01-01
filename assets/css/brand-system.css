@@ -12,6 +12,9 @@
   --anaxx-line:#D9E2D7;
   --anaxx-shadow:0 12px 32px rgba(30,58,47,.09);
   --anaxx-radius:18px;
+  --gold:var(--anaxx-forest-2);
+  --gold2:var(--anaxx-sage);
+  --green:var(--anaxx-forest-2);
   --charcoal:var(--anaxx-forest);
   --ink:var(--anaxx-ink);
   --bronze:var(--anaxx-forest-2);
