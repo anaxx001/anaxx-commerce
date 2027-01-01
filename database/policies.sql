@@ -55,7 +55,7 @@ create policy "services admin all" on public.services
 -- ---------- portfolio ----------
 drop policy if exists "portfolio public read" on public.portfolio_projects;
 create policy "portfolio public read" on public.portfolio_projects
-  for select using (status = 'published');
+  for select using (status = 'published' and (is_demo = true or (is_demo = false and permission_confirmed = true)));
 drop policy if exists "portfolio admin all" on public.portfolio_projects;
 create policy "portfolio admin all" on public.portfolio_projects
   for all using (public.is_admin()) with check (public.is_admin());
@@ -79,7 +79,7 @@ create policy "faqs admin all" on public.faqs
 -- ---------- testimonials ----------
 drop policy if exists "testimonials public read" on public.testimonials;
 create policy "testimonials public read" on public.testimonials
-  for select using (status = 'published');
+  for select using (status = 'published' and permission_confirmed = true);
 drop policy if exists "testimonials admin all" on public.testimonials;
 create policy "testimonials admin all" on public.testimonials
   for all using (public.is_admin()) with check (public.is_admin());
