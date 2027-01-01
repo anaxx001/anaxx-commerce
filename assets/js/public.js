@@ -151,12 +151,15 @@
     var s = rawSettings || {};
     state.settings = s;
     applyDesign(s);
-    document.title = s.seo_title || s.business_name || "Anaxx Commerce";
-    var meta = $('meta[name="description"]'); if (meta && s.seo_description) meta.setAttribute("content", s.seo_description);
-    var ogt = $('meta[property="og:title"]'); if (ogt && s.seo_title) ogt.setAttribute("content", s.seo_title);
-    var ogd = $('meta[property="og:description"]'); if (ogd && s.seo_description) ogd.setAttribute("content", s.seo_description);
-    var ogi = $('meta[property="og:image"]'); if (ogi && s.og_image_url) ogi.setAttribute("content", s.og_image_url);
-    var twi = $('meta[name="twitter:image"]'); if (twi && s.og_image_url) twi.setAttribute("content", s.og_image_url);
+    /* Preserve each standalone case-study page's own title and description. */
+    if (!document.body.getAttribute("data-page")) {
+      document.title = s.seo_title || s.business_name || "Anaxx Commerce";
+      var meta = $('meta[name="description"]'); if (meta && s.seo_description) meta.setAttribute("content", s.seo_description);
+      var ogt = $('meta[property="og:title"]'); if (ogt && s.seo_title) ogt.setAttribute("content", s.seo_title);
+      var ogd = $('meta[property="og:description"]'); if (ogd && s.seo_description) ogd.setAttribute("content", s.seo_description);
+      var ogi = $('meta[property="og:image"]'); if (ogi && s.og_image_url) ogi.setAttribute("content", s.og_image_url);
+      var twi = $('meta[name="twitter:image"]'); if (twi && s.og_image_url) twi.setAttribute("content", s.og_image_url);
+    }
     if (s.favicon_url) { var f = $('link[rel="icon"]'); if (f && f.href !== s.favicon_url) f.setAttribute("href", s.favicon_url); }
     var brand = $("#brand-name"); if (brand) brand.textContent = s.business_name || "Anaxx Commerce";
     var logo = $("#brand-logo");
@@ -451,7 +454,7 @@
   function renderTestimonials() {
     var el = $("#testimonials-grid"); if (!el) return;
     var items = state.testimonials.filter(function (t) { return t.permission_confirmed === true; }).slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
-    if (!items.length) { el.innerHTML = '<div class="empty">Testimonials will appear here once added.</div>'; return; }
+    if (!items.length) { el.innerHTML = '<div class="work-empty"><h2>Client reviews will appear here.</h2><p>We publish genuine feedback only when clients choose to share it.</p></div>'; return; }
     el.innerHTML = items.map(function (t) {
       var stars = t.rating ? "★".repeat(Math.max(0, Math.min(5, t.rating))) : "";
       var avatar = t.avatar_url ? '<img class="review-avatar" src="' + esc(t.avatar_url) + '" alt="" loading="lazy">' : "";
