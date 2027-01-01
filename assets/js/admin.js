@@ -4751,6 +4751,33 @@
     var v = typeof o.wordmark_position === "string" ? o.wordmark_position.toLowerCase() : "";
     return ["left", "center", "right"].indexOf(v) === -1 ? "" : v;
   }
+  /* Store-scoped wordmark heights. Values are CSS pixels; aspect ratio is
+     preserved by the runtime. Missing values retain the established defaults. */
+  function wordmarkSizeFromTheme(theme, viewport) {
+    var o = themeObject(theme) || {};
+    var key = viewport === "mobile" ? "wordmark_height_mobile" : "wordmark_height_desktop";
+    var fallback = viewport === "mobile" ? 40 : 48;
+    var min = viewport === "mobile" ? 24 : 28;
+    var max = viewport === "mobile" ? 72 : 96;
+    var n = Number(o[key]);
+    return Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : fallback;
+  }
+  function withWordmarkSize(theme, mobile, desktop) {
+    var values = [
+      ["wordmark_height_mobile", mobile, 24, 72],
+      ["wordmark_height_desktop", desktop, 28, 96]
+    ];
+    var o = themeObject(theme) || {}, out = Object.assign({}, o), changed = false;
+    values.forEach(function (item) {
+      var n = Number(item[1]);
+      if (!Number.isFinite(n) || Math.floor(n) !== n || n < item[2] || n > item[3]) {
+        throw new Error("Wordmark height must be a whole number between " + item[2] + " and " + item[3] + " px.");
+      }
+      if (Number(o[item[0]]) === n && o[item[0]] != null) return;
+      out[item[0]] = n; changed = true;
+    });
+    return changed ? out : theme;
+  }
   /* Per-store favicon: stored on the theme with a version stamp, so a replaced
      icon gets a new URL query and the browser cannot keep serving the old one. */
   function withStoreFavicon(theme, url) {
@@ -5291,6 +5318,10 @@
       '<div class="field" id="st-wordmark-position-wrap"><label for="st-wordmark-position">Header wordmark position</label><select id="st-wordmark-position">' +
         WORDMARK_POSITIONS.map(function (p) { return '<option value="' + p[0] + '"' + (wordmarkPositionFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") +
         '</select><span class="hint">Where the wordmark sits in the storefront header, on desktop and mobile. Works on every template. Template default keeps the design’s own placement.</span></div>' +
+      '<div class="two-col" id="st-wordmark-size-wrap">' +
+        '<div class="field"><label for="st-wordmark-mobile-size">Mobile wordmark height (px)</label><input id="st-wordmark-mobile-size" type="number" min="24" max="72" step="1" value="' + wordmarkSizeFromTheme(s.theme, "mobile") + '"></div>' +
+        '<div class="field"><label for="st-wordmark-desktop-size">Desktop wordmark height (px)</label><input id="st-wordmark-desktop-size" type="number" min="28" max="96" step="1" value="' + wordmarkSizeFromTheme(s.theme, "desktop") + '"></div>' +
+      '</div><span class="hint">Adjusts the uploaded header wordmark independently on phones and desktop. Its proportions are preserved. Defaults: 40 px mobile and 48 px desktop.</span>' +
       '<div class="field"><label for="st-favicon">Browser tab icon (favicon)</label>' +
         '<input id="st-favicon" value="' + esc(faviconFromTheme(s.theme)) + '" placeholder="https://… (blank = template default)">' +
         '<input type="file" id="st-favicon-file" accept=".svg,.png,.ico,image/svg+xml,image/png,image/x-icon,image/vnd.microsoft.icon" style="margin-top:8px">' +
@@ -5681,6 +5712,7 @@
         }
         nextTheme = withTextOverrides(nextTheme, textDraft);
         nextTheme = withWordmarkPosition(nextTheme, $("#st-wordmark-position").value);
+        nextTheme = withWordmarkSize(nextTheme, $("#st-wordmark-mobile-size").value, $("#st-wordmark-desktop-size").value);
         nextTheme = withStoreFavicon(nextTheme, storeFavicon);
         nextTheme.social_image_url = socialImageUrl || "";
         nextTheme.social_title = $("#st-social-title") ? $("#st-social-title").value.trim().slice(0, 120) : "";
