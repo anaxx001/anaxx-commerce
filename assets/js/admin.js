@@ -5344,7 +5344,7 @@
         '</select><span class="hint">Where the wordmark sits in the storefront header, on desktop and mobile. Works on every template. Template default keeps the design’s own placement.</span></div>' +
       '<div class="field"><label for="st-wordmark-font">Text wordmark font pairing</label><select id="st-wordmark-font">' +
         WORDMARK_FONT_PRESETS.map(function (p) { return '<option value="' + p[0] + '"' + (wordmarkFontFromTheme(s.theme) === p[0] ? " selected" : "") + '>' + esc(p[1]) + '</option>'; }).join("") +
-        '</select><span class="hint">Applies only when the store uses its text wordmark. These pairings use device-safe fonts and need no external font download.</span></div>' +
+        '</select><span class="hint">Applies only to text wordmarks. Each pairing loads its chosen fonts so the appearance stays consistent across phones and desktop; uploaded image wordmarks are unchanged.</span></div>' +
       '<div class="two-col" id="st-wordmark-size-wrap">' +
         '<div class="field"><label for="st-wordmark-mobile-size">Mobile wordmark width (px)</label><input id="st-wordmark-mobile-size" type="number" min="100" max="360" step="1" value="' + wordmarkSizeFromTheme(s.theme, "mobile") + '"></div>' +
         '<div class="field"><label for="st-wordmark-desktop-size">Desktop wordmark width (px)</label><input id="st-wordmark-desktop-size" type="number" min="120" max="480" step="1" value="' + wordmarkSizeFromTheme(s.theme, "desktop") + '"></div>' +
