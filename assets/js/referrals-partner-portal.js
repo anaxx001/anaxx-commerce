@@ -36,11 +36,20 @@ async function requestPayout(leadId){
  try{
   var r=await db.rpc("referral_partner_request_payout",{p_token_hash:tokenHash,p_lead_id:leadId});
   if(r.error)throw r.error;
-  showMessage("partner-payout-request-message","Your payout request has been submitted. Anaxx Commerce will review it and update its status here.",true);
+ }catch(e){
+  showMessage("partner-payout-request-message",e.message||"We couldn't submit this payout request.",false);
+  if(button&&button.isConnected){button.disabled=false;button.textContent="Request payout";}
+  return;
+ }
+ showMessage("partner-payout-request-message","Your payout request has been submitted. Anaxx Commerce will review it and update its status here.",true);
+ try{
   var fresh=await db.rpc("referral_partner_portal_get",{p_token_hash:tokenHash});
   if(fresh.error)throw fresh.error;
   renderPartnerActivity(fresh.data||{});
- }catch(e){showMessage("partner-payout-request-message",e.message||"We couldn't submit this payout request.",false);}
+ }catch(refreshError){
+  if(window.console)console.warn("Payout request was submitted, but the portal activity could not be refreshed:",refreshError);
+  if(button&&button.isConnected){button.disabled=false;button.textContent="Request payout";}
+ }
 }
 async function init(){
  try{
@@ -70,6 +79,7 @@ async function submitLead(e){
   var payload={business_name:value("lead-business"),contact_name:value("lead-contact"),country:value("lead-country"),email:value("lead-email"),whatsapp:value("lead-whatsapp"),website:value("lead-website"),notes:value("lead-notes"),contact_permission_confirmed:true};
   var r=await db.rpc("referral_partner_submit_lead",{p_token_hash:tokenHash,p_payload:payload});if(r.error)throw r.error;
   $("lead-form").reset();showMessage("lead-message","Your introduction has been submitted successfully. Anaxx Commerce will review it and handle the follow-up.",true);
+  try{var fresh=await db.rpc("referral_partner_portal_get",{p_token_hash:tokenHash});if(fresh.error)throw fresh.error;renderPartnerActivity(fresh.data||{});}catch(refreshError){if(window.console)console.warn("Introduction was submitted, but partner activity could not be refreshed:",refreshError);}
  }catch(e2){showMessage("lead-message",e2.message||"We couldn't submit this introduction.",false);}
  finally{setBusy("lead-submit",false,"Submit introduction");}
 }
