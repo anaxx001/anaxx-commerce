@@ -267,8 +267,8 @@
     currentView = view;
     var isSettingsPage = view.indexOf("settings-") === 0;
     var navKey = view === "store-detail" ? "stores" : view;
-    $( ".nav-btn[data-view]" ).forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-view") === navKey); });
-    $( ".view" ).forEach(function (v) { v.style.display = v.id === "view-" + view ? "" : "none"; });
+    $$( ".nav-btn[data-view]" ).forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-view") === navKey); });
+    $$( ".view" ).forEach(function (v) { v.style.display = v.id === "view-" + view ? "" : "none"; });
     var settingsTitles = {"settings-business":"Business & Hero","settings-founder":"Founder & About","settings-contact":"Contact","settings-offers":"Offers & Pricing","settings-design":"Design & Branding","settings-seo":"SEO & Brand Assets","settings-security":"Account & Security"};
     $("#view-title").textContent = view === "store-detail" ? "Store" : (settingsTitles[view] || view.charAt(0).toUpperCase() + view.slice(1).replace("-", " "));
     $("#sidebar").classList.remove("open");
