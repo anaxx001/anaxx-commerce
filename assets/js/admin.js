@@ -3365,6 +3365,7 @@
        products so the product form always opens with the real list. */
     await loadStoreCategories(s.id);
     await loadStoreReviews(s);
+    if (window.AnaxxCatalogueAdmin) await window.AnaxxCatalogueAdmin.render(s, db, user);
 
     var res = await db.from("store_products").select("*").eq("store_id", s.id)
       .order("sort_order", { ascending: true }).order("created_at", { ascending: true });
