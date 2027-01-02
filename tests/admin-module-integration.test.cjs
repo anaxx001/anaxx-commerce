@@ -21,10 +21,10 @@ describe("admin module integration after Settings page split", () => {
   });
 
   it("keeps table headers and columns usable on narrow screens", () => {
-    assert.match(adminCss, /\.main thead\{display:table-header-group\}/);
-    assert.match(adminCss, /\.main tbody\{display:table-row-group\}/);
-    assert.match(adminCss, /\.main table\{display:table;width:100%;min-width:600px\}/);
-    assert.doesNotMatch(adminCss, /\.main thead\{display:none\}/);
+    assert.match(adminCss, /\\.admin-shell \\.main thead\\{display:table-header-group\\}/);
+    assert.match(adminCss, /\\.admin-shell \\.main tbody\\{display:table-row-group\\}/);
+    assert.match(adminCss, /\\.admin-shell \\.main table\\{display:table;width:100%;min-width:600px\\}/);
+    assert.doesNotMatch(adminCss, /\\.admin-shell \\.main thead\\{display:none\\}/);
   });
 
   it("uses the dedicated Account & Security page after password recovery", () => {
