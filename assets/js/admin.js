@@ -4420,6 +4420,19 @@
     });
     return html + "</select>";
   }
+  /* New stores are Growth-only from this point forward. Keep Starter template
+     options available in Store settings for existing Starter tenants, but do
+     not offer them in the creation flow. Growth templates are discovered from
+     their own minTier declaration, so future Growth templates appear here
+     without another special-case list. */
+  function growthTemplateSelect(id, current, standardLabel) {
+    var html = '<select id="' + id + '">';
+    html += '<option value=""' + (current ? "" : " selected") + ">" + esc(standardLabel || TEMPLATE_STANDARD_LABELS.create) + "</option>";
+    STORE_TEMPLATES.filter(function (t) { return t.minTier === "growth"; }).forEach(function (t) {
+      html += '<option value="' + esc(t.id) + '"' + (t.id === current ? " selected" : "") + ">" + esc(t.label) + "</option>";
+    });
+    return html + "</select>";
+  }
   /* The tier picker follows the template because every runtime master has an
      exact tier gate. Leaving a starter master paired with Growth silently
      rendered the generic storefront, so all four template selections lock the
@@ -4695,7 +4708,7 @@
       '<form id="store-create-form"><div id="create-alert" class="alert" style="display:none"></div>' +
 
       '<div class="field"><label for="sc-template">Storefront template</label>' +
-        templateSelect("sc-template", null, TEMPLATE_STANDARD_LABELS.create) +
+        growthTemplateSelect("sc-template", null, TEMPLATE_STANDARD_LABELS.create) +
         '<span class="hint" id="sc-template-note">' + esc(templateNote(null)) + "</span>" +
         '<div id="sc-tpl-cats" class="tpl-cats" style="display:none"></div></div>' +
 
@@ -4713,7 +4726,8 @@
       '<div class="field"><label for="sc-currency">Currency</label>' + presetSelect("sc-currency", STORE_CURRENCIES, "NGN", "—") + "</div></div>" +
 
       '<div class="two-col">' +
-      '<div class="field"><label for="sc-tier">Tier</label>' + presetSelect("sc-tier", STORE_TIERS, "starter", "—") + "</div>" +
+      '<div class="field"><label for="sc-tier">Tier</label><input id="sc-tier" value="growth" readonly aria-readonly="true">' +
+        '<span class="hint">All newly created storefronts use the Growth tier. Existing Starter stores are not changed.</span></div>' +
       '<div class="field"><label for="sc-theme">Storefront design</label>' + designSelect("sc-theme", "navy-amber") +
       '<span class="hint" id="sc-design-note">' + esc(designNote("navy-amber")) + "</span></div></div>" +
 
@@ -4816,7 +4830,7 @@
       $("#sc-slug").value = storeSlug(prefill.business_name || "");
       $("#sc-wa").value = prefill.whatsapp || "";
       $("#sc-currency").value = "NGN";
-      $("#sc-tier").value = String(prefill.preferred_plan || "Starter").toLowerCase() === "growth" ? "growth" : "starter";
+      $("#sc-tier").value = "growth";
       slugTouched = false;
     }
     syncLive();
@@ -4918,7 +4932,7 @@
           logo_url: logoUrl || null,
           whatsapp_number: whatsapp,
           currency: $("#sc-currency").value || "NGN",
-          tier: templateTierFor(tpl, $("#sc-tier").value) || "starter",
+          tier: "growth",
           theme: themeColumn(theme),
           live_url: runtimeLiveUrl(slug),
           status: "draft"
