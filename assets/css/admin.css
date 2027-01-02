@@ -1986,3 +1986,221 @@ html[data-theme="dark"] .admin-shell .panel-head{background:rgba(24,21,16,.72)!i
 @media(prefers-reduced-motion:reduce){
   #view-stores .btn,#view-store-detail .btn{transition:none}
 }
+
+
+/* Store Management — mobile-first card layout.
+   On narrow screens, store/product rows become readable cards instead of
+   compressing four table columns into the phone viewport. */
+@media (max-width: 640px) {
+  #view-stores > .toolbar {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  #view-stores > .toolbar .grow {
+    min-width: 0;
+    line-height: 1.5;
+  }
+  #view-stores > .toolbar > #add-store-btn {
+    justify-self: start;
+    min-height: 40px;
+    padding-inline: 16px;
+  }
+  #view-stores .panel.panel-flush,
+  #view-store-detail .panel.panel-flush {
+    overflow: visible;
+    padding: 10px;
+  }
+  #view-stores .table-wrap,
+  #view-store-detail .table-wrap {
+    max-height: none;
+    overflow: visible;
+  }
+  #view-stores table,
+  #view-store-detail table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    border-spacing: 0;
+    font-size: .86rem;
+  }
+  #view-stores thead,
+  #view-store-detail thead {
+    display: none;
+  }
+  #view-stores tbody,
+  #view-store-detail tbody {
+    display: grid;
+    gap: 10px;
+  }
+  #view-stores tbody tr,
+  #view-store-detail tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 0 12px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--surface);
+    box-shadow: 0 3px 12px rgba(30,58,47,.045);
+  }
+  #view-stores tbody tr:nth-child(even) td,
+  #view-store-detail tbody tr:nth-child(even) td,
+  #view-stores tbody tr:hover td,
+  #view-store-detail tbody tr:hover td {
+    background: transparent;
+  }
+  #view-stores tbody td,
+  #view-store-detail tbody td {
+    min-width: 0;
+    padding: 5px 0;
+    border: 0;
+    background: transparent;
+    overflow-wrap: anywhere;
+  }
+  #view-stores tbody td:first-child,
+  #view-store-detail tbody td:first-child {
+    grid-column: 1 / -1;
+    padding-bottom: 9px;
+  }
+  #view-stores tbody td:nth-child(2),
+  #view-store-detail tbody td:nth-child(2) {
+    justify-self: start;
+  }
+  #view-stores tbody td:nth-child(2)::before,
+  #view-store-detail tbody td:nth-child(2)::before {
+    content: "Status";
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: .62rem;
+    font-weight: 800;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+  #view-stores tbody td:nth-child(3),
+  #view-store-detail tbody td:nth-child(3) {
+    justify-self: end;
+    text-align: right;
+  }
+  #view-stores tbody td:nth-child(3)::before {
+    content: "Items";
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: .62rem;
+    font-weight: 800;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+  #view-stores tbody td:last-child,
+  #view-store-detail tbody td:last-child {
+    grid-column: 1 / -1;
+    padding-top: 10px;
+    margin-top: 7px;
+    border-top: 1px solid var(--line);
+  }
+  #view-stores tbody td:last-child::before,
+  #view-store-detail tbody td:last-child::before {
+    content: "Actions";
+    display: block;
+    margin-bottom: 8px;
+    color: var(--muted);
+    font-size: .62rem;
+    font-weight: 800;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+  #view-stores .row-actions,
+  #view-store-detail .row-actions {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    justify-content: stretch;
+    gap: 7px;
+  }
+  #view-stores .row-actions .btn,
+  #view-store-detail .row-actions .btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: 8px 7px;
+    font-size: .74rem;
+    white-space: normal;
+    line-height: 1.2;
+  }
+  #view-store-detail > .toolbar {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    align-items: stretch;
+    gap: 8px;
+    padding: 0;
+  }
+  #view-store-detail > .toolbar > .grow {
+    display: none;
+  }
+  #view-store-detail > .toolbar > #store-back-btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+    width: auto;
+  }
+  #view-store-detail > .toolbar > #store-status-slot {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  #view-store-detail > .toolbar > #store-preview-btn,
+  #view-store-detail > .toolbar > #store-edit-btn,
+  #view-store-detail > .toolbar > #add-product-btn {
+    width: 100%;
+    min-height: 40px;
+  }
+  #view-store-detail .store-summary {
+    gap: 11px;
+    padding: 13px;
+    margin-bottom: 12px;
+  }
+  #view-store-detail .store-summary-txt {
+    overflow-wrap: anywhere;
+  }
+  #view-store-detail .store-meta {
+    gap: 5px 9px;
+  }
+  #view-store-detail .panel-head {
+    flex-wrap: wrap;
+    gap: 7px 10px;
+  }
+  #view-store-detail .panel-head .hint {
+    flex-basis: 100%;
+    margin: 0;
+  }
+  #view-store-detail .store-link-controls,
+  #view-store-detail .store-review-actions,
+  #view-store-detail .store-review-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  #view-store-detail .store-review-actions .btn,
+  #view-store-detail .store-review-row-actions .btn {
+    min-height: 38px;
+  }
+  #view-store-detail .cat-add {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: 8px;
+  }
+  #view-store-detail .cat-add .btn {
+    justify-self: start;
+  }
+  #view-store-detail .store-contact-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+@media (max-width: 380px) {
+  #view-stores .row-actions,
+  #view-store-detail .row-actions {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
