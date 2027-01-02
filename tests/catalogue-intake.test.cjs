@@ -92,6 +92,11 @@ describe("catalogue intake server and database security", () => {
     assert.match(migration, /catalogue submission images admin read/);
   });
 
+  it("keeps a client's submission history available after a link is rotated", () => {
+    assert.match(edge, /\.eq\("store_id", store\.id\)/);
+    assert.match(edge, /upload\.submission_id !== submissionId/);
+  });
+
   it("validates product category, variants, prices and limits submissions", () => {
     assert.match(edge, /safeVariants/);
     assert.match(edge, /priceWas <= price/);
