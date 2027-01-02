@@ -77,7 +77,7 @@ var profiles={
     presets:{Size:["XS","S","M","L","XL","XXL","One size"],Colour:["Black","White","Beige","Brown","Blue","Other"],"Shoe size":["EU 36","EU 37","EU 38","EU 39","EU 40","EU 41","EU 42","Other"]}
   },
   food:{
-    id:"food",label:"Food & consumables catalogue",description:"Flavour, portions, ingredients and dietary information.",groups:[
+    id:"food",label:"Food & consumables catalogue",description:"Flavour, portions, ingredients and dietary information.",base:{nameLabel:"Product / menu item",namePlaceholder:"e.g. Family-size chocolate cake",descriptionLabel:"Menu or product description"},groups:[
       {title:"Product details",description:"Use exact ingredients and portion information. Do not guess allergens.",fields:[
         {key:"flavour",label:"Flavour / variety",placeholder:"e.g. Vanilla, spicy, assorted"},
         {key:"portion_or_weight",label:"Portion / net weight",placeholder:"e.g. 500 g, 6 pieces, serves 4"},
@@ -94,7 +94,7 @@ var profiles={
     presets:{Flavour:["Vanilla","Chocolate","Strawberry","Spicy","Assorted","Other"],"Pack size":["Single","2 pack","6 pack","12 pack","Family size","Other"]}
   },
   service:{
-    id:"service",label:"Services & bookings catalogue",description:"Service scope, duration, delivery and booking requirements.",groups:[
+    id:"service",label:"Services & bookings catalogue",description:"Service scope, duration, delivery and booking requirements.",base:{nameLabel:"Service name",namePlaceholder:"e.g. Bridal styling consultation",descriptionLabel:"Service description",priceLabel:"Starting price",availabilityLabel:"Booking availability",availabilityOptions:{in_stock:"Available for enquiries",low_stock:"Limited availability",sold_out:"Not currently available"}},groups:[
       {title:"Service details",description:"Explain exactly what the customer is booking.",fields:[
         {key:"service_type",label:"Service type",placeholder:"e.g. Consultation, installation, styling"},
         {key:"duration",label:"Duration",placeholder:"e.g. 30 minutes, 2 hours"},
