@@ -22,8 +22,38 @@
     'Capacity': ['500 ml', '1 L', '1.5 L', '2 L', 'Other'],
     'Connectivity': ['Wi-Fi', 'Bluetooth', 'USB-C', 'Lightning', '5G', '4G LTE'],
     'Cable length': ['0.5 m', '1 m', '1.5 m', '2 m', '3 m'],
-    'Plug type': ['Type A', 'Type B', 'Type C', 'Type G', 'Type I']
+    'Plug type': ['Type A', 'Type B', 'Type C', 'Type G', 'Type I'],
+    'Strap size': ['18 mm', '20 mm', '22 mm', '24 mm', 'Other']
   };
+
+  /* Suggested variation types are selected from the product's actual
+     category. An empty or unrecognised category deliberately returns no
+     suggestions; it must never fall back to the shared editor's wig presets. */
+  var CATEGORY_VARIATION_KEYS = [
+    { match: /smart ?phone|phone|mobile/, keys: ['Storage', 'Memory / RAM', 'Colour', 'Connectivity'] },
+    { match: /tablet/, keys: ['Storage', 'Memory / RAM', 'Screen size', 'Colour', 'Connectivity'] },
+    { match: /laptop|computer|desktop|pc/, keys: ['Storage', 'Memory / RAM', 'Screen size', 'Colour', 'Connectivity'] },
+    { match: /smart ?watch|wearable/, keys: ['Strap size', 'Colour', 'Connectivity'] },
+    { match: /audio|headphone|earbud|speaker/, keys: ['Colour', 'Connectivity', 'Cable length'] },
+    { match: /camera|photography/, keys: ['Storage', 'Colour', 'Connectivity'] },
+    { match: /gaming|console/, keys: ['Storage', 'Colour', 'Connectivity'] },
+    { match: /tv|television|display|monitor/, keys: ['Screen size', 'Connectivity'] },
+    { match: /network|router|modem/, keys: ['Connectivity'] },
+    { match: /storage|drive|memory card/, keys: ['Capacity', 'Connectivity'] },
+    { match: /power|charger|cable|accessor/, keys: ['Capacity', 'Connectivity', 'Cable length', 'Plug type', 'Colour'] }
+  ];
+
+  function presetsForCategory(category) {
+    var name = String(category == null ? '' : category).trim().toLowerCase();
+    if (!name) return {};
+    var match = CATEGORY_VARIATION_KEYS.filter(function (entry) { return entry.match.test(name); })[0];
+    if (!match) return {};
+    var out = {};
+    match.keys.forEach(function (key) {
+      if (VARIATION_PRESETS[key]) out[key] = VARIATION_PRESETS[key].slice();
+    });
+    return out;
+  }
   var SPEC_LABELS = [
     'Display', 'Processor', 'Memory', 'Storage', 'Graphics', 'Main camera',
     'Front camera', 'Battery', 'Battery life', 'Charging', 'Network',
@@ -179,6 +209,7 @@
   root.AnaxxProductGadget = {
     mount: mount,
     storeIsGadget: storeIsGadget,
+    presetsForCategory: presetsForCategory,
     fields: ['brand', 'model', 'sku', 'condition', 'warranty_text', 'authenticity_note', 'specs', 'compatible_models'],
     variationPresets: VARIATION_PRESETS
   };
