@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const { describe, it } = require("node:test");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
+const vm = require("node:vm");
 
 const root = join(__dirname, "..");
 const portal = readFileSync(join(root, "catalogue/index.html"), "utf8");
@@ -55,6 +56,17 @@ describe("template-aware catalogue workspace", () => {
     assert.match(schema, /Skincare & beauty catalogue/);
     assert.match(schema, /Gadgets & electronics catalogue/);
     assert.match(schema, /Services & bookings catalogue/);
+  });
+
+  it("selects the correct product profile for mixed stores and future template variants", () => {
+    const sandbox = { window: {} };
+    vm.runInNewContext(schema, sandbox);
+    const profiles = sandbox.window.AnaxxCatalogueSchemas;
+    assert.equal(profiles.resolve("wig", "Wigs").id, "hair");
+    assert.equal(profiles.resolve("wig", "Lip Gloss").id, "beauty");
+    assert.equal(profiles.resolve("skin-growth", "Lip Balm").id, "beauty");
+    assert.equal(profiles.resolve("wig-growth-v2", "Wig Accessories").id, "hair");
+    assert.equal(profiles.resolve("booking-growth", "Hair appointment").id, "service");
   });
 
   it("loads the detected profile into a tailored form and maps details into structured product data", () => {
