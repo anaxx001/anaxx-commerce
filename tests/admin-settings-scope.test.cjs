@@ -5,6 +5,7 @@ const { join } = require("node:path");
 const vm = require("node:vm");
 
 const source = readFileSync(join(__dirname, "../assets/js/admin.js"), "utf8");
+const adminPage = readFileSync(join(__dirname, "../admin/index.html"), "utf8");
 const start = source.indexOf("  function settingsKeysForView(");
 const end = source.indexOf("\n  async function saveSettings()", start);
 assert.ok(start >= 0 && end > start, "Missing settingsKeysForView helper");
@@ -42,6 +43,14 @@ describe("page-scoped admin Settings saves", () => {
     for (const [view, expected] of Object.entries(groups)) {
       assert.deepEqual(keysFor(view), expected, view);
     }
+  });
+
+  it("does not silently present failed data loads as empty or published content", () => {
+    assert.match(source, /if \(res\.error\) throw res\.error/);
+    assert.match(source, /button\.disabled = !settingsLoaded/);
+    assert.match(source, /Some admin data could not be loaded/);
+    assert.match(source, /contentUnavailable/);
+    assert.match(adminPage, /id="admin-data-alert"/);
   });
 
   it("keeps settings pages isolated from each other", () => {
