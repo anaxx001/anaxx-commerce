@@ -4,6 +4,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 const html = readFileSync(join(__dirname, "../admin/index.html"), "utf8");
+const referrals = readFileSync(join(__dirname, "../assets/js/referrals-admin.js"), "utf8");
 
 describe("admin navigation and page structure", () => {
   it("maps every static navigation target to an existing view", () => {
@@ -23,6 +24,14 @@ describe("admin navigation and page structure", () => {
     ].sort());
     assert.doesNotMatch(html, /id="view-settings"/);
     assert.doesNotMatch(html, /data-view="settings"/);
+  });
+
+  it("places Prospects with the dynamically inserted Growth navigation group", () => {
+    const applications = html.indexOf('data-view="applications"');
+    const prospects = html.indexOf('data-view="prospects"');
+    const internal = html.indexOf('>Internal</p>');
+    assert.ok(applications >= 0 && prospects > applications && internal > prospects);
+    assert.match(referrals, /\$\("#nav-prospects",sidebar\)/);
   });
 
   it("has no duplicate IDs or broken explicit label targets", () => {
