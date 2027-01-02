@@ -348,15 +348,16 @@
       storesState.ready = false;
       storesState.error = storeError.message || "The store list could not be loaded.";
       cache.stores = [];
-      loadErrors.push("Stores");
     }
+    if (!storesState.ready) loadErrors.push("Stores");
+
     try { await loadApplications(); }
     catch (e) {
       cache.applications = [];
       cache.applicationsMissing = true;
       cache.applicationsMessage = "Applications could not be loaded.";
-      loadErrors.push("Vendor applications");
     }
+    if (cache.applicationsMissing) loadErrors.push("Vendor applications");
 
     cache.loadErrors = loadErrors;
     var alert = $("#admin-data-alert");
