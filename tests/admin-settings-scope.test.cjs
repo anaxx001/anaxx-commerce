@@ -46,7 +46,7 @@ describe("page-scoped admin Settings saves", () => {
   });
 
   it("does not silently present failed data loads as empty or published content", () => {
-    assert.match(source, /saved\\.data\\.length !== updates\\.length/);
+    assert.match(source, /saved\.data\.length !== updates\.length/);
     assert.match(source, /if \(res\.error\) throw res\.error/);
     assert.match(source, /button\.disabled = !settingsLoaded/);
     assert.match(source, /Some admin data could not be loaded/);
