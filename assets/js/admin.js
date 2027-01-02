@@ -2111,8 +2111,9 @@
     }
 
     await snapshot("site_settings", "all", Object.assign({}, cache.settings), "Auto-saved before settings update");
-    var saved = await db.from("site_settings").upsert(updates, { onConflict: "key" });
+    var saved = await db.from("site_settings").upsert(updates, { onConflict: "key" }).select("key");
     if (saved.error) throw saved.error;
+    if (!saved.data || saved.data.length !== updates.length) throw new Error("Some settings were not saved. Refresh and check your administrator access.");
 
     var nextSettings = Object.assign({}, cache.settings);
     updates.forEach(function (row) { nextSettings[row.key] = row.value; });
