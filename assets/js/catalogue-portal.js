@@ -81,6 +81,7 @@
   async function load() {
     var data=await api("load");
     state.store=data.store;state.categories=data.categories||[];state.submissions=data.submissions||[];state.profile=window.AnaxxCatalogueSchemas.resolve(data.template_id||window.AnaxxCatalogueSchemas.templateFromTheme(data.store&&data.store.theme));
+    renderTemplateFields(null);mountVariants([]);
     $("#catalogue-store-name").textContent=state.store.name;
     $("#catalogue-form-subtitle").textContent="Add the details customers need for "+state.profile.label.toLowerCase()+". The fields below are tailored to this store.";
     $("#catalogue-currency").textContent=state.store.currency;
