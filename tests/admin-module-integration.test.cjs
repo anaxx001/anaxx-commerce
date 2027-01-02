@@ -6,6 +6,7 @@ const { join } = require("node:path");
 const root = join(__dirname, "..");
 const pricing = readFileSync(join(root, "assets/js/international-pricing-admin.js"), "utf8");
 const partnerEmail = readFileSync(join(root, "assets/js/business-partner-email-admin.js"), "utf8");
+const businessPartners = readFileSync(join(root, "assets/js/business-partners-admin.js"), "utf8");
 const adminPage = readFileSync(join(root, "admin/index.html"), "utf8");
 const admin = readFileSync(join(root, "assets/js/admin.js"), "utf8");
 const adminCss = readFileSync(join(root, "assets/css/admin.css"), "utf8");
@@ -30,6 +31,18 @@ describe("admin module integration after Settings page split", () => {
   it("uses the dedicated Account & Security page after password recovery", () => {
     assert.match(admin, /currentView === "settings-security"/);
     assert.doesNotMatch(admin, /currentView === "settings"/);
+  });
+
+  it("verifies international price and global discount writes before reporting success", () => {
+    assert.match(pricing, /update\(\{regional_prices:map\}\)\.eq\("id",pkg\.id\)\.select\("id"\)/);
+    assert.match(pricing, /global_discount_schedule[\s\S]*?\.select\("key"\)\.maybeSingle\(\)/);
+  });
+
+  it("verifies business partner record updates before reporting success", () => {
+    assert.match(businessPartners, /function requireUpdated\(result,message\)/);
+    assert.match(businessPartners, /\.select\('id'\);requireUpdated\(u0/);
+    assert.match(businessPartners, /\.select\('id'\);requireUpdated\(u1/);
+    assert.match(businessPartners, /\.select\('id'\);requireUpdated\(v/);
   });
 
   it("initialises the business partner email module only once", () => {
