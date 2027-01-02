@@ -39,8 +39,8 @@ describe("client catalogue intake portal", () => {
   it("supports the existing wig variation data model and product details", () => {
     assert.match(client, /AnaxxProductVariants/);
     assert.match(client, /product_details/);
-    assert.match(client, /density/i);
-    assert.match(client, /lace type/i);
+    assert.match(portal + client, /density/i);
+    assert.match(portal + client, /lace type/i);
   });
 });
 
