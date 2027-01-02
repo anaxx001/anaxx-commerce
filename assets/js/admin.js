@@ -3768,6 +3768,46 @@
     return r.data[0].name || clean;
   }
 
+  /* Default categories are seeded only for Gadget Growth stores. The
+     existing store-category list remains store-owned and editable; these are
+     starting categories, not locked taxonomy. */
+  var GADGET_DEFAULT_CATEGORIES = ["Phones", "Laptops", "Smart watches", "Audio", "Power & accessories"];
+  async function seedGadgetDefaultCategories(storeId) {
+    if (!storeId) throw new Error("A store id is required to seed Gadget categories.");
+    var current = await db.from("store_categories").select("name,display_order").eq("store_id", storeId);
+    if (current.error) throw current.error;
+    var rows = current.data || [];
+    var present = {};
+    var maxOrder = 0;
+    rows.forEach(function (row) {
+      present[catKey(row.name)] = true;
+      maxOrder = Math.max(maxOrder, Number(row.display_order) || 0);
+    });
+    var missing = GADGET_DEFAULT_CATEGORIES.filter(function (name) { return !present[catKey(name)]; });
+    if (missing.length) {
+      var inserts = missing.map(function (name, index) {
+        return { store_id: storeId, name: name, display_order: maxOrder + ((index + 1) * 10) };
+      });
+      var saved = await db.from("store_categories").insert(inserts);
+      if (saved.error) {
+        /* A concurrent seed may win the unique (store_id, lower(name)) index.
+           Verify the final state below before deciding whether this failed. */
+        var afterRace = await db.from("store_categories").select("name").eq("store_id", storeId);
+        if (afterRace.error) throw saved.error;
+        var afterNames = {};
+        (afterRace.data || []).forEach(function (row) { afterNames[catKey(row.name)] = true; });
+        if (GADGET_DEFAULT_CATEGORIES.some(function (name) { return !afterNames[catKey(name)]; })) throw saved.error;
+      }
+    }
+    var verified = await db.from("store_categories").select("name").eq("store_id", storeId);
+    if (verified.error) throw verified.error;
+    var finalNames = {};
+    (verified.data || []).forEach(function (row) { finalNames[catKey(row.name)] = true; });
+    var absent = GADGET_DEFAULT_CATEGORIES.filter(function (name) { return !finalNames[catKey(name)]; });
+    if (absent.length) throw new Error("Some default Gadget categories could not be verified: " + absent.join(", "));
+    return GADGET_DEFAULT_CATEGORIES.slice();
+  }
+
   function renderCategories() {
     var body = $("#store-categories-body");
     if (!body) return;
@@ -4976,6 +5016,14 @@
         }
         created = Object.assign({}, created, actual);
         var resultWarnings = [logoWarn];
+        /* Seed only the Gadget Growth template. Other store templates keep
+           their existing category setup and existing stores are untouched. */
+        if (tplId === "gadget-growth") {
+          try { await seedGadgetDefaultCategories(created.id); }
+          catch (categoryErr) {
+            resultWarnings.push("The Gadget store was created, but its default categories could not be saved: " + (categoryErr.message || "unknown error") + ". Open Categories and retry before adding products.");
+          }
+        }
         if (prefill && prefill.id) {
           try {
             var linked = await db.from("client_intakes").update({ store_id: created.id, onboarding_status: "in_progress" }).eq("id", prefill.id).select("id");
