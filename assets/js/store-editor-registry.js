@@ -59,7 +59,7 @@
   }
 
   function compact(value) {
-    return normalise(value).replace(/[\\s_-]+/g, "");
+    return normalise(value).replace(/[\s_-]+/g, "");
   }
 
   function readTheme(raw) {
