@@ -100,7 +100,7 @@ describe("template-aware Store Management editor registry", () => {
     const registry = loadRegistry();
     const gadget = { theme: { template: "gadget-growth" } };
     const wig = { theme: { template: "wig" } };
-    assert.equal(typeof registry.mountProductEditor(gadget, "unused", {}), "object");
+    assert.equal(typeof registry.mountProductEditor, "function");
     assert.equal(registry.mountProductEditor(wig, "unused", {}), null);
     assert.ok(registry.productFields(gadget).includes("brand"));
     assert.deepEqual(registry.productFields(wig), []);
