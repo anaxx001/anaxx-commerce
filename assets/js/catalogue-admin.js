@@ -8,13 +8,16 @@ async function hash(t){var d=await crypto.subtle.digest("SHA-256",new TextEncode
 function label(s){return({submitted:"Awaiting review",needs_changes:"Changes requested",rejected:"Rejected",imported:"Added to catalogue"})[s]||s;}
 function money(v,c){if(v==null||v==="")return"Price not set";return(c==="NGN"?"₦":(c||"")+" ")+Number(v).toLocaleString("en-NG",{maximumFractionDigits:2});}
 async function access(s,db,user,host){
- var profile=window.AnaxxCatalogueSchemas.resolve(window.AnaxxCatalogueSchemas.templateFromTheme(s.theme));
+ var templateId=window.AnaxxCatalogueSchemas.templateFromTheme(s.theme),profile=window.AnaxxCatalogueSchemas.resolve(templateId);
  var cats=await db.from("store_categories").select("name").eq("store_id",s.id).order("display_order",{ascending:true});
  if(cats.error)throw cats.error;
- var categories=cats.data||[],activeQuery=await db.from("client_catalogue_access").select("id,expires_at").eq("store_id",s.id).is("revoked_at",null).order("created_at",{ascending:false});
+ var categories=cats.data||[],profiles=[profile];
+ categories.forEach(function(cat){var next=window.AnaxxCatalogueSchemas.resolve(templateId,cat.name);if(!profiles.some(function(x){return x.id===next.id;}))profiles.push(next);});
+ var activeQuery=await db.from("client_catalogue_access").select("id,expires_at").eq("store_id",s.id).is("revoked_at",null).order("created_at",{ascending:false});
  if(activeQuery.error)throw activeQuery.error;
  var active=activeQuery.data||[],latest=active[0],link=links[s.id]||"";
- var fieldNames=profile.groups.reduce(function(all,g){return all.concat(g.fields.map(function(f){return f.label;}));},[]);
+ var fieldNames=profiles.reduce(function(all,p){return all.concat(p.groups.reduce(function(names,g){return names.concat(g.fields.map(function(f){return f.label;}));},[]));},[]).filter(function(x,i,a){return a.indexOf(x)===i;});
+ var profileLabels=profiles.map(function(p){return p.label;});
  host.innerHTML='<div class="catalogue-admin-workspace">'+
  '<div class="catalogue-admin-profile"><div class="catalogue-admin-profile-top"><div class="catalogue-admin-monogram">'+(profile.id==="hair"?"H":profile.id==="beauty"?"B":profile.id==="gadget"?"G":profile.id==="fashion"?"F":profile.id==="food"?"F":profile.id==="service"?"S":"A")+'</div><div class="catalogue-admin-profile-copy"><span class="catalogue-admin-eyebrow">Detected from this store</span><h4>'+esc(profile.label)+'</h4><p>'+esc(profile.description)+'</p></div><span class="catalogue-admin-profile-status">'+(profile.supported?"Template matched":"Flexible profile")+'</span></div>'+
  '<div class="catalogue-admin-profile-grid"><div><span class="catalogue-admin-meta-label">Store categories</span><div class="catalogue-admin-chips">'+(categories.length?categories.map(function(x){return'<span>'+esc(x.name)+'</span>';}).join(""):'<span class="catalogue-admin-empty-chip">No categories added yet</span>')+'</div></div><div><span class="catalogue-admin-meta-label">Client form includes</span><div class="catalogue-admin-chips">'+fieldNames.slice(0,10).map(function(x){return'<span>'+esc(x)+'</span>';}).join("")+(fieldNames.length>10?'<span>+'+(fieldNames.length-10)+' more</span>':"")+'</div></div></div>'+
