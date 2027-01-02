@@ -33,6 +33,32 @@ describe("admin social profile management", () => {
   });
 });
 
+describe("founder and company social placement", () => {
+  it("provides founder-specific social profile fields in Founder & About settings", () => {
+    for (const id of ["set-founder-linkedin", "set-founder-facebook", "set-founder-x", "set-founder-tiktok"]) {
+      assert.ok(adminJs.includes(id), "Missing founder social field: " + id);
+    }
+    assert.match(adminJs, /founder_social_links/);
+    assert.match(adminJs, /"founder_social_links"/);
+  });
+
+  it("routes Facebook personal profiles to the founder area, not the company footer", () => {
+    assert.match(publicJs, /function renderFounderSocials\\(raw\\)/);
+    assert.match(publicJs, /socialPlatformKey\\(item.platform\\) !== "facebook-profile"/);
+    assert.match(publicJs, /Facebook · Personal Profile/);
+  });
+
+  it("provides labelled social rows for the founder and official company accounts", () => {
+    const homepage = readFileSync(join(__dirname, "../index.html"), "utf8");
+    const styles = readFileSync(join(__dirname, "../assets/css/main.css"), "utf8");
+    assert.match(homepage, /id="founder-socials"/);
+    assert.match(homepage, /id="founder-social-links"/);
+    assert.match(homepage, /Follow Anaxx/);
+    assert.match(styles, /\.founder-social-row/);
+    assert.match(styles, /min-height:42px/);
+  });
+});
+
 describe("admin theme button contrast", () => {
   it("uses paired high-contrast surface and text tokens for primary buttons", () => {
     assert.match(themeCss, /\.admin-shell \.btn-primary[\s\S]*?background:var\(--side-bg\)!important/);
