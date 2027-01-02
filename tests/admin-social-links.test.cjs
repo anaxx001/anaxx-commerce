@@ -58,3 +58,20 @@ describe("Navigation & Social mobile layout and theme readability", () => {
     assert.match(themeCss, /\.hint,.muted,.help-text,\.field small\)[\s\S]*?color:var\(--muted\)!important/);
   });
 });
+
+
+describe("dashboard action contrast and admin touch scrolling", () => {
+  it("keeps Review applications readable on the dark dashboard hero in bright mode", () => {
+    assert.match(themeCss, /#dashboard-applications-btn[\s\S]*?background:rgba\(255,255,255,\.07\)!important/);
+    assert.match(themeCss, /#dashboard-applications-btn[\s\S]*?color:var\(--side-ink\)!important/);
+    assert.match(themeCss, /#dashboard-applications-btn:hover[\s\S]*?background:rgba\(255,255,255,\.14\)!important/);
+  });
+
+  it("lets mobile pages own vertical scrolling instead of trapping it in tall tables", () => {
+    const adminCss = readFileSync(join(__dirname, "../assets/css/admin.css"), "utf8");
+    assert.match(adminCss, /\.admin-shell \.main,\s*\.admin-shell \.main \.view[\s\S]*?overflow:visible/);
+    assert.match(adminCss, /\.admin-shell \.table-wrap,[\s\S]*?max-height:none/);
+    assert.match(adminCss, /\.admin-shell \.table-wrap,[\s\S]*?overscroll-behavior:auto/);
+    assert.match(adminCss, /\.admin-shell \.sidebar-scroll[\s\S]*?-webkit-overflow-scrolling:touch/);
+  });
+});
