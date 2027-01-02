@@ -101,6 +101,7 @@
   async function checkAdmin(userId) {
     /* Server-side role check via RLS: admin_users row must exist */
     var res = await db.from("admin_users").select("user_id").eq("user_id", userId).maybeSingle();
+    if (res.error) throw res.error;
     return !!(res.data && res.data.user_id);
   }
 
@@ -183,6 +184,13 @@
     if (rec.active) recError = await establishRecoverySession(rec);
 
     var sessionRes = await db.auth.getSession();
+    if (sessionRes.error) {
+      showLogin();
+      $("#login-alert").className = "alert alert-warn";
+      $("#login-alert").textContent = "Could not verify your sign-in session. Check the connection and reload the admin console.";
+      $("#login-alert").style.display = "";
+      return;
+    }
     var session = sessionRes.data && sessionRes.data.session;
     if (recError) {
       showLogin();
@@ -190,11 +198,23 @@
       $("#login-alert").textContent = "That recovery link could not be used: " + recError + ". Request a fresh one with “Forgot password?”.";
       $("#login-alert").style.display = "";
     } else if (session && session.user) {
-      if (await checkAdmin(session.user.id)) {
+      var adminAllowed = null;
+      try { adminAllowed = await checkAdmin(session.user.id); }
+      catch (adminError) {
+        showLogin();
+        $("#login-alert").className = "alert alert-warn";
+        $("#login-alert").textContent = "Administrator access could not be verified. Check the connection and try again.";
+        $("#login-alert").style.display = "";
+      }
+      if (adminAllowed === true) {
         user = session.user; showApp();
         if (rec.active) loadAll().then(showRecoveryUI); else loadAll();
+      } else if (adminAllowed === false) {
+        showLogin();
+        $("#login-alert").className = "alert alert-error";
+        $("#login-alert").textContent = "This account is not an administrator. Contact the site owner.";
+        $("#login-alert").style.display = "";
       }
-      else { showLogin(); $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = "This account is not an administrator. Contact the site owner."; $("#login-alert").style.display = ""; }
     } else showLogin();
 
     if (!window.__anaxxAdminTargetRefresh) {
