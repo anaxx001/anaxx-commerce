@@ -1290,41 +1290,18 @@ html[data-theme="dark"] .doc-type{background:#181510;border-color:#4A463C}
   .field select,.field textarea,.field input[type=file]{max-width:100%}
   .color-input{flex-wrap:wrap}
 
-  /* tables -> stacked cards */
-  .main table{min-width:0;width:100%;display:block}
-  .main thead{display:none}
-  .main tbody{display:block}
-  .main tbody tr{
-    display:block;
-    padding:14px;
-    margin:0 0 12px;
-    border:1px solid var(--line);
-    border-radius:var(--radius);
-    background:var(--surface);
-    box-shadow:var(--shadow-sm);
-  }
+  /* Keep table headers and column relationships visible on phones.
+     Every admin table has a horizontal-scroll wrapper; stacking rows here
+     hid the headers and left cells without data-labels ambiguous. */
+  .main table{display:table;width:100%;min-width:600px}
+  .main thead{display:table-header-group}
+  .main tbody{display:table-row-group}
+  .main tbody tr{display:table-row;padding:0;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}
   .main tbody tr:last-child{margin-bottom:0}
-  .main tbody td{
-    display:block;
-    padding:0;
-    border:0;
-    font-size:.9rem;
-    overflow-wrap:anywhere;
-  }
-  .main tbody td+td{margin-top:10px}
-  /* a data cell gets a quiet label so the stack still reads as a record */
-  .main tbody td:not(:first-child)::before{
-    content:attr(data-label);
-    display:block;
-    font-size:.66rem;
-    letter-spacing:.1em;
-    text-transform:uppercase;
-    color:var(--muted);
-    font-weight:800;
-    margin-bottom:3px;
-  }
-  .main tbody td[colspan]{text-align:left;padding:6px 2px}
-  .main tbody td[colspan]::before{display:none}
+  .main tbody td{display:table-cell;padding:11px 10px;border-bottom:1px solid var(--line);font-size:.84rem;overflow-wrap:anywhere}
+  .main tbody td+td{margin-top:0}
+  .main tbody td::before{display:none}
+  .main tbody td[colspan]{text-align:left;padding:10px}
 
   /* product actions: 2-up grid, every control reachable by thumb */
   .row-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
