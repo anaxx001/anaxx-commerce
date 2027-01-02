@@ -310,19 +310,61 @@
   /* ---------- Data loading ---------- */
   async function loadAll() {
     var tables = { services: "services", portfolio: "portfolio_projects", pricing: "pricing_packages", faqs: "faqs", testimonials: "testimonials", nav: "nav_items", socials: "social_links", sections: "sections", enquiries: "enquiries", revisions: "content_revisions" };
+    var labels = { services: "Services", portfolio: "Portfolio", pricing: "Pricing", faqs: "FAQs", testimonials: "Testimonials", nav: "Navigation", socials: "Social links", sections: "Website sections", enquiries: "Enquiries", revisions: "Revision history" };
+    var loadErrors = [];
+    var settingsLoaded = false;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-save-settings]"), function (button) { button.disabled = true; });
+
     for (var k in tables) {
-      var res = await db.from(tables[k]).select("*").order(k === "enquiries" || k === "revisions" ? "created_at" : "sort_order", { ascending: k === "enquiries" || k === "revisions" ? false : true });
-      cache[k] = res.data || [];
+      try {
+        var res = await db.from(tables[k]).select("*").order(k === "enquiries" || k === "revisions" ? "created_at" : "sort_order", { ascending: k === "enquiries" || k === "revisions" ? false : true });
+        if (res.error) throw res.error;
+        cache[k] = res.data || [];
+      } catch (err) {
+        cache[k] = [];
+        loadErrors.push(labels[k]);
+      }
     }
-    var s = await db.from("site_settings").select("*");
-    cache.settings = {}; (s.data || []).forEach(function (r) { cache.settings[r.key] = r.value; });
-    applyAdminBranding();
-    await loadStores();
+
+    try {
+      var settingsResult = await db.from("site_settings").select("*");
+      if (settingsResult.error) throw settingsResult.error;
+      cache.settings = {};
+      (settingsResult.data || []).forEach(function (r) { cache.settings[r.key] = r.value; });
+      settingsLoaded = true;
+      applyAdminBranding();
+      if (currentView.indexOf("settings-") === 0) renderSettings();
+    } catch (settingsError) {
+      loadErrors.push("Settings");
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("[data-save-settings]"), function (button) {
+      button.disabled = !settingsLoaded;
+      if (!settingsLoaded) button.title = "Settings could not be loaded. Reload the page before saving.";
+      else button.removeAttribute("title");
+    });
+
+    try { await loadStores(); }
+    catch (storeError) {
+      storesState.ready = false;
+      storesState.error = storeError.message || "The store list could not be loaded.";
+      cache.stores = [];
+      loadErrors.push("Stores");
+    }
     try { await loadApplications(); }
     catch (e) {
       cache.applications = [];
       cache.applicationsMissing = true;
       cache.applicationsMessage = "Applications could not be loaded.";
+      loadErrors.push("Vendor applications");
+    }
+
+    cache.loadErrors = loadErrors;
+    var alert = $("#admin-data-alert");
+    if (alert) {
+      alert.hidden = !loadErrors.length;
+      alert.textContent = loadErrors.length
+        ? "Some admin data could not be loaded: " + loadErrors.join(", ") + ". Empty lists may be incomplete. Check the connection and administrator access, then reload."
+        : "";
     }
     renderDashboard();
   }
@@ -353,7 +395,7 @@
     $("#stat-applications").textContent = cache.applicationsMissing
       ? "—"
       : apps.filter(function (x) { return x.status === "new"; }).length;
-    $("#stat-enquiries").textContent = cache.enquiries.filter(function (x) { return x.status === "new"; }).length;
+    $("#stat-enquiries").textContent = (cache.loadErrors || []).indexOf("Enquiries") >= 0 ? "—" : cache.enquiries.filter(function (x) { return x.status === "new"; }).length;
     var drafts = cache.services.filter(function (x) { return x.status === "draft"; }).length
       + cache.portfolio.filter(function (x) { return x.status === "draft"; }).length
       + cache.pricing.filter(function (x) { return x.status === "draft"; }).length
@@ -362,7 +404,7 @@
       ? '<span class="badge badge-draft">● ' + drafts + " draft item(s) unpublished</span>"
       : '<span class="badge badge-published">● All content published</span>';
     var recent = cache.enquiries.slice(0, 5);
-    $("#recent-enquiries").innerHTML = recent.length ? recent.map(function (e) {
+    $("#recent-enquiries").innerHTML = (cache.loadErrors || []).indexOf("Enquiries") >= 0 ? '<tr><td colspan="4">Enquiries could not be loaded. Reload the admin console to try again.</td></tr>' : recent.length ? recent.map(function (e) {
       return "<tr><td>" + esc(e.name) + "</td><td>" + esc(e.email || e.phone || "—") + "</td><td>" + esc(new Date(e.created_at).toLocaleString()) + '</td><td><span class="badge badge-' + esc(e.status) + '">' + esc(e.status) + "</span></td></tr>";
     }).join("") : '<tr><td colspan="4">No enquiries yet.</td></tr>';
   }
