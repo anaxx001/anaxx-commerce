@@ -90,10 +90,11 @@ async function verifyUploads(access: any, ids: string[], submissionId?: string) 
     throw new Error("Add between one and six clear product photos.");
   }
   const { data: uploads, error } = await db.from("client_catalogue_uploads")
-    .select("id,object_path,mime_type,byte_size,submission_id")
-    .eq("access_id", access.id).eq("store_id", access.store_id).in("id", ids);
+    .select("id,access_id,object_path,mime_type,byte_size,submission_id")
+    .eq("store_id", access.store_id).in("id", ids);
   if (error || !uploads || uploads.length !== ids.length) throw new Error("One or more product photos could not be verified. Upload them again.");
   for (const upload of uploads) {
+    if (upload.access_id !== access.id && upload.submission_id !== submissionId) throw new Error("A photo is not available to this submission link.");
     if (upload.submission_id && upload.submission_id !== submissionId) throw new Error("A photo is already attached to another product.");
     const { data: blob, error: downloadError } = await db.storage.from(BUCKET).download(upload.object_path);
     if (downloadError || !blob || blob.size < 1 || blob.size > MAX_BYTES) throw new Error("A product photo is missing or exceeds the 5 MB limit. Upload it again.");
@@ -114,12 +115,12 @@ async function handle(body: any) {
     if (categoryError) throw new Error("Could not load the store's product categories.");
     const { data: submissions, error: submissionError } = await db.from("client_catalogue_submissions")
       .select("id,product_name,description,category,price,price_was,product_details,stock_status,variants,image_upload_ids,status,admin_note,client_response,created_at,updated_at")
-      .eq("access_id", access.id).order("created_at", { ascending: false }).limit(100);
+      .eq("store_id", store.id).order("created_at", { ascending: false }).limit(100);
     if (submissionError) throw new Error("Could not load your submitted products.");
     const rows = [];
     for (const item of submissions || []) {
       const { data: uploads } = await db.from("client_catalogue_uploads")
-        .select("id,object_path,mime_type").eq("access_id", access.id).in("id", item.image_upload_ids || []);
+        .select("id,object_path,mime_type").eq("store_id", store.id).in("id", item.image_upload_ids || []);
       const images = [];
       for (const upload of uploads || []) {
         const { data: signed } = await db.storage.from(BUCKET).createSignedUrl(upload.object_path, 600);
@@ -181,7 +182,7 @@ async function handle(body: any) {
     let previousImageIds: string[] = [];
     if (editingId) {
       const { data, error } = await db.from("client_catalogue_submissions").select("id,status,image_upload_ids")
-        .eq("id", editingId).eq("access_id", access.id).maybeSingle();
+        .eq("id", editingId).eq("store_id", store.id).maybeSingle();
       if (error || !data || data.status !== "needs_changes") throw new Error("Only products sent back for changes can be edited.");
       existing = data;
       previousImageIds = data.image_upload_ids || [];
@@ -198,7 +199,7 @@ async function handle(body: any) {
     let saved;
     if (existing) {
       const { data, error } = await db.from("client_catalogue_submissions").update(row)
-        .eq("id", editingId).eq("access_id", access.id).select("id").single();
+        .eq("id", editingId).eq("store_id", store.id).select("id").single();
       if (error || !data) throw new Error("Could not update the product submission. Please try again.");
       saved = data;
     } else {
@@ -206,15 +207,15 @@ async function handle(body: any) {
       if (error || !data) throw new Error("Could not submit the product. Please try again.");
       saved = data;
     }
-    await db.from("client_catalogue_uploads").update({ submission_id: saved.id }).in("id", imageIds).eq("access_id", access.id);
+    await db.from("client_catalogue_uploads").update({ submission_id: saved.id }).in("id", imageIds).eq("store_id", store.id);
     if (existing) {
       const removed = previousImageIds.filter(id => !imageIds.includes(id));
       if (removed.length) {
         const { data: oldUploads } = await db.from("client_catalogue_uploads")
-          .select("id,object_path").eq("access_id", access.id).in("id", removed);
+          .select("id,object_path").eq("store_id", store.id).in("id", removed);
         if (oldUploads?.length) {
           await db.storage.from(BUCKET).remove(oldUploads.map(x => x.object_path));
-          await db.from("client_catalogue_uploads").delete().in("id", oldUploads.map(x => x.id)).eq("access_id", access.id);
+          await db.from("client_catalogue_uploads").delete().in("id", oldUploads.map(x => x.id)).eq("store_id", store.id);
         }
       }
     }
