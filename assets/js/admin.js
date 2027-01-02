@@ -399,6 +399,7 @@
       cache.settings = {};
       (settingsResult.data || []).forEach(function (r) { cache.settings[r.key] = r.value; });
       settingsLoaded = true;
+      applyAdminSiteTheme();
       applyAdminBranding();
       if (currentView.indexOf("settings-") === 0) renderSettings();
     } catch (settingsError) {
@@ -435,6 +436,25 @@
         : "";
     }
     renderDashboard();
+  }
+
+  /* Apply the centrally selected site identity to the admin shell. The
+     visitor's light/dark preference remains independently controlled. */
+  function applyAdminSiteTheme() {
+    var settings = cache.settings || {};
+    var theme = settings.public_site_theme;
+    if (["legacy-presets", "copper-gold", "off-white-deep-night"].indexOf(theme) < 0) theme = "copper-gold";
+    var root = document.documentElement, style = root.style;
+    root.setAttribute("data-site-theme", theme);
+    if (theme === "legacy-presets") {
+      style.setProperty("--admin-site-primary", settings.brand_primary || "#1E3A2F");
+      style.setProperty("--admin-site-secondary", settings.brand_secondary || "#2F6B4F");
+      style.setProperty("--admin-site-accent", settings.brand_accent || "#A8C3A0");
+      style.setProperty("--admin-site-bg", settings.brand_bg || "#F4F1E8");
+      style.setProperty("--admin-site-surface", settings.brand_surface || "#FFFFFF");
+    } else {
+      ["--admin-site-primary","--admin-site-secondary","--admin-site-accent","--admin-site-bg","--admin-site-surface"].forEach(function (key) { style.removeProperty(key); });
+    }
   }
 
   function applyAdminBranding() {
@@ -1884,9 +1904,9 @@
   }
   /* ---------- Public website themes ---------- */
   var PUBLIC_SITE_THEMES = [
-    { id: "legacy-presets", name: "Existing colour presets", description: "Use the selected palette from Site Settings: Forest & Cream, Classic Ivory & Bronze, Navy & Gold, or Plum & Blush." },
-    { id: "copper-gold", name: "Copper Gold", description: "The Anaxx signature palette: warm ivory, deep charcoal, copper and champagne." },
-    { id: "off-white-deep-night", name: "Off-White / Deep Night", description: "A cool off-white light mode paired with a deep charcoal dark mode, using slate and steel-blue accents." }
+    { id: "legacy-presets", name: "Existing colour presets", description: "Apply the selected Site Settings palette across the public website and admin console: Forest & Cream, Classic Ivory & Bronze, Navy & Gold, or Plum & Blush." },
+    { id: "copper-gold", name: "Copper Gold", description: "The Anaxx signature palette: warm ivory, deep charcoal, copper and champagne, shared across the website and admin console." },
+    { id: "off-white-deep-night", name: "Off-White / Deep Night", description: "A cool off-white light mode paired with a deep charcoal dark mode, shared across the website and admin console." }
   ];
   function renderThemes() {
     var host = $("#public-theme-options");
@@ -1917,8 +1937,9 @@
       var result = await db.from("site_settings").upsert({ key: "public_site_theme", value: themeId }, { onConflict: "key" });
       if (result.error) throw result.error;
       cache.settings.public_site_theme = themeId;
+      applyAdminSiteTheme();
       renderThemes();
-      toast("Public website theme updated.");
+      toast("Website and admin console theme updated.");
     } catch (error) {
       buttons.forEach(function (b) { b.disabled = false; });
       toast("Theme was not saved: " + ((error && error.message) || "unknown error"));
