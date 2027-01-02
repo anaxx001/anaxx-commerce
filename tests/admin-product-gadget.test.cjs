@@ -43,12 +43,13 @@ describe("Gadget product editor integration", () => {
   });
 
   it("mounts only in the existing product form for Gadget stores and saves editor fields", () => {
-    assert.match(admin, /var gadgetStore = !!\(window\.AnaxxProductGadget && window\.AnaxxProductGadget\.storeIsGadget\(store\)\);/);
+    assert.match(admin, /var storeEditor = window\.AnaxxStoreEditorRegistry \? window\.AnaxxStoreEditorRegistry\.resolve\(store\) : null;/);
+    assert.match(admin, /var gadgetStore = !!\(storeEditor && storeEditor\.id === "gadget-growth"\);/);
     assert.match(admin, /\(gadgetStore \? '<div id="pr-gadget-editor"><\/div>' : ''\)/);
-    assert.match(admin, /var gadgetEditor = gadgetStore \? window\.AnaxxProductGadget\.mount\("pr-gadget-editor", p\) : null;/);
-    assert.match(admin, /window\.AnaxxProductGadget\.fields\.forEach\(function \(field\) \{ row\[field\] = gadget\[field\]; \}\)/);
+    assert.match(admin, /window\.AnaxxStoreEditorRegistry\.mountProductEditor\(store, "pr-gadget-editor", p\)/);
+    assert.match(admin, /window\.AnaxxStoreEditorRegistry\.productFields\(store\)\.forEach\(function \(field\) \{ row\[field\] = gadget\[field\]; \}\)/);
     assert.match(admin, /var variantsEditor = mountProductVariants\(p\.variants \|\| \[\]\)/);
-    assert.match(admin, /presetsForCategory\(selectedProductCategory\(\)\)/);
+    assert.match(admin, /AnaxxStoreEditorRegistry\.variationPresets\(store, selectedProductCategory\(\)\)/);
     assert.doesNotMatch(admin, /AnaxxProductGadget\.mount\("pr-gadget-editor", p\) : window\.AnaxxProductGadget\.mount/);
   });
 
@@ -89,7 +90,7 @@ describe("Gadget product editor integration", () => {
   });
 
   it("refreshes Gadget variation suggestions when the product category changes without discarding existing variants", () => {
-    assert.match(admin, /presets: window\.AnaxxProductGadget\.presetsForCategory\(selectedProductCategory\(\)\)/);
+    assert.match(admin, /var presets = window\.AnaxxStoreEditorRegistry[\s\S]{0,140}variationPresets\(store, selectedProductCategory\(\)\)/);
     assert.match(admin, /function refreshGadgetVariantSuggestions\(\)/);
     assert.match(admin, /categoryControl\.addEventListener\(categoryControl\.tagName === "SELECT" \? "change" : "input", refreshGadgetVariantSuggestions\)/);
     assert.match(admin, /newCategoryControl\.addEventListener\("input", refreshGadgetVariantSuggestions\)/);
