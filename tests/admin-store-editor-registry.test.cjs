@@ -103,7 +103,7 @@ describe("template-aware Store Management editor registry", () => {
     assert.equal(typeof registry.mountProductEditor, "function");
     assert.equal(registry.mountProductEditor(wig, "unused", {}), null);
     assert.ok(registry.productFields(gadget).includes("brand"));
-    assert.deepEqual(registry.productFields(wig), []);
+    assert.equal(registry.productFields(wig).length, 0);
   });
 
   it("loads the registry and its styles before the main admin script", () => {
