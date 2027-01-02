@@ -51,7 +51,7 @@ function safeVariants(input: unknown) {
     if (!name || seen.has(key) || options.length < 1 || options.length > 40) throw new Error("Each variation needs a unique name and at least one option.");
     seen.add(key);
     return {
-      id: cleanText(raw?.id, 90) || "variant-" + crypto.randomUUID(),
+      id: "variant-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
       name,
       required: raw?.required !== false,
       options: options.map((o: any) => {
@@ -168,7 +168,7 @@ async function handle(body: any) {
     const imageIds = Array.isArray(body.image_upload_ids) ? body.image_upload_ids : [];
     if (name.length < 2 || !category) throw new Error("Enter a product name and choose a category.");
     if (price !== null && (!Number.isFinite(price) || price <= 0 || price > 999999999999)) throw new Error("Enter a valid price, or leave it blank if customers must enquire.");
-    if (priceWas !== null && (!Number.isFinite(priceWas) || priceWas <= 0 || (price !== null && priceWas <= price))) throw new Error("The previous price must be higher than the current price.");
+    if (priceWas !== null && (price === null || !Number.isFinite(priceWas) || priceWas <= 0 || priceWas <= price)) throw new Error("Enter a current price before adding a previous price, and make sure the previous price is higher.");
     if (!["in_stock","low_stock","sold_out"].includes(stock)) throw new Error("Choose a valid stock status.");
     const { data: categoryRows, error: categoryError } = await db.from("store_categories").select("name").eq("store_id", store.id);
     if (categoryError || !(categoryRows || []).some((c: any) => c.name.toLowerCase() === category.toLowerCase())) throw new Error("Choose one of the store's existing product categories.");
