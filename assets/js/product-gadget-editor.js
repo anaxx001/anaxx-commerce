@@ -14,6 +14,16 @@
     { value: 'open_box', label: 'Open box' },
     { value: 'used', label: 'Used' }
   ];
+  var VARIATION_PRESETS = {
+    'Storage': ['64 GB', '128 GB', '256 GB', '512 GB', '1 TB'],
+    'Memory / RAM': ['4 GB', '6 GB', '8 GB', '12 GB', '16 GB', '32 GB', '64 GB'],
+    'Colour': ['Black', 'White', 'Silver', 'Blue', 'Gold', 'Other'],
+    'Screen size': ['13 inch', '14 inch', '15.6 inch', '16 inch', '17 inch'],
+    'Capacity': ['500 ml', '1 L', '1.5 L', '2 L', 'Other'],
+    'Connectivity': ['Wi-Fi', 'Bluetooth', 'USB-C', 'Lightning', '5G', '4G LTE'],
+    'Cable length': ['0.5 m', '1 m', '1.5 m', '2 m', '3 m'],
+    'Plug type': ['Type A', 'Type B', 'Type C', 'Type G', 'Type I']
+  };
   var SPEC_LABELS = [
     'Display', 'Processor', 'Memory', 'Storage', 'Graphics', 'Main camera',
     'Front camera', 'Battery', 'Battery life', 'Charging', 'Network',
@@ -108,9 +118,9 @@
         '<div class="field"><label>Specifications</label><p class="hint">Rows keep your order in the product and comparison tables.</p></div>' +
         '<div data-specs>' + specs.map(specRow).join('') + '</div>' +
         '<button type="button" class="btn btn-ghost btn-sm" data-add-spec>Add specification</button>' +
-        '<div class="field" style="margin-top:12px"><label for="axg-fits">Fits these models (accessories only)</label>' +
+        '<div class="field" style="margin-top:12px"><label for="axg-fits">Compatibility / compatible models</label>' +
         '<textarea id="axg-fits" rows="3" placeholder="Aurora X6 Pro, Vertex 9">' + esc(fits.join(', ')) + '</textarea>' +
-        '<p class="hint">One model per line (or comma separated). Shown as compatibility information only when configured.</p></div>';
+        '<p class="hint">List compatible device or model names, one per line or comma separated. Leave blank when compatibility does not apply.</p></div>';
 
       function syncFromDom() {
         specs = Array.prototype.map.call(host.querySelectorAll('[data-spec]'), function (node) {
@@ -169,6 +179,7 @@
   root.AnaxxProductGadget = {
     mount: mount,
     storeIsGadget: storeIsGadget,
-    fields: ['brand', 'model', 'sku', 'condition', 'warranty_text', 'authenticity_note', 'specs', 'compatible_models']
+    fields: ['brand', 'model', 'sku', 'condition', 'warranty_text', 'authenticity_note', 'specs', 'compatible_models'],
+    variationPresets: VARIATION_PRESETS
   };
 })(window);
