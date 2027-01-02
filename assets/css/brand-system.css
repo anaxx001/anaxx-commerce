@@ -149,7 +149,7 @@ html[data-theme="dark"] #login-screen .login-brand-name{color:var(--anaxx-cream)
 .admin-shell{
   background:
     radial-gradient(ellipse at 12% 0%,rgba(168,195,160,.12),transparent 38%),
-    var(--anaxx-cream)!important;
+    var(--ivory)!important;
 }
 .admin-shell .topbar{
   background:rgba(244,241,232,.82)!important;
