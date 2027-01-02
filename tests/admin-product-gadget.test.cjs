@@ -62,6 +62,9 @@ describe("Gadget product editor integration", () => {
     assert.ok(audio.Colour);
     assert.ok(audio.Connectivity);
     assert.equal(audio.Storage, undefined);
+    const headphones = gadget.presetsForCategory("Headphones");
+    assert.equal(headphones.Storage, undefined, "headphones must not be classified as phones");
+    assert.ok(headphones["Cable length"]);
     const power = gadget.presetsForCategory("Power & accessories");
     assert.ok(power["Plug type"]);
     assert.ok(power["Cable length"]);
