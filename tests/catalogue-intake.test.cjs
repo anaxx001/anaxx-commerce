@@ -95,7 +95,7 @@ describe("catalogue intake server and database security", () => {
   it("validates product category, variants, prices and limits submissions", () => {
     assert.match(edge, /safeVariants/);
     assert.match(edge, /priceWas <= price/);
-    assert.match(edge, /existing categories/);
+    assert.match(edge, /existing product categories/);
     assert.match(edge, />= 40/);
   });
 });
