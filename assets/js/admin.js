@@ -2776,14 +2776,16 @@
   function statusPill(s) {
     var st = s.status || "draft";
     if (st === "archived") {
-      return '<span class="badge badge-hidden">archived</span>';
+      return '<span class="status-pill is-archived" aria-label="Archived store"><span class="status-pill-indicator"><span class="status-dot" aria-hidden="true"></span></span><span class="status-pill-copy"><strong>Archived</strong><small>Not publicly visible</small></span></span>';
     }
     var live = st === "live";
     return '<button type="button" class="status-pill ' + (live ? "is-live" : "is-draft") +
       '" data-sact="toggle" data-id="' + esc(s.id) + '" aria-pressed="' + (live ? "true" : "false") +
+      '" aria-label="' + (live ? "Live. Store is public. Unpublish this store." : "Draft. Store is private. Publish this store.") +
       '" title="' + (live ? "Unpublish this store (back to draft)" : "Publish this store so the public can see it") + '">' +
-      '<span class="status-dot" aria-hidden="true"></span>' + (live ? "Live" : "Draft") +
-      '<span class="status-pill-hint" aria-hidden="true">' + (live ? "tap to unpublish" : "tap to publish") + "</span>" +
+      '<span class="status-pill-indicator"><span class="status-dot" aria-hidden="true"></span></span>' +
+      '<span class="status-pill-copy"><strong>' + (live ? "Live" : "Draft") + '</strong><small>' + (live ? "Public storefront" : "Not public yet") + '</small></span>' +
+      '<span class="status-pill-action">' + (live ? "Unpublish" : "Publish") + '</span>' +
       "</button>";
   }
 
