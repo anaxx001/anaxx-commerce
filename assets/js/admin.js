@@ -5522,6 +5522,41 @@
     }).join("");
   }
 
+  function wigTrustCopyBlock(theme) {
+    var specs = designCopySpecs("wig").filter(function (spec) { return spec.group === "Trust points"; });
+    return '<p class="hint">Edit the four trust messages shown beneath the hero. Each message can be hidden independently. Leave text blank to use the template default.</p>' +
+      specs.map(function (spec) {
+        var value = designCopyValue(theme, "wig", spec.key);
+        if (spec.checkbox && value === "") value = true;
+        var id = "st-wig-trust-" + spec.key;
+        var control = spec.checkbox
+          ? '<label class="check-row"><input type="checkbox" id="' + id + '" data-wig-trust-key="' + esc(spec.key) + '"' + (value !== false ? " checked" : "") + '> ' + esc(spec.label) + '</label>'
+          : '<div class="field"><label for="' + id + '">' + esc(spec.label) + '</label><input id="' + id + '" data-wig-trust-key="' + esc(spec.key) + '" value="' + esc(value) + '"></div>';
+        return control;
+      }).join("");
+  }
+
+  function readWigTrustCopy() {
+    var values = {};
+    document.querySelectorAll("#st-wig-trust-controls [data-wig-trust-key]").forEach(function (input) {
+      values[input.getAttribute("data-wig-trust-key")] = input.type === "checkbox" ? input.checked : input.value;
+    });
+    return values;
+  }
+
+  function withWigTrustCopy(theme, values) {
+    var out = Object.assign({}, themeObject(theme) || {});
+    designCopySpecs("wig").filter(function (spec) { return spec.group === "Trust points"; }).forEach(function (spec) {
+      if (spec.checkbox) {
+        out[spec.key] = values[spec.key] !== false;
+        return;
+      }
+      var value = String(values[spec.key] || "").trim();
+      if (value) out[spec.key] = value; else delete out[spec.key];
+    });
+    return out;
+  }
+
   function readDesignCopy(templateId) {
     var values = {};
     var arrayKeys = WIG_STARTER_ARRAY_KEYS;
@@ -5660,6 +5695,7 @@
         '<div class="field"><label for="st-card-url">Button destination</label><input id="st-card-url" value="' + esc(heroCardFromTheme(s.theme).button_url || "") + '" placeholder="/shop, https://… or whatsapp"></div></div>' +
       '<details class="panel" id="st-decorative-wrap"' + (!(DECORATIVE_IMAGE_SLOTS[currentTemplateId(s.theme)] || []).length ? " hidden" : "") + '><summary style="cursor:pointer;font-weight:600;padding:4px 0">Decorative &amp; campaign images</summary><p class="hint" style="margin-top:8px">Optional campaign and section images. Product images are managed separately. Leave a URL blank or remove an uploaded image to keep that section image-free.</p>' +
         '<div id="st-decorative-controls">' + decorativeImagesBlock(currentTemplateId(s.theme), s.theme) + '</div></details>' +
+      '<div class="panel" id="st-wig-trust-panel"' + (currentTemplateId(s.theme) !== "wig" ? " hidden" : "") + '><div class="panel-head"><h3>Design &amp; Copy</h3><p class="hint">Wig Growth trust-strip wording and visibility.</p></div><div id="st-wig-trust-controls">' + wigTrustCopyBlock(s.theme) + '</div></div>' +
       '<div class="panel"><div class="panel-head"><h3>All other storefront wording</h3><p class="hint">Each box shows the current text. Change it to replace it; clear it to restore the default. This store only.</p></div>' +
         '<div class="field"><input id="st-text-search" type="search" placeholder="Search wording…" aria-label="Search wording"></div>' +
         '<div id="st-text-controls">' + storefrontTextBlock(currentTemplateId(s.theme), s.theme, textOverridesFromTheme(s.theme)) + "</div></div>" +
@@ -5800,6 +5836,11 @@
       if (decControls) {
         decControls.innerHTML = decorativeImagesBlock(this.value, { decorative_images: decorativeDraft });
         wireDecorativeControls(this.value);
+      }
+      var wigTrustPanel = $("#st-wig-trust-panel");
+      if (wigTrustPanel) {
+        wigTrustPanel.hidden = this.value !== "wig";
+        $("#st-wig-trust-controls").innerHTML = this.value === "wig" ? wigTrustCopyBlock(s.theme) : "";
       }
       $("#st-text-controls").innerHTML = storefrontTextBlock(this.value, s.theme, textDraft);
       $("#st-text-search").value = "";
@@ -6030,6 +6071,7 @@
         if (decorativeSlots.length) {
           nextTheme = withDecorativeImages(nextTheme, decorativeUpdates);
         }
+        if (activeTemplate === "wig") nextTheme = withWigTrustCopy(nextTheme, readWigTrustCopy());
         nextTheme = withTextOverrides(nextTheme, textDraft);
         nextTheme = withWordmarkFont(nextTheme, $("#st-wordmark-font").value);
         nextTheme = withWordmarkSize(nextTheme, $("#st-wordmark-mobile-size").value, $("#st-wordmark-desktop-size").value);
