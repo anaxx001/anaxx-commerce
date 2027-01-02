@@ -6,7 +6,8 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync(path.join(__dirname, "..", "assets/js/admin.js"), "utf8");
 function declaration(name) {
-  const start = source.indexOf("function " + name + "(");
+  const asyncStart = source.indexOf("async function " + name + "(");
+  const start = asyncStart >= 0 ? asyncStart : source.indexOf("function " + name + "(");
   assert.ok(start >= 0, name);
   const end = source.indexOf("\n  }\n", start);
   return source.slice(start, end + 4);
