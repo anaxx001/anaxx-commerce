@@ -124,3 +124,110 @@ html[data-theme="dark"] .pack-header{background:rgba(20,39,29,.96)!important}
 .pack-brand-logo{background:var(--anaxx-forest)!important;border-color:var(--anaxx-sage)!important;box-shadow:0 0 0 3px rgba(168,195,160,.12)!important}
 .pack-header .theme-toggle{background:var(--anaxx-paper)!important;border:1px solid var(--anaxx-line)!important;color:var(--anaxx-forest)!important;box-shadow:0 4px 12px rgba(30,58,47,.08)!important}
 html[data-theme="dark"] .pack-header .theme-toggle{background:var(--anaxx-paper)!important;border-color:var(--anaxx-line)!important;color:var(--anaxx-sage)!important}
+
+
+/* Admin console finish: keep legacy component geometry, but ensure every
+   high-visibility surface follows the approved Forest & Cream palette. */
+#login-screen.login-wrap{
+  background:
+    radial-gradient(1100px 700px at 82% -10%,rgba(168,195,160,.25),transparent 62%),
+    radial-gradient(800px 600px at -10% 110%,rgba(47,107,79,.13),transparent 60%),
+    linear-gradient(165deg,#F4F1E8,#EAEFE7 55%,#E4EADF);
+}
+#login-screen .lg-glow{
+  background:radial-gradient(circle,rgba(168,195,160,.30),transparent 64%);
+}
+#login-screen .login-brand-name{color:var(--anaxx-forest)!important}
+html[data-theme="dark"] #login-screen.login-wrap{
+  background:
+    radial-gradient(1100px 700px at 82% -10%,rgba(109,154,120,.18),transparent 62%),
+    radial-gradient(800px 600px at -10% 110%,rgba(47,107,79,.12),transparent 60%),
+    linear-gradient(165deg,#101C15,#1B2B21 55%,#14271D);
+}
+html[data-theme="dark"] #login-screen .login-brand-name{color:var(--anaxx-cream)!important}
+
+.admin-shell{
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(168,195,160,.12),transparent 38%),
+    var(--ivory)!important;
+}
+.admin-shell .topbar{
+  background:rgba(244,241,232,.82)!important;
+  border-bottom-color:rgba(47,107,79,.20)!important;
+  box-shadow:0 10px 30px rgba(30,58,47,.055),inset 0 1px rgba(255,255,255,.82)!important;
+}
+html[data-theme="dark"] .admin-shell .topbar{
+  background:rgba(20,39,29,.84)!important;
+  border-bottom-color:rgba(168,195,160,.18)!important;
+  box-shadow:0 10px 30px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.admin-shell .panel,.admin-shell .stat,.admin-shell .media-item{
+  background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(244,241,232,.96))!important;
+  border-color:rgba(47,107,79,.18)!important;
+  box-shadow:0 12px 34px rgba(30,58,47,.055),inset 0 1px rgba(255,255,255,.88)!important;
+}
+html[data-theme="dark"] .admin-shell .panel,
+html[data-theme="dark"] .admin-shell .stat,
+html[data-theme="dark"] .admin-shell .media-item{
+  background:linear-gradient(145deg,rgba(27,43,33,.94),rgba(20,39,29,.97))!important;
+  border-color:rgba(168,195,160,.17)!important;
+  box-shadow:0 16px 42px rgba(0,0,0,.20),inset 0 1px rgba(255,255,255,.025)!important;
+}
+.admin-shell .panel-head{background:rgba(244,241,232,.76)!important}
+html[data-theme="dark"] .admin-shell .panel-head{background:rgba(27,43,33,.78)!important}
+.admin-shell .dashboard-hero{
+  color:#F4F1E8!important;
+  background:
+    radial-gradient(ellipse at 82% 8%,rgba(168,195,160,.19),transparent 42%),
+    linear-gradient(118deg,#14271D 0%,#1E3A2F 58%,#2F6B4F 100%)!important;
+  border-color:rgba(168,195,160,.30)!important;
+  box-shadow:0 20px 54px rgba(30,58,47,.16),inset 0 1px rgba(255,255,255,.10)!important;
+}
+.admin-shell .dashboard-kicker{color:var(--anaxx-sage)!important}
+.admin-shell .stat::before{background:linear-gradient(90deg,var(--anaxx-forest-2),var(--anaxx-sage) 55%,transparent)!important}
+.admin-shell .stat::after{background:radial-gradient(circle,rgba(168,195,160,.20),transparent 68%)!important}
+.admin-shell tbody tr:hover td{background:rgba(168,195,160,.13)!important}
+.admin-shell .attention-unavailable{border-color:rgba(47,107,79,.35)!important}
+.admin-shell .bnav-btn:active{background:rgba(47,107,79,.12)!important}
+.admin-shell .bnav-btn.active .nav-ico,
+.admin-shell .bnav-btn.active .bnav-txt{color:var(--anaxx-forest-2)!important}
+html[data-theme="dark"] .admin-shell .bnav-btn.active .nav-ico,
+html[data-theme="dark"] .admin-shell .bnav-btn.active .bnav-txt{color:var(--anaxx-sage)!important}
+@media(max-width:1023px){
+  .admin-shell .bottom-nav{
+    background:rgba(244,241,232,.96)!important;
+    border-top-color:var(--anaxx-line)!important;
+    box-shadow:0 -8px 24px rgba(30,58,47,.08)!important;
+  }
+  html[data-theme="dark"] .admin-shell .bottom-nav{
+    background:rgba(20,39,29,.96)!important;
+    box-shadow:0 -8px 24px rgba(0,0,0,.38)!important;
+  }
+}
+
+
+/* Safe default when the theme bootstrap has not set data-theme yet. */
+html:not([data-theme]) .admin-shell table td{
+  color:var(--ink)!important;
+  border-bottom-color:var(--line)!important;
+}
+html:not([data-theme]) .admin-shell table tr:hover td{background:rgba(168,195,160,.13)!important}
+html:not([data-theme]) .admin-shell input:not([type=checkbox]):not([type=radio]),
+html:not([data-theme]) .admin-shell select,
+html:not([data-theme]) .admin-shell textarea{
+  background:var(--surface)!important;
+  color:var(--ink)!important;
+  border-color:var(--line-strong)!important;
+}
+html:not([data-theme]) .admin-shell input::placeholder,
+html:not([data-theme]) .admin-shell textarea::placeholder{color:var(--muted)!important}
+html:not([data-theme]) .admin-shell .btn-primary{
+  background:var(--anaxx-forest)!important;
+  color:var(--anaxx-cream)!important;
+  border-color:var(--anaxx-forest)!important;
+}
+html:not([data-theme]) .admin-shell .btn-primary:hover{
+  background:var(--anaxx-forest-2)!important;
+  color:#fff!important;
+  border-color:var(--anaxx-forest-2)!important;
+}

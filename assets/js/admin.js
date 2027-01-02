@@ -101,6 +101,7 @@
   async function checkAdmin(userId) {
     /* Server-side role check via RLS: admin_users row must exist */
     var res = await db.from("admin_users").select("user_id").eq("user_id", userId).maybeSingle();
+    if (res.error) throw res.error;
     return !!(res.data && res.data.user_id);
   }
 
@@ -182,7 +183,22 @@
     var recError = null;
     if (rec.active) recError = await establishRecoverySession(rec);
 
-    var sessionRes = await db.auth.getSession();
+    var sessionRes;
+    try { sessionRes = await db.auth.getSession(); }
+    catch (sessionError) {
+      showLogin();
+      $("#login-alert").className = "alert alert-warn";
+      $("#login-alert").textContent = "Could not verify your sign-in session. Check the connection and reload the admin console.";
+      $("#login-alert").style.display = "";
+      return;
+    }
+    if (sessionRes.error) {
+      showLogin();
+      $("#login-alert").className = "alert alert-warn";
+      $("#login-alert").textContent = "Could not verify your sign-in session. Check the connection and reload the admin console.";
+      $("#login-alert").style.display = "";
+      return;
+    }
     var session = sessionRes.data && sessionRes.data.session;
     if (recError) {
       showLogin();
@@ -190,11 +206,23 @@
       $("#login-alert").textContent = "That recovery link could not be used: " + recError + ". Request a fresh one with “Forgot password?”.";
       $("#login-alert").style.display = "";
     } else if (session && session.user) {
-      if (await checkAdmin(session.user.id)) {
+      var adminAllowed = null;
+      try { adminAllowed = await checkAdmin(session.user.id); }
+      catch (adminError) {
+        showLogin();
+        $("#login-alert").className = "alert alert-warn";
+        $("#login-alert").textContent = "Administrator access could not be verified. Check the connection and try again.";
+        $("#login-alert").style.display = "";
+      }
+      if (adminAllowed === true) {
         user = session.user; showApp();
         if (rec.active) loadAll().then(showRecoveryUI); else loadAll();
+      } else if (adminAllowed === false) {
+        showLogin();
+        $("#login-alert").className = "alert alert-error";
+        $("#login-alert").textContent = "This account is not an administrator. Contact the site owner.";
+        $("#login-alert").style.display = "";
       }
-      else { showLogin(); $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = "This account is not an administrator. Contact the site owner."; $("#login-alert").style.display = ""; }
     } else showLogin();
 
     if (!window.__anaxxAdminTargetRefresh) {
@@ -227,19 +255,47 @@
     db.auth.onAuthStateChange(async function (event, sess) {
       if (recoveryMode) return;
       if (sess && sess.user) {
-        if (await checkAdmin(sess.user.id)) { user = sess.user; showApp(); loadAll(); }
-        else showLogin();
+        try {
+          if (await checkAdmin(sess.user.id)) { user = sess.user; showApp(); loadAll(); }
+          else { user = null; showLogin(); }
+        } catch (adminError) {
+          user = null;
+          showLogin();
+          $("#login-alert").className = "alert alert-warn";
+          $("#login-alert").textContent = "Administrator access could not be verified. Check the connection and try again.";
+          $("#login-alert").style.display = "";
+        }
       } else { user = null; showLogin(); }
     });
 
     $("#login-form").addEventListener("submit", async function (e) {
       e.preventDefault();
       var email = $("#login-email").value.trim(), password = $("#login-password").value;
-      $("#login-btn").disabled = true; $("#login-btn").textContent = "Signing in…";
-      var res = await db.auth.signInWithPassword({ email: email, password: password });
-      $("#login-btn").disabled = false; $("#login-btn").textContent = "Sign in";
+      var loginButton = $("#login-btn");
+      loginButton.disabled = true; loginButton.textContent = "Signing in…";
+      var res;
+      try {
+        res = await db.auth.signInWithPassword({ email: email, password: password });
+      } catch (signInError) {
+        $("#login-alert").className = "alert alert-warn";
+        $("#login-alert").textContent = "Sign-in could not reach the authentication service. Check your connection and try again.";
+        $("#login-alert").style.display = "";
+        return;
+      } finally {
+        loginButton.disabled = false;
+        loginButton.textContent = "Sign in";
+      }
       if (res.error) { $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = res.error.message; $("#login-alert").style.display = ""; return; }
-      if (!(await checkAdmin(res.data.user.id))) {
+      var adminAllowed = false;
+      try { adminAllowed = await checkAdmin(res.data.user.id); }
+      catch (adminError) {
+        await db.auth.signOut();
+        $("#login-alert").className = "alert alert-warn";
+        $("#login-alert").textContent = "Administrator access could not be verified. Check the connection and try again.";
+        $("#login-alert").style.display = "";
+        return;
+      }
+      if (!adminAllowed) {
         await db.auth.signOut();
         $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = "This account is not an administrator."; $("#login-alert").style.display = "";
       }
@@ -248,16 +304,21 @@
     $("#logout-btn").addEventListener("click", async function () {
       try { sessionStorage.removeItem("anaxx-recovery"); } catch (e) {}
       recoveryMode = false;
-      await db.auth.signOut(); toast("Signed out.");
+      try { await db.auth.signOut(); toast("Signed out."); } catch (signOutError) { toast("Could not sign out. Check the connection and try again."); }
     });
 
     $("#forgot-link").addEventListener("click", async function (e) {
       e.preventDefault();
       var email = $("#login-email").value.trim();
       if (!email) { $("#login-alert").className = "alert alert-warn"; $("#login-alert").textContent = "Enter your admin email above, then click “Forgot password?” again."; $("#login-alert").style.display = ""; return; }
-      var res = await db.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
-      if (res.error) { $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = res.error.message; }
-      else { $("#login-alert").className = "alert alert-ok"; $("#login-alert").textContent = "Password reset email sent. Check your inbox."; }
+      try {
+        var res = await db.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
+        if (res.error) { $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = res.error.message; }
+        else { $("#login-alert").className = "alert alert-ok"; $("#login-alert").textContent = "Password reset email sent. Check your inbox."; }
+      } catch (resetError) {
+        $("#login-alert").className = "alert alert-warn";
+        $("#login-alert").textContent = "The password reset request could not reach the authentication service. Check the connection and try again.";
+      }
       $("#login-alert").style.display = "";
     });
   }
@@ -310,19 +371,62 @@
   /* ---------- Data loading ---------- */
   async function loadAll() {
     var tables = { services: "services", portfolio: "portfolio_projects", pricing: "pricing_packages", faqs: "faqs", testimonials: "testimonials", nav: "nav_items", socials: "social_links", sections: "sections", enquiries: "enquiries", revisions: "content_revisions" };
+    var labels = { services: "Services", portfolio: "Portfolio", pricing: "Pricing", faqs: "FAQs", testimonials: "Testimonials", nav: "Navigation", socials: "Social links", sections: "Website sections", enquiries: "Enquiries", revisions: "Revision history" };
+    var loadErrors = [];
+    var settingsLoaded = false;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-save-settings]"), function (button) { button.disabled = true; });
+
     for (var k in tables) {
-      var res = await db.from(tables[k]).select("*").order(k === "enquiries" || k === "revisions" ? "created_at" : "sort_order", { ascending: k === "enquiries" || k === "revisions" ? false : true });
-      cache[k] = res.data || [];
+      try {
+        var res = await db.from(tables[k]).select("*").order(k === "enquiries" || k === "revisions" ? "created_at" : "sort_order", { ascending: k === "enquiries" || k === "revisions" ? false : true });
+        if (res.error) throw res.error;
+        cache[k] = res.data || [];
+      } catch (err) {
+        cache[k] = [];
+        loadErrors.push(labels[k]);
+      }
     }
-    var s = await db.from("site_settings").select("*");
-    cache.settings = {}; (s.data || []).forEach(function (r) { cache.settings[r.key] = r.value; });
-    applyAdminBranding();
-    await loadStores();
+
+    try {
+      var settingsResult = await db.from("site_settings").select("*");
+      if (settingsResult.error) throw settingsResult.error;
+      cache.settings = {};
+      (settingsResult.data || []).forEach(function (r) { cache.settings[r.key] = r.value; });
+      settingsLoaded = true;
+      applyAdminBranding();
+      if (currentView.indexOf("settings-") === 0) renderSettings();
+    } catch (settingsError) {
+      loadErrors.push("Settings");
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("[data-save-settings]"), function (button) {
+      button.disabled = !settingsLoaded;
+      if (!settingsLoaded) button.title = "Settings could not be loaded. Reload the page before saving.";
+      else button.removeAttribute("title");
+    });
+
+    try { await loadStores(); }
+    catch (storeError) {
+      storesState.ready = false;
+      storesState.error = storeError.message || "The store list could not be loaded.";
+      cache.stores = [];
+    }
+    if (!storesState.ready) loadErrors.push("Stores");
+
     try { await loadApplications(); }
     catch (e) {
       cache.applications = [];
       cache.applicationsMissing = true;
       cache.applicationsMessage = "Applications could not be loaded.";
+    }
+    if (cache.applicationsMissing) loadErrors.push("Vendor applications");
+
+    cache.loadErrors = loadErrors;
+    var alert = $("#admin-data-alert");
+    if (alert) {
+      alert.hidden = !loadErrors.length;
+      alert.textContent = loadErrors.length
+        ? "Some admin data could not be loaded: " + loadErrors.join(", ") + ". Empty lists may be incomplete. Check the connection and administrator access, then reload."
+        : "";
     }
     renderDashboard();
   }
@@ -332,7 +436,7 @@
     var configured = String(settings.logo_url || "").trim();
     var lowerLogo = configured.toLowerCase();
     var bundledLockup = lowerLogo.endsWith("anaxx-logo.jpg") || lowerLogo.endsWith("anaxx-logo-sm.jpg");
-    var logoUrl = configured && !bundledLockup ? configured : "../assets/images/favicon.svg";
+    var logoUrl = configured && !bundledLockup ? configured : "https://rartqeehwlaonuwibrzf.supabase.co/storage/v1/object/public/media/brand/1798665298921-87eadec9-4d71-4ec3-bd76-5787bb6774aa-1154736.png";
     Array.prototype.forEach.call(document.querySelectorAll(".admin-shell .monogram img, #login-screen .monogram img"), function(img) {
       img.src = logoUrl;
       img.alt = "Anaxx Commerce logo";
@@ -353,16 +457,21 @@
     $("#stat-applications").textContent = cache.applicationsMissing
       ? "—"
       : apps.filter(function (x) { return x.status === "new"; }).length;
-    $("#stat-enquiries").textContent = cache.enquiries.filter(function (x) { return x.status === "new"; }).length;
+    $("#stat-enquiries").textContent = (cache.loadErrors || []).indexOf("Enquiries") >= 0 ? "—" : cache.enquiries.filter(function (x) { return x.status === "new"; }).length;
     var drafts = cache.services.filter(function (x) { return x.status === "draft"; }).length
       + cache.portfolio.filter(function (x) { return x.status === "draft"; }).length
       + cache.pricing.filter(function (x) { return x.status === "draft"; }).length
       + cache.sections.filter(function (x) { return x.status === "draft"; }).length;
-    $("#content-status").innerHTML = drafts > 0
-      ? '<span class="badge badge-draft">● ' + drafts + " draft item(s) unpublished</span>"
-      : '<span class="badge badge-published">● All content published</span>';
+    var contentUnavailable = ["Services", "Portfolio", "Pricing", "FAQs", "Testimonials", "Navigation", "Social links", "Website sections"].some(function (label) {
+      return (cache.loadErrors || []).indexOf(label) >= 0;
+    });
+    $("#content-status").innerHTML = contentUnavailable
+      ? '<span class="badge badge-draft">● Content status unavailable</span>'
+      : drafts > 0
+        ? '<span class="badge badge-draft">● ' + drafts + " draft item(s) unpublished</span>"
+        : '<span class="badge badge-published">● All content published</span>';
     var recent = cache.enquiries.slice(0, 5);
-    $("#recent-enquiries").innerHTML = recent.length ? recent.map(function (e) {
+    $("#recent-enquiries").innerHTML = (cache.loadErrors || []).indexOf("Enquiries") >= 0 ? '<tr><td colspan="4">Enquiries could not be loaded. Reload the admin console to try again.</td></tr>' : recent.length ? recent.map(function (e) {
       return "<tr><td>" + esc(e.name) + "</td><td>" + esc(e.email || e.phone || "—") + "</td><td>" + esc(new Date(e.created_at).toLocaleString()) + '</td><td><span class="badge badge-' + esc(e.status) + '">' + esc(e.status) + "</span></td></tr>";
     }).join("") : '<tr><td colspan="4">No enquiries yet.</td></tr>';
   }
@@ -1585,12 +1694,22 @@
     }).join("");
   }
   async function loadClientSupportTickets() {
-    var r = await db.from("client_project_support_tickets").select("*").order("updated_at", { ascending: false }).limit(300);
-    if (r.error) { cache.clientSupportTickets = []; $("#client-support-list").innerHTML = '<tr><td colspan="6"><div class="empty">' + esc(r.error.message) + '</div></td></tr>'; return; }
-    cache.clientSupportTickets = r.data || [];
+    try {
+      var r = await db.from("client_project_support_tickets").select("*").order("updated_at", { ascending: false }).limit(300);
+      if (r.error) throw r.error;
+      cache.clientSupportTickets = r.data || [];
+      cache.clientSupportTicketsError = "";
+    } catch (err) {
+      cache.clientSupportTickets = [];
+      cache.clientSupportTicketsError = err.message || "The client support inbox could not be loaded.";
+    }
   }
   function renderClientSupportTickets() {
     var el = $("#client-support-list"); if (!el) return;
+    if (cache.clientSupportTicketsError) {
+      el.innerHTML = '<tr><td colspan="6"><div class="empty">Could not load client support: ' + esc(cache.clientSupportTicketsError) + '</div></td></tr>';
+      return;
+    }
     var filter = $("#client-support-filter").value;
     var priority = $("#client-support-priority-filter") ? $("#client-support-priority-filter").value : "all";
     var rows = cache.clientSupportTickets.filter(function(t) { return (filter === "all" || t.status === filter) && (priority === "all" || t.priority === priority); });
@@ -1973,6 +2092,36 @@
     return { schedule: out, errors: errors };
   }
 
+  /* Keep each Settings page responsible only for its own keys. This prevents
+     a save from one page from rewriting unrelated settings loaded elsewhere. */
+  function settingsKeysForView(view) {
+    var groups = {
+      "settings-business": [
+        "business_name", "tagline", "hero_title", "hero_subtitle",
+        "hero_primary_cta_label", "hero_primary_cta_url",
+        "hero_secondary_cta_label", "hero_secondary_cta_url",
+        "hero_image_url", "hero_gold_cta_label", "hero_gold_cta_url",
+        "hero_eyebrow", "hero_badge", "hero_proof_1", "hero_proof_2",
+        "hero_proof_3", "hero_showcase_caption"
+      ],
+      "settings-founder": [
+        "founder_studio_line", "about_clients_title", "about_clients_body",
+        "founder_image_url", "founder_image_alt", "founder_name",
+        "founder_role", "founder_bio", "about_title", "about_body",
+        "about_mission"
+      ],
+      "settings-contact": ["whatsapp_number", "email", "address"],
+      "settings-offers": ["offer_schedule"],
+      "settings-design": [
+        "brand_primary", "brand_secondary", "brand_accent", "brand_bg",
+        "brand_surface", "button_style", "heading_font", "body_font",
+        "border_radius"
+      ],
+      "settings-seo": ["seo_title", "seo_description", "logo_url", "favicon_url", "og_image_url"]
+    };
+    return groups[view] ? groups[view].slice() : [];
+  }
+
   async function saveSettings() {
     var radiusInput = String($("#set-border-radius").value || "").trim();
     var radiusValue = radiusInput === "" ? 20 : Number(radiusInput);
@@ -2004,23 +2153,35 @@
       button_style: $("#set-button-style").value, heading_font: $("#set-heading-font").value,
       body_font: $("#set-body-font").value, border_radius: String(radiusValue)
     };
-    /* Offers by date. One JSON setting; the panel's fields are the source of
-       truth and the engine's defaults fill the parts the panel does not show. */
-    var offerBuilt = buildOfferSchedule();
-    if (offerBuilt.errors.length) throw new Error(offerBuilt.errors.join(". "));
-    map.offer_schedule = JSON.stringify(offerBuilt.schedule);
+    var settingsKeys = settingsKeysForView(currentView);
+    if (!settingsKeys.length) throw new Error("Open a Settings page before saving.");
+
+    /* The offer editor is the only page that builds or writes the schedule.
+       Other Settings pages must not validate or replace hidden offer fields. */
+    if (currentView === "settings-offers") {
+      var offerBuilt = buildOfferSchedule();
+      if (offerBuilt.errors.length) throw new Error(offerBuilt.errors.join(". "));
+      map.offer_schedule = JSON.stringify(offerBuilt.schedule);
+    }
+
+    var updates = settingsKeys.map(function (key) {
+      return { key: key, value: map[key] };
+    });
+    if (currentView === "settings-design" && pendingLegacyPreset) {
+      updates.push({ key: "public_site_theme", value: "legacy-presets" });
+    }
+
     await snapshot("site_settings", "all", Object.assign({}, cache.settings), "Auto-saved before settings update");
-    for (var k in map) {
-      var res = await db.from("site_settings").upsert({ key: k, value: map[k] }, { onConflict: "key" });
-      if (res.error) throw res.error;
-    }
-    if (pendingLegacyPreset) {
-      var themeSave = await db.from("site_settings").upsert({ key: "public_site_theme", value: "legacy-presets" }, { onConflict: "key" });
-      if (themeSave.error) throw themeSave.error;
-      pendingLegacyPreset = false;
-    }
-    await snapshotAfterChange("site_settings", "all", map, "Settings saved");
-    await loadAll(); toast("Settings saved and published.");
+    var saved = await db.from("site_settings").upsert(updates, { onConflict: "key" }).select("key");
+    if (saved.error) throw saved.error;
+    if (!saved.data || saved.data.length !== updates.length) throw new Error("Some settings were not saved. Refresh and check your administrator access.");
+
+    var nextSettings = Object.assign({}, cache.settings);
+    updates.forEach(function (row) { nextSettings[row.key] = row.value; });
+    await snapshotAfterChange("site_settings", "all", nextSettings, "Saved " + currentView.replace("settings-", "") + " settings");
+    if (currentView === "settings-design") pendingLegacyPreset = false;
+    await loadAll();
+    toast("Settings saved and published.");
   }
 
   /* ---------- Revisions (with restore) ---------- */
@@ -2280,7 +2441,7 @@
       recoveryMode = false;
       var rb = $("#recovery-banner"); if (rb) rb.style.display = "none";
       var rh = $("#recovery-panel-title"); if (rh) rh.textContent = "Account & security";
-      if (currentView === "settings") { var vt = $("#view-title"); if (vt) vt.textContent = "Settings"; }
+      if (currentView === "settings-security") { var vt = $("#view-title"); if (vt) vt.textContent = "Account & Security"; }
     } catch (err) {
       stuckAlert("pw-alert", "Could not update password: " + ((err && err.message) || "unknown error"), false);
     } finally {
@@ -2926,18 +3087,23 @@
 
   /* ---------- Vendor Support Desk ---------- */
   async function loadSupportTickets() {
-    var res = await db.from("vendor_support_tickets").select("id,reference,store_id,category,subject,description,attachment_urls,priority,status,created_at,updated_at,stores(name,slug),vendor_support_messages(id,author_role,created_at)")
-      .order("updated_at", {ascending:false}).limit(300);
-    if (res.error) {
+    try {
+      var res = await db.from("vendor_support_tickets").select("id,reference,store_id,category,subject,description,attachment_urls,priority,status,created_at,updated_at,stores(name,slug),vendor_support_messages(id,author_role,created_at)")
+        .order("updated_at", {ascending:false}).limit(300);
+      if (res.error) throw res.error;
+      cache.supportTickets = res.data || [];
+      cache.supportTicketsError = "";
+    } catch (err) {
       cache.supportTickets = [];
-      var el = $("#support-list");
-      if (el) el.innerHTML = '<tr><td colspan="6"><div class="empty">Could not load vendor support: ' + esc(res.error.message) + '</div></td></tr>';
-      return;
+      cache.supportTicketsError = err.message || "The vendor support inbox could not be loaded.";
     }
-    cache.supportTickets = res.data || [];
   }
   function renderSupportTickets() {
     var el = $("#support-list"); if (!el) return;
+    if (cache.supportTicketsError) {
+      el.innerHTML = '<tr><td colspan="6"><div class="empty">Could not load vendor support: ' + esc(cache.supportTicketsError) + '</div></td></tr>';
+      return;
+    }
     var status = $("#support-status-filter") ? $("#support-status-filter").value : "all";
     var priority = $("#support-priority-filter") ? $("#support-priority-filter").value : "all";
     var store = $("#support-store-filter") ? $("#support-store-filter").value : "all";
