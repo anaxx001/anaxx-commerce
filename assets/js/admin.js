@@ -1633,12 +1633,22 @@
     }).join("");
   }
   async function loadClientSupportTickets() {
-    var r = await db.from("client_project_support_tickets").select("*").order("updated_at", { ascending: false }).limit(300);
-    if (r.error) { cache.clientSupportTickets = []; $("#client-support-list").innerHTML = '<tr><td colspan="6"><div class="empty">' + esc(r.error.message) + '</div></td></tr>'; return; }
-    cache.clientSupportTickets = r.data || [];
+    try {
+      var r = await db.from("client_project_support_tickets").select("*").order("updated_at", { ascending: false }).limit(300);
+      if (r.error) throw r.error;
+      cache.clientSupportTickets = r.data || [];
+      cache.clientSupportTicketsError = "";
+    } catch (err) {
+      cache.clientSupportTickets = [];
+      cache.clientSupportTicketsError = err.message || "The client support inbox could not be loaded.";
+    }
   }
   function renderClientSupportTickets() {
     var el = $("#client-support-list"); if (!el) return;
+    if (cache.clientSupportTicketsError) {
+      el.innerHTML = '<tr><td colspan="6"><div class="empty">Could not load client support: ' + esc(cache.clientSupportTicketsError) + '</div></td></tr>';
+      return;
+    }
     var filter = $("#client-support-filter").value;
     var priority = $("#client-support-priority-filter") ? $("#client-support-priority-filter").value : "all";
     var rows = cache.clientSupportTickets.filter(function(t) { return (filter === "all" || t.status === filter) && (priority === "all" || t.priority === priority); });
@@ -3015,18 +3025,23 @@
 
   /* ---------- Vendor Support Desk ---------- */
   async function loadSupportTickets() {
-    var res = await db.from("vendor_support_tickets").select("id,reference,store_id,category,subject,description,attachment_urls,priority,status,created_at,updated_at,stores(name,slug),vendor_support_messages(id,author_role,created_at)")
-      .order("updated_at", {ascending:false}).limit(300);
-    if (res.error) {
+    try {
+      var res = await db.from("vendor_support_tickets").select("id,reference,store_id,category,subject,description,attachment_urls,priority,status,created_at,updated_at,stores(name,slug),vendor_support_messages(id,author_role,created_at)")
+        .order("updated_at", {ascending:false}).limit(300);
+      if (res.error) throw res.error;
+      cache.supportTickets = res.data || [];
+      cache.supportTicketsError = "";
+    } catch (err) {
       cache.supportTickets = [];
-      var el = $("#support-list");
-      if (el) el.innerHTML = '<tr><td colspan="6"><div class="empty">Could not load vendor support: ' + esc(res.error.message) + '</div></td></tr>';
-      return;
+      cache.supportTicketsError = err.message || "The vendor support inbox could not be loaded.";
     }
-    cache.supportTickets = res.data || [];
   }
   function renderSupportTickets() {
     var el = $("#support-list"); if (!el) return;
+    if (cache.supportTicketsError) {
+      el.innerHTML = '<tr><td colspan="6"><div class="empty">Could not load vendor support: ' + esc(cache.supportTicketsError) + '</div></td></tr>';
+      return;
+    }
     var status = $("#support-status-filter") ? $("#support-status-filter").value : "all";
     var priority = $("#support-priority-filter") ? $("#support-priority-filter").value : "all";
     var store = $("#support-store-filter") ? $("#support-store-filter").value : "all";
