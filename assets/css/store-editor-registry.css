@@ -1,0 +1,49 @@
+/* Template-aware Store Management editor context.
+   Scoped to the product editor modal; does not alter other admin panels. */
+#modal-body .store-editor-context{
+  display:flex;
+  align-items:flex-start;
+  gap:13px;
+  margin:0 0 18px;
+  padding:14px 15px;
+  border:1px solid var(--line,#ded8cd);
+  border-radius:14px;
+  background:linear-gradient(135deg,var(--surface-2,#f3f0e8),var(--surface,#fff));
+}
+#modal-body .store-editor-context__mark{
+  display:grid;
+  place-items:center;
+  flex:0 0 40px;
+  width:40px;
+  height:40px;
+  border-radius:12px;
+  background:var(--anaxx-forest,#244638);
+  color:#f7f3e9;
+  font:600 1rem/1 Georgia,serif;
+  box-shadow:0 4px 12px rgba(20,35,27,.12);
+}
+#modal-body .store-editor-context__copy{min-width:0;display:flex;flex-direction:column;gap:3px}
+#modal-body .store-editor-context__eyebrow{
+  color:var(--muted,#777);
+  font-size:.64rem;
+  font-weight:800;
+  letter-spacing:.12em;
+  line-height:1.35;
+  text-transform:uppercase;
+}
+#modal-body .store-editor-context__copy strong{color:var(--ink,#25251f);font-size:.94rem;line-height:1.35}
+#modal-body .store-editor-context__copy p{margin:1px 0 0;color:var(--muted,#777);font-size:.78rem;line-height:1.5}
+#modal-body #pr-variants-editor{margin-top:18px}
+#modal-body #pr-gadget-editor{
+  margin-top:18px;
+  padding:15px;
+  border:1px solid var(--line,#ded8cd);
+  border-radius:14px;
+  background:var(--surface-2,#f6f3ed);
+}
+#modal-body #pr-gadget-editor>.field:first-child label{font-size:.82rem;letter-spacing:.04em}
+@media(max-width:520px){
+  #modal-body .store-editor-context{gap:10px;padding:12px}
+  #modal-body .store-editor-context__mark{flex-basis:36px;width:36px;height:36px;border-radius:11px}
+  #modal-body #pr-gadget-editor{padding:12px}
+}

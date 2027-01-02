@@ -6448,9 +6448,11 @@
     if (!store) { switchView("stores"); return; }
     p = p || { name: "", description: "", price: "", price_was: "", currency: store.currency || "NGN", category: "", image_url: "", stock_status: "in_stock", is_visible: true, is_featured: false, is_new: false, sort_order: (cache.storeProducts.length + 1) * 10 };
     var nextSort = p.sort_order || (cache.storeProducts.length + 1) * 10;
-    var gadgetStore = !!(window.AnaxxProductGadget && window.AnaxxProductGadget.storeIsGadget(store));
+    var storeEditor = window.AnaxxStoreEditorRegistry ? window.AnaxxStoreEditorRegistry.resolve(store) : null;
+    var gadgetStore = !!(storeEditor && storeEditor.id === "gadget-growth");
     openModal(isNew ? "Add product" : "Edit product",
       '<form id="product-form"><div id="product-alert" class="alert" style="display:none"></div>' +
+      (window.AnaxxStoreEditorRegistry ? window.AnaxxStoreEditorRegistry.contextMarkup(store) : "") +
       '<div class="field"><label>Product name</label><input id="pr-name" value="' + esc(p.name) + '" required placeholder="Shea body butter"></div>' +
       '<div class="field"><label>Description</label><textarea id="pr-desc" rows="4" placeholder="What it is, size, why they should buy">' + esc(p.description || "") + "</textarea></div>" +
       '<div class="two-col"><div class="field"><label>Price (' + esc(store.currency || "NGN") + ")</label><input id=\"pr-price\" type=\"number\" step=\"0.01\" min=\"0\" value=\"" + esc(p.price == null ? "" : p.price) + '" placeholder="4500"></div>' +
@@ -6476,13 +6478,16 @@
       return control.value || "";
     }
     function mountProductVariants(initial) {
-      var config = gadgetStore
-        ? { presets: window.AnaxxProductGadget.presetsForCategory(selectedProductCategory()) }
+      var presets = window.AnaxxStoreEditorRegistry
+        ? window.AnaxxStoreEditorRegistry.variationPresets(store, selectedProductCategory())
         : undefined;
+      var config = presets === undefined ? undefined : { presets: presets };
       return window.AnaxxProductVariants.mount("pr-variants-editor", initial || [], config);
     }
     var variantsEditor = mountProductVariants(p.variants || []);
-    var gadgetEditor = gadgetStore ? window.AnaxxProductGadget.mount("pr-gadget-editor", p) : null;
+    var gadgetEditor = gadgetStore && window.AnaxxStoreEditorRegistry
+      ? window.AnaxxStoreEditorRegistry.mountProductEditor(store, "pr-gadget-editor", p)
+      : null;
     var gallery = wireGallery("prg", productImages(p), function (file) {
       return uploadImage(file, "stores/" + (store.slug || "store"));
     });
@@ -6533,7 +6538,7 @@
         var gadgetMigrationWarning = "";
         if (gadgetEditor) {
           var gadget = gadgetEditor.get();
-          window.AnaxxProductGadget.fields.forEach(function (field) { row[field] = gadget[field]; });
+          window.AnaxxStoreEditorRegistry.productFields(store).forEach(function (field) { row[field] = gadget[field]; });
         }
         if (p.id) row.id = p.id;
         try {
@@ -6543,7 +6548,7 @@
           var missingGadgetColumn = /(?:could not find|column|schema cache).{0,120}\b(?:brand|model|sku|condition|warranty_text|authenticity_note|specs|compatible_models)\b|(?:brand|model|sku|condition|warranty_text|authenticity_note|specs|compatible_models).{0,120}\b(?:column|schema cache|does not exist|not exist)\b/i.test(saveMsg);
           if (!gadgetEditor || !missingGadgetColumn) throw saveErr;
           var retryRow = Object.assign({}, row);
-          window.AnaxxProductGadget.fields.forEach(function (field) { delete retryRow[field]; });
+          window.AnaxxStoreEditorRegistry.productFields(store).forEach(function (field) { delete retryRow[field]; });
           await saveRow("store_products", retryRow);
           gadgetMigrationWarning = " Gadget attributes were not saved because their database columns are missing. Apply supabase/migrations/20270102180000_gadget_product_attributes.sql, then reopen this product to save them.";
         }
