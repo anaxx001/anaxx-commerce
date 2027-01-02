@@ -44,3 +44,17 @@ describe("admin theme button contrast", () => {
     assert.match(themeCss, /color:var\(--ink\)!important/);
   });
 });
+
+
+describe("Navigation & Social mobile layout and theme readability", () => {
+  it("stacks navigation and social rows into mobile cards with usable actions", () => {
+    assert.match(themeCss, /#view-navigation \.panel-flush tbody tr[\s\S]*?display:grid/);
+    assert.match(themeCss, /#view-navigation \.panel-flush \.row-actions[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+    assert.match(themeCss, /@media\(max-width:380px\)/);
+  });
+
+  it("uses readable foreground tokens for content and muted text across themes", () => {
+    assert.match(themeCss, /\.main \.view :is\(h1,h2,h3,h4,p,small,label,strong,td,th,li,summary,\.hint,\.empty,\.stat-label,\.stat-note\)[\s\S]*?color:var\(--ink\)!important/);
+    assert.match(themeCss, /\.hint,.muted,.help-text,\.field small\)[\s\S]*?color:var\(--muted\)!important/);
+  });
+});
