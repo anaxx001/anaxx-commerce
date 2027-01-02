@@ -28,6 +28,19 @@ describe("admin module integration after Settings page split", () => {
     assert.doesNotMatch(adminCss, /\.admin-shell \.main thead\{display:none\}/);
   });
 
+  it("distinguishes an administrator access-check failure from a non-admin account", () => {
+    assert.match(admin, /if \(res\.error\) throw res\.error/);
+    assert.match(admin, /Administrator access could not be verified/);
+    assert.match(admin, /This account is not an administrator/);
+  });
+
+  it("retains all supported password recovery link flows", () => {
+    assert.match(admin, /exchangeCodeForSession/);
+    assert.match(admin, /verifyOtp\(\{ type: "recovery", token_hash:/);
+    assert.match(admin, /updateUser\(\{ password: newPw \}\)/);
+    assert.match(admin, /switchView\("settings-security"\)/);
+  });
+
   it("uses the dedicated Account & Security page after password recovery", () => {
     assert.match(admin, /currentView === "settings-security"/);
     assert.doesNotMatch(admin, /currentView === "settings"/);
