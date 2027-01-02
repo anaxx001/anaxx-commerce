@@ -6420,7 +6420,7 @@
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="pr-cancel">Cancel</button><button class="btn btn-primary">Save product</button></div></form>');
 
     $("#pr-cancel").addEventListener("click", closeModal);
-    var variantsEditor = window.AnaxxProductVariants.mount("pr-variants-editor", p.variants || []);
+    var variantsEditor = window.AnaxxProductVariants.mount("pr-variants-editor", p.variants || [], gadgetStore ? { presets: window.AnaxxProductGadget.variationPresets } : undefined);
     var gadgetEditor = gadgetStore ? window.AnaxxProductGadget.mount("pr-gadget-editor", p) : null;
     var gallery = wireGallery("prg", productImages(p), function (file) {
       return uploadImage(file, "stores/" + (store.slug || "store"));
