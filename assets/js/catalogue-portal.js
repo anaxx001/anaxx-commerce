@@ -47,11 +47,7 @@
     $("#product-price").value=p&&p.price!=null?p.price:"";
     $("#product-price-was").value=p&&p.price_was!=null?p.price_was:"";
     $("#product-stock").value=p?p.stock_status||"in_stock":"in_stock";
-    var d=p&&p.product_details||{};
-    $("#detail-size").value=d.size||"";
-    $("#detail-shade").value=d.shade||"";
-    $("#detail-ingredients").value=d.ingredients||"";
-    $("#detail-usage").value=d.usage||"";
+    renderTemplateFields(p);
     $("#product-client-note").value=p?p.client_response||"":"";
     $("#product-photos").value="";
     $("#catalogue-cancel-edit").hidden=!p;
