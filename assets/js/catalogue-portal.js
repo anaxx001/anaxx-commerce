@@ -3,7 +3,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]; }); };
   var token = (window.location.hash || "").replace(/^#/, "");
-  var state = { store:null, categories:[], submissions:[], db:null, editing:null, existingImages:[], newFiles:[], variantEditor:null, objectUrls:[], profile:null };
+  var state = { store:null, categories:[], submissions:[], db:null, editing:null, existingImages:[], newFiles:[], variantEditor:null, objectUrls:[], profile:null, baseProfile:null };
   var API = "";
   function showError(message) { var e=$("#catalogue-error");e.hidden=false;e.textContent=message;$("#catalogue-loading").hidden=true; }
   function formError(message) { var e=$("#catalogue-form-error");e.hidden=!message;e.textContent=message||""; }
@@ -62,6 +62,7 @@
     $("#product-price").value=p&&p.price!=null?p.price:"";
     $("#product-price-was").value=p&&p.price_was!=null?p.price_was:"";
     $("#product-stock").value=p?p.stock_status||"in_stock":"in_stock";
+    state.profile=window.AnaxxCatalogueSchemas.resolve(state.baseProfile.templateId,p?p.category:"");
     renderTemplateFields(p);
     $("#product-client-note").value=p?p.client_response||"":"";
     $("#product-photos").value="";
@@ -80,7 +81,7 @@
   }
   async function load() {
     var data=await api("load");
-    state.store=data.store;state.categories=data.categories||[];state.submissions=data.submissions||[];state.profile=window.AnaxxCatalogueSchemas.resolve(data.template_id||window.AnaxxCatalogueSchemas.templateFromTheme(data.store&&data.store.theme));
+    state.store=data.store;state.categories=data.categories||[];state.submissions=data.submissions||[];state.baseProfile=window.AnaxxCatalogueSchemas.resolve(data.template_id||window.AnaxxCatalogueSchemas.templateFromTheme(data.store&&data.store.theme));state.profile=state.baseProfile;
     renderTemplateFields(null);mountVariants([]);
     var base=state.profile.base||{};
     $("#product-name").closest(".field").querySelector("label").textContent=base.nameLabel||"Product name";
@@ -147,6 +148,14 @@
     state.db=window.AnaxxDB&&window.AnaxxDB.getClient();
     if(!state.db){showError("The secure upload service did not load. Refresh the page or contact Anaxx.");return;}
     $("#catalogue-product-form").addEventListener("submit",submit);
+    $("#product-category").addEventListener("change",function(){
+      var next=window.AnaxxCatalogueSchemas.resolve(state.baseProfile.templateId,this.value);
+      if(next.id===state.profile.id)return;
+      var current=state.variantEditor?state.variantEditor.get():[];
+      state.profile=next;
+      renderTemplateFields(state.editing);
+      mountVariants(current||[]);
+    });
     $("#catalogue-cancel-edit").addEventListener("click",function(){renderForm(null);});
     $("#catalogue-add-another").addEventListener("click",function(){renderForm(null);});
     $("#product-photos").addEventListener("change",function(){
