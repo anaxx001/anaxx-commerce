@@ -940,31 +940,61 @@ html[data-theme="dark"] a{color:var(--bronze-2)}
 /* one-tap publish state. Bronze for live, muted stone for draft.
    No green anywhere in the admin chrome. */
 .status-pill{
-  display:inline-flex;align-items:center;gap:7px;
-  min-height:34px;padding:0 12px;border-radius:999px;
-  border:1px solid var(--line-strong);background:var(--ivory-2);
-  color:var(--ink);font:inherit;font-size:.78rem;font-weight:800;
-  letter-spacing:.03em;cursor:pointer;white-space:nowrap;
-  transition:background .16s ease,border-color .16s ease,transform .16s ease;
+  display:inline-flex;align-items:center;gap:10px;
+  min-height:54px;min-width:172px;padding:7px 10px 7px 9px;
+  border-radius:18px;border:1px solid var(--line-strong);
+  background:var(--surface);color:var(--ink);font:inherit;
+  text-align:left;white-space:nowrap;cursor:pointer;
+  box-shadow:0 3px 10px rgba(35,29,20,.045),inset 0 1px 0 rgba(255,255,255,.48);
+  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;
 }
-.status-pill:hover{transform:translateY(-1px)}
+.status-pill:hover{transform:translateY(-1px);box-shadow:0 7px 16px rgba(35,29,20,.09)}
+.status-pill:active{transform:translateY(0)}
 .status-pill:disabled{opacity:.6;cursor:progress;transform:none}
-.status-pill .status-dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 7px}
-.status-pill .status-pill-hint{
-  font-weight:600;font-size:.7rem;letter-spacing:0;opacity:.72;text-transform:none;
+.status-pill-indicator{
+  display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;
+  border-radius:12px;background:var(--surface-2);border:1px solid var(--line);
+}
+.status-pill .status-dot{width:9px;height:9px;border-radius:50%;background:currentColor;flex:0 0 9px}
+.status-pill-copy{display:flex;flex:1 1 auto;min-width:0;flex-direction:column;gap:2px;line-height:1.15}
+.status-pill-copy strong{font-size:.82rem;font-weight:850;letter-spacing:.015em}
+.status-pill-copy small{font-size:.68rem;font-weight:600;letter-spacing:0;color:var(--muted)}
+.status-pill-action{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  min-height:29px;padding:0 9px;border-radius:999px;
+  border:1px solid currentColor;font-size:.66rem;font-weight:800;letter-spacing:.01em;
 }
 .status-pill.is-live{
-  background:linear-gradient(180deg,#F7E9C9,#F1DCAE);
-  border-color:var(--bronze-2);color:#6B4508;
+  background:linear-gradient(145deg,#FFF8E9,#F4E2BC);
+  border-color:#D4B477;color:#69470F;
 }
-.status-pill.is-live .status-dot{background:#B8791A;box-shadow:0 0 0 3px rgba(184,121,26,.18)}
-.status-pill.is-draft{
-  background:var(--ivory-2);border-color:var(--line-strong);color:var(--muted);
+.status-pill.is-live .status-pill-indicator{background:#F5E4C1;border-color:#E4C98F}
+.status-pill.is-live .status-dot{background:#B8791A;box-shadow:0 0 0 4px rgba(184,121,26,.13)}
+.status-pill.is-live .status-pill-copy small{color:#80632F}
+.status-pill.is-live .status-pill-action{background:rgba(255,255,255,.52);border-color:rgba(135,99,35,.28)}
+.status-pill.is-draft{background:var(--surface-2);border-color:var(--line-strong);color:var(--ink)}
+.status-pill.is-draft .status-pill-indicator{background:var(--ivory-2)}
+.status-pill.is-draft .status-dot{background:#9A9282;box-shadow:0 0 0 4px rgba(154,146,130,.13)}
+.status-pill.is-draft .status-pill-action{background:var(--surface);border-color:var(--line-strong);color:var(--muted)}
+.status-pill.is-archived{
+  min-width:0;min-height:46px;padding:6px 12px;cursor:default;
+  background:var(--surface-2);border-color:var(--line);color:var(--muted);
 }
-.status-pill.is-draft .status-dot{background:#9A9282}
-.status-pill:focus-visible{outline:2px solid var(--bronze-2);outline-offset:2px}
-html[data-theme="dark"] .status-pill.is-live{background:#2A2213;border-color:#6B5626;color:#F2DFB4}
-html[data-theme="dark"] .status-pill.is-draft{background:#1E1B15;border-color:#3E382C;color:#C4B99E}
+.status-pill.is-archived .status-pill-indicator{width:28px;height:28px;flex-basis:28px;border-radius:10px}
+.status-pill.is-archived .status-dot{background:#9A9282}
+.status-pill.is-archived .status-pill-copy strong{font-size:.76rem}
+.status-pill.is-archived .status-pill-copy small{font-size:.64rem}
+.status-pill:focus-visible{outline:2px solid var(--bronze-2);outline-offset:3px}
+html[data-theme="dark"] .status-pill{box-shadow:0 4px 14px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.04)}
+html[data-theme="dark"] .status-pill.is-live{background:linear-gradient(145deg,#302613,#241D11);border-color:#80632F;color:#F2DFB4}
+html[data-theme="dark"] .status-pill.is-live .status-pill-indicator{background:#3A2B15;border-color:#6B5626}
+html[data-theme="dark"] .status-pill.is-live .status-pill-copy small{color:#D2B77E}
+html[data-theme="dark"] .status-pill.is-live .status-pill-action{background:rgba(0,0,0,.16);border-color:rgba(226,190,126,.3)}
+html[data-theme="dark"] .status-pill.is-draft{background:#211E18;border-color:#4A4437;color:#E8E0CF}
+html[data-theme="dark"] .status-pill.is-draft .status-pill-indicator{background:#2B271F;border-color:#4A4437}
+html[data-theme="dark"] .status-pill.is-draft .status-pill-action{background:#191712;border-color:#514938;color:#C4B99E}
+html[data-theme="dark"] .status-pill.is-archived{background:#1E1B15;border-color:#3E382C;color:#C4B99E}
+html[data-theme="dark"] .status-pill.is-archived .status-pill-indicator{background:#29251C;border-color:#3E382C}
 
 /* copyable store link row inside an open store */
 .store-linkrow{
@@ -993,8 +1023,11 @@ html[data-theme="dark"] .store-linkrow{background:#181510;border-color:#4A463C}
 #store-preview-btn{font-weight:800}
 
 @media (max-width:719px){
-  .status-pill{min-height:44px;padding:0 14px;font-size:.8rem}
-  .status-pill .status-pill-hint{display:none}
+  .status-pill{min-height:52px;min-width:160px;padding:7px 9px;gap:8px}
+  .status-pill-indicator{width:31px;height:31px;flex-basis:31px}
+  .status-pill-copy strong{font-size:.79rem}
+  .status-pill-copy small{font-size:.65rem}
+  .status-pill-action{min-height:27px;padding:0 8px;font-size:.63rem}
   .store-linkrow{padding:12px}
   .store-link-controls{flex-wrap:wrap}
   .store-link-controls input{flex:1 1 100%;min-height:44px;font-size:.76rem}
