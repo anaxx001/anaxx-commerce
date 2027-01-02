@@ -46,6 +46,7 @@ describe("page-scoped admin Settings saves", () => {
   });
 
   it("does not silently present failed data loads as empty or published content", () => {
+    assert.match(source, /saved\\.data\\.length !== updates\\.length/);
     assert.match(source, /if \(res\.error\) throw res\.error/);
     assert.match(source, /button\.disabled = !settingsLoaded/);
     assert.match(source, /Some admin data could not be loaded/);
@@ -71,7 +72,7 @@ describe("page-scoped admin Settings saves", () => {
 
   it("writes the selected page's update batch and only builds offers on the offers page", () => {
     assert.ok(source.includes("var settingsKeys = settingsKeysForView(currentView)"));
-    assert.ok(source.includes('db.from("site_settings").upsert(updates, { onConflict: "key" })'));
+    assert.ok(source.includes('db.from("site_settings").upsert(updates, { onConflict: "key" }).select("key")'));
     assert.match(source, /if \(currentView === "settings-offers"\) \{[\s\S]*?buildOfferSchedule\(\)/);
     assert.doesNotMatch(source, /for \(var k in map\)/);
   });
