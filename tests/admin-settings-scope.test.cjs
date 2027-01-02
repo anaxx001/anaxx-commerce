@@ -28,7 +28,7 @@ describe("page-scoped admin Settings saves", () => {
       "settings-founder": [
         "founder_studio_line", "about_clients_title", "about_clients_body",
         "founder_image_url", "founder_image_alt", "founder_name",
-        "founder_role", "founder_bio", "about_title", "about_body",
+        "founder_role", "founder_bio", "founder_social_links", "about_title", "about_body",
         "about_mission"
       ],
       "settings-contact": ["whatsapp_number", "email", "address"],

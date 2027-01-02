@@ -1161,7 +1161,9 @@
     }); });
     var socEl = $("#social-list");
     socEl.innerHTML = cache.socials.length ? cache.socials.map(function (s, i) {
-      return "<tr><td><strong>" + esc(s.platform) + '</strong> → ' + esc(s.url) + "</td><td>" + statusBadge(s.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
+      var platform = String(s.platform || "").toLowerCase();
+      var socialLabel = ({ linkedin: "LinkedIn", "facebook-page": "Facebook · Official Page", "facebook-profile": "Facebook · Personal Profile (Founder section)", tiktok: "TikTok", x: "X", whatsapp: "WhatsApp" })[platform] || s.platform;
+      return "<tr><td><strong>" + esc(socialLabel) + '</strong> → ' + esc(s.url) + "</td><td>" + statusBadge(s.status) + '</td><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="up" data-i="' + i + '">↑</button><button class="btn btn-ghost btn-sm" data-act="down" data-i="' + i + '">↓</button><button class="btn btn-outline btn-sm" data-act="edit" data-i="' + i + '">Edit</button><button class="btn btn-ghost btn-sm" data-act="status" data-i="' + i + '">Publish/Draft</button><button class="btn btn-danger btn-sm" data-act="del" data-i="' + i + '">Delete</button></div></td></tr>';
     }).join("") : '<tr><td colspan="3">No social links.</td></tr>';
     $$("button[data-act]", socEl).forEach(function (b) { b.addEventListener("click", async function () {
       var i = +b.getAttribute("data-i"), act = b.getAttribute("data-act"), s = cache.socials[i];
@@ -1198,7 +1200,7 @@
       platformKey = "custom";
     }
     var customPlatform = platformKey === "custom" ? rawPlatform : "";
-    openModal(s.id ? "Edit social link" : "Add social link", '<form id="sc-form"><div class="field"><label for="sc-p">Social profile *</label><select id="sc-p" required><option value="linkedin"' + (platformKey === "linkedin" ? " selected" : "") + '>LinkedIn profile</option><option value="facebook-page"' + (platformKey === "facebook-page" ? " selected" : "") + '>Facebook Page</option><option value="facebook-profile"' + (platformKey === "facebook-profile" ? " selected" : "") + '>Facebook personal profile</option><option value="tiktok"' + (platformKey === "tiktok" ? " selected" : "") + '>TikTok</option><option value="x"' + (platformKey === "x" ? " selected" : "") + '>X</option><option value="custom"' + (platformKey === "custom" ? " selected" : "") + '>Other social link</option></select></div><div class="field" id="sc-custom-wrap"' + (platformKey === "custom" ? "" : ' hidden') + '><label for="sc-custom">Platform name *</label><input id="sc-custom" value="' + esc(customPlatform) + '" placeholder="Enter platform name"' + (platformKey === "custom" ? " required" : "") + '></div><div class="field"><label for="sc-u">Profile or page URL *</label><input id="sc-u" type="url" inputmode="url" autocomplete="url" required value="' + esc(s.url) + '" placeholder="https://…"><p class="hint">Paste the full public link to the exact profile or page.</p></div><div class="field"><label for="sc-s">Status</label><select id="sc-s"><option value="published"' + (s.status === "published" ? " selected" : "") + '>Published</option><option value="draft"' + (s.status === "draft" ? " selected" : "") + '>Draft</option></select></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="sc-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
+    openModal(s.id ? "Edit social link" : "Add social link", '<form id="sc-form"><div class="field"><label for="sc-p">Social profile *</label><select id="sc-p" required><option value="linkedin"' + (platformKey === "linkedin" ? " selected" : "") + '>LinkedIn profile</option><option value="facebook-page"' + (platformKey === "facebook-page" ? " selected" : "") + '>Facebook Page</option><option value="facebook-profile"' + (platformKey === "facebook-profile" ? " selected" : "") + '>Facebook personal profile · Founder section</option><option value="tiktok"' + (platformKey === "tiktok" ? " selected" : "") + '>TikTok</option><option value="x"' + (platformKey === "x" ? " selected" : "") + '>X</option><option value="custom"' + (platformKey === "custom" ? " selected" : "") + '>Other social link</option></select></div><div class="field" id="sc-custom-wrap"' + (platformKey === "custom" ? "" : ' hidden') + '><label for="sc-custom">Platform name *</label><input id="sc-custom" value="' + esc(customPlatform) + '" placeholder="Enter platform name"' + (platformKey === "custom" ? " required" : "") + '></div><div class="field"><label for="sc-u">Profile or page URL *</label><input id="sc-u" type="url" inputmode="url" autocomplete="url" required value="' + esc(s.url) + '" placeholder="https://…"><p class="hint">Use official Anaxx accounts here. Personal profiles belong under Settings → Founder &amp; About; existing Facebook personal-profile entries are automatically displayed in the founder section.</p></div><div class="field"><label for="sc-s">Status</label><select id="sc-s"><option value="published"' + (s.status === "published" ? " selected" : "") + '>Published</option><option value="draft"' + (s.status === "draft" ? " selected" : "") + '>Draft</option></select></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="sc-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
     $("#sc-cancel").addEventListener("click", closeModal);
     $("#sc-p").addEventListener("change", function () {
       var custom = this.value === "custom";
@@ -2003,6 +2005,15 @@
       var el = $(sel); if (el) el.value = heroExtra[sel] || "";
     });
     renderFounderPreview(s.founder_image_url || "");
+    var founderLinks = [];
+    try { founderLinks = JSON.parse(s.founder_social_links || "[]"); } catch (_) { founderLinks = []; }
+    if (!Array.isArray(founderLinks)) founderLinks = [];
+    var founderLinkMap = {};
+    founderLinks.forEach(function (link) { if (link && link.platform) founderLinkMap[link.platform] = link.url || ""; });
+    $("#set-founder-linkedin").value = founderLinkMap.linkedin || "";
+    $("#set-founder-facebook").value = founderLinkMap["facebook-profile"] || "";
+    $("#set-founder-x").value = founderLinkMap.x || "";
+    $("#set-founder-tiktok").value = founderLinkMap.tiktok || "";
     $("#set-about-title").value = s.about_title || "";
     $("#set-about-body").value = s.about_body || "";
     $("#set-mission").value = s.about_mission || "";
@@ -2164,7 +2175,7 @@
       "settings-founder": [
         "founder_studio_line", "about_clients_title", "about_clients_body",
         "founder_image_url", "founder_image_alt", "founder_name",
-        "founder_role", "founder_bio", "about_title", "about_body",
+        "founder_role", "founder_bio", "founder_social_links", "about_title", "about_body",
         "about_mission"
       ],
       "settings-contact": ["whatsapp_number", "email", "address"],
@@ -2198,6 +2209,12 @@
       about_clients_title: $("#set-clients-title").value, about_clients_body: $("#set-clients-body").value,
       founder_image_url: $("#set-founder-img").value, founder_image_alt: $("#set-founder-alt").value,
       founder_name: $("#set-founder-name").value, founder_role: $("#set-founder-role").value, founder_bio: $("#set-founder-bio").value,
+      founder_social_links: JSON.stringify([
+        { platform: "linkedin", url: $("#set-founder-linkedin").value.trim() },
+        { platform: "facebook-profile", url: $("#set-founder-facebook").value.trim() },
+        { platform: "x", url: $("#set-founder-x").value.trim() },
+        { platform: "tiktok", url: $("#set-founder-tiktok").value.trim() }
+      ].filter(function (link) { return !!link.url; })),
       about_title: $("#set-about-title").value, about_body: $("#set-about-body").value, about_mission: $("#set-mission").value,
       whatsapp_number: $("#set-whatsapp").value, email: $("#set-email").value, address: $("#set-address").value,
       seo_title: $("#set-seo-title").value, seo_description: $("#set-seo-desc").value,
@@ -2210,6 +2227,14 @@
       button_style: $("#set-button-style").value, heading_font: $("#set-heading-font").value,
       body_font: $("#set-body-font").value, border_radius: String(radiusValue)
     };
+    if (currentView === "settings-founder") {
+      ["#set-founder-linkedin", "#set-founder-facebook", "#set-founder-x", "#set-founder-tiktok"].forEach(function (selector) {
+        var value = $(selector).value.trim();
+        if (!value) return;
+        var parsed = new URL(value);
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error("Founder social links must use a valid http or https URL.");
+      });
+    }
     var settingsKeys = settingsKeysForView(currentView);
     if (!settingsKeys.length) throw new Error("Open a Settings page before saving.");
 
