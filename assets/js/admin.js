@@ -247,8 +247,16 @@
     db.auth.onAuthStateChange(async function (event, sess) {
       if (recoveryMode) return;
       if (sess && sess.user) {
-        if (await checkAdmin(sess.user.id)) { user = sess.user; showApp(); loadAll(); }
-        else showLogin();
+        try {
+          if (await checkAdmin(sess.user.id)) { user = sess.user; showApp(); loadAll(); }
+          else { user = null; showLogin(); }
+        } catch (adminError) {
+          user = null;
+          showLogin();
+          $("#login-alert").className = "alert alert-warn";
+          $("#login-alert").textContent = "Administrator access could not be verified. Check the connection and try again.";
+          $("#login-alert").style.display = "";
+        }
       } else { user = null; showLogin(); }
     });
 
@@ -259,7 +267,16 @@
       var res = await db.auth.signInWithPassword({ email: email, password: password });
       $("#login-btn").disabled = false; $("#login-btn").textContent = "Sign in";
       if (res.error) { $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = res.error.message; $("#login-alert").style.display = ""; return; }
-      if (!(await checkAdmin(res.data.user.id))) {
+      var adminAllowed = false;
+      try { adminAllowed = await checkAdmin(res.data.user.id); }
+      catch (adminError) {
+        await db.auth.signOut();
+        $("#login-alert").className = "alert alert-warn";
+        $("#login-alert").textContent = "Administrator access could not be verified. Check the connection and try again.";
+        $("#login-alert").style.display = "";
+        return;
+      }
+      if (!adminAllowed) {
         await db.auth.signOut();
         $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = "This account is not an administrator."; $("#login-alert").style.display = "";
       }
