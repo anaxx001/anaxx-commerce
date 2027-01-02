@@ -47,7 +47,8 @@ describe("Gadget product editor integration", () => {
     assert.match(admin, /\(gadgetStore \? '<div id="pr-gadget-editor"><\/div>' : ''\)/);
     assert.match(admin, /var gadgetEditor = gadgetStore \? window\.AnaxxProductGadget\.mount\("pr-gadget-editor", p\) : null;/);
     assert.match(admin, /window\.AnaxxProductGadget\.fields\.forEach\(function \(field\) \{ row\[field\] = gadget\[field\]; \}\)/);
-    assert.match(admin, /window\.AnaxxProductVariants\.mount\("pr-variants-editor", p\.variants \|\| \[\], gadgetStore \? \{ presets: window\.AnaxxProductGadget\.variationPresets \} : undefined\)/);
+    assert.match(admin, /var variantsEditor = mountProductVariants\(p\.variants \|\| \[\]\)/);
+    assert.match(admin, /presetsForCategory\(selectedProductCategory\(\)\)/);
     assert.doesNotMatch(admin, /AnaxxProductGadget\.mount\("pr-gadget-editor", p\) : window\.AnaxxProductGadget\.mount/);
   });
 
