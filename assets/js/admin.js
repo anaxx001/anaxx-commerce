@@ -263,9 +263,20 @@
     $("#login-form").addEventListener("submit", async function (e) {
       e.preventDefault();
       var email = $("#login-email").value.trim(), password = $("#login-password").value;
-      $("#login-btn").disabled = true; $("#login-btn").textContent = "Signing in…";
-      var res = await db.auth.signInWithPassword({ email: email, password: password });
-      $("#login-btn").disabled = false; $("#login-btn").textContent = "Sign in";
+      var loginButton = $("#login-btn");
+      loginButton.disabled = true; loginButton.textContent = "Signing in…";
+      var res;
+      try {
+        res = await db.auth.signInWithPassword({ email: email, password: password });
+      } catch (signInError) {
+        $("#login-alert").className = "alert alert-warn";
+        $("#login-alert").textContent = "Sign-in could not reach the authentication service. Check your connection and try again.";
+        $("#login-alert").style.display = "";
+        return;
+      } finally {
+        loginButton.disabled = false;
+        loginButton.textContent = "Sign in";
+      }
       if (res.error) { $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = res.error.message; $("#login-alert").style.display = ""; return; }
       var adminAllowed = false;
       try { adminAllowed = await checkAdmin(res.data.user.id); }
@@ -285,16 +296,21 @@
     $("#logout-btn").addEventListener("click", async function () {
       try { sessionStorage.removeItem("anaxx-recovery"); } catch (e) {}
       recoveryMode = false;
-      await db.auth.signOut(); toast("Signed out.");
+      try { await db.auth.signOut(); toast("Signed out."); } catch (signOutError) { toast("Could not sign out. Check the connection and try again."); }
     });
 
     $("#forgot-link").addEventListener("click", async function (e) {
       e.preventDefault();
       var email = $("#login-email").value.trim();
       if (!email) { $("#login-alert").className = "alert alert-warn"; $("#login-alert").textContent = "Enter your admin email above, then click “Forgot password?” again."; $("#login-alert").style.display = ""; return; }
-      var res = await db.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
-      if (res.error) { $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = res.error.message; }
-      else { $("#login-alert").className = "alert alert-ok"; $("#login-alert").textContent = "Password reset email sent. Check your inbox."; }
+      try {
+        var res = await db.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
+        if (res.error) { $("#login-alert").className = "alert alert-error"; $("#login-alert").textContent = res.error.message; }
+        else { $("#login-alert").className = "alert alert-ok"; $("#login-alert").textContent = "Password reset email sent. Check your inbox."; }
+      } catch (resetError) {
+        $("#login-alert").className = "alert alert-warn";
+        $("#login-alert").textContent = "The password reset request could not reach the authentication service. Check the connection and try again.";
+      }
       $("#login-alert").style.display = "";
     });
   }
