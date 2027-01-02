@@ -33,7 +33,22 @@
     });});
   }
   function mountVariants(initial) {
-    state.variantEditor = window.AnaxxProductVariants ? window.AnaxxProductVariants.mount("catalogue-variants-editor",initial||[]) : null;
+    state.variantEditor = window.AnaxxProductVariants ? window.AnaxxProductVariants.mount("catalogue-variants-editor",initial||[],{presets:state.profile&&state.profile.presets}) : null;
+  }
+  function renderTemplateFields(product) {
+    var host=$("#catalogue-template-fields"), details=product&&product.product_details||{}, profile=state.profile;
+    if(!host||!profile)return;
+    host.innerHTML='<div class="catalogue-detail-box catalogue-profile-fields">'+profile.groups.map(function(group,index){
+      return '<section class="catalogue-field-group"><div class="catalogue-section-heading"><div><p class="catalogue-kicker">Store-specific details</p><h3>'+esc(group.title)+'</h3><p class="hint">'+esc(group.description||"")+'</p></div><span class="catalogue-group-index">'+String(index+1).padStart(2,"0")+'</span></div><div class="catalogue-field-grid">'+group.fields.map(function(field){
+        var value=details[field.key]||"",control="";
+        if(field.type==="textarea")control='<textarea data-detail-key="'+esc(field.key)+'" rows="3" maxlength="1800" placeholder="'+esc(field.placeholder||"")+'">'+esc(value)+'</textarea>';
+        else if(field.type==="select")control='<select data-detail-key="'+esc(field.key)+'"><option value="">Choose if applicable</option>'+(field.options||[]).map(function(option){return '<option value="'+esc(option)+'"'+(value===option?" selected":"")+'>'+esc(option)+'</option>';}).join("")+'</select>';
+        else control='<input data-detail-key="'+esc(field.key)+'" maxlength="180" value="'+esc(value)+'" placeholder="'+esc(field.placeholder||"")+'">';
+        return '<div class="field catalogue-dynamic-field"><label>'+esc(field.label)+'</label>'+control+(field.hint?'<span class="hint">'+esc(field.hint)+'</span>':"")+'</div>';
+      }).join("")+'</div></section>';
+    }).join("")+'</div>';
+    $("#catalogue-profile-banner").innerHTML='<div class="catalogue-profile-mark" aria-hidden="true">'+(profile.id==="hair"?"H":profile.id==="beauty"?"B":profile.id==="gadget"?"G":profile.id==="fashion"?"F":profile.id==="food"?"F":profile.id==="service"?"S":"A")+'</div><div><span class="catalogue-kicker">Detected store template</span><strong>'+esc(profile.label)+'</strong><p>'+esc(profile.description)+'</p></div><span class="catalogue-profile-tag">'+(profile.supported?"Tailored fields":"Flexible fields")+'</span>';
+    $("#catalogue-variation-guidance").textContent=profile.variationGuidance||"Add selectable options customers can choose, such as sizes, colours, service levels or other genuine choices. Only add price adjustments when the price really changes.";
   }
   function renderForm(p) {
     state.editing=p||null;
