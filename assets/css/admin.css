@@ -1293,15 +1293,15 @@ html[data-theme="dark"] .doc-type{background:#181510;border-color:#4A463C}
   /* Keep table headers and column relationships visible on phones.
      Every admin table has a horizontal-scroll wrapper; stacking rows here
      hid the headers and left cells without data-labels ambiguous. */
-  .main table{display:table;width:100%;min-width:600px}
-  .main thead{display:table-header-group}
-  .main tbody{display:table-row-group}
-  .main tbody tr{display:table-row;padding:0;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}
-  .main tbody tr:last-child{margin-bottom:0}
-  .main tbody td{display:table-cell;padding:11px 10px;border-bottom:1px solid var(--line);font-size:.84rem;overflow-wrap:anywhere}
-  .main tbody td+td{margin-top:0}
-  .main tbody td::before{display:none}
-  .main tbody td[colspan]{text-align:left;padding:10px}
+  .admin-shell .main table{display:table;width:100%;min-width:600px}
+  .admin-shell .main thead{display:table-header-group}
+  .admin-shell .main tbody{display:table-row-group}
+  .admin-shell .main tbody tr{display:table-row;padding:0;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+  .admin-shell .main tbody tr:last-child{margin-bottom:0}
+  .admin-shell .main tbody td{display:table-cell;padding:11px 10px;border-bottom:1px solid var(--line);font-size:.84rem;overflow-wrap:anywhere}
+  .admin-shell .main tbody td+td{margin-top:0}
+  .admin-shell .main tbody td::before{display:none}
+  .admin-shell .main tbody td[colspan]{text-align:left;padding:10px}
 
   /* product actions: 2-up grid, every control reachable by thumb */
   .row-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
