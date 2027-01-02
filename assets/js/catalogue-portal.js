@@ -81,7 +81,8 @@
   async function load() {
     var data=await api("load");
     state.store=data.store;state.categories=data.categories||[];state.submissions=data.submissions||[];state.profile=window.AnaxxCatalogueSchemas.resolve(data.template_id||window.AnaxxCatalogueSchemas.templateFromTheme(data.store&&data.store.theme));
-    $("#catalogue-store-name").textContent=state.store.name;\n    $("#catalogue-form-subtitle").textContent="Add the details customers need for "+state.profile.label.toLowerCase()+". The fields below are tailored to this store.";
+    $("#catalogue-store-name").textContent=state.store.name;
+    $("#catalogue-form-subtitle").textContent="Add the details customers need for "+state.profile.label.toLowerCase()+". The fields below are tailored to this store.";
     $("#catalogue-currency").textContent=state.store.currency;
     $("#product-currency").textContent=state.store.currency;
     $("#product-category").innerHTML='<option value="">Choose a category</option>'+state.categories.map(function(c){return '<option value="'+esc(c.name)+'">'+esc(c.name)+'</option>';}).join("");
@@ -116,7 +117,8 @@
     try {
       payload=readForm();
       if(payload.product_name.length<2)throw new Error("Enter the product name.");
-      if(!payload.category)throw new Error("Choose a product category.");\n      var missing=Array.prototype.slice.call(document.querySelectorAll("[data-detail-key][required]")).find(function(el){return !String(el.value||"").trim();});if(missing)throw new Error("Complete "+(missing.closest(".field").querySelector("label").textContent||"the required store-specific field")+".");
+      if(!payload.category)throw new Error("Choose a product category.");
+      var missing=Array.prototype.slice.call(document.querySelectorAll("[data-detail-key][required]")).find(function(el){return !String(el.value||"").trim();});if(missing)throw new Error("Complete "+(missing.closest(".field").querySelector("label").textContent||"the required store-specific field")+".");
       if(payload.image_upload_ids.length+state.newFiles.length<1)throw new Error("Add at least one product photo.");
       if(payload.image_upload_ids.length+state.newFiles.length>6)throw new Error("A product can have up to six photos.");
       for(var i=0;i<state.newFiles.length;i++){
