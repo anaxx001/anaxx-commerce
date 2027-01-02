@@ -43,8 +43,8 @@ describe("founder and company social placement", () => {
   });
 
   it("routes Facebook personal profiles to the founder area, not the company footer", () => {
-    assert.match(publicJs, /function renderFounderSocials\\(raw\\)/);
-    assert.match(publicJs, /socialPlatformKey\\(item.platform\\) !== "facebook-profile"/);
+    assert.ok(publicJs.includes("function renderFounderSocials(raw)"));
+    assert.ok(publicJs.includes('socialPlatformKey(item.platform) !== "facebook-profile"'));
     assert.match(publicJs, /Facebook · Personal Profile/);
   });
 
