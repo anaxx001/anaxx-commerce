@@ -176,7 +176,8 @@ async function handle(body: any) {
     const price = body.price === "" || body.price == null ? null : Number(body.price);
     const priceWas = body.price_was === "" || body.price_was == null ? null : Number(body.price_was);
     const stock = cleanText(body.stock_status, 30) || "in_stock";
-    const details = safeDetails(body.product_details);\n    details._template_id = templateIdFromTheme(store.theme);
+    const details = safeDetails(body.product_details);
+    details._template_id = templateIdFromTheme(store.theme);
     const variants = safeVariants(body.variants);
     const imageIds = Array.isArray(body.image_upload_ids) ? body.image_upload_ids : [];
     if (name.length < 2 || !category) throw new Error("Enter a product name and choose a category.");
