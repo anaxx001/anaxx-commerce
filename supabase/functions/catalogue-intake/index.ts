@@ -65,14 +65,25 @@ function safeVariants(input: unknown) {
     };
   });
 }
+function templateIdFromTheme(theme: unknown) {
+  if (typeof theme !== "string") return "generic";
+  try {
+    const parsed = JSON.parse(theme);
+    return typeof parsed?.template === "string" ? parsed.template.slice(0, 80) : "generic";
+  } catch { return "generic"; }
+}
 function safeDetails(input: unknown) {
   const d = (input && typeof input === "object" && !Array.isArray(input)) ? input as Record<string, unknown> : {};
-  return {
-    size: cleanText(d.size, 100),
-    shade: cleanText(d.shade, 120),
-    ingredients: cleanText(d.ingredients, 1200),
-    usage: cleanText(d.usage, 800)
-  };
+  const out: Record<string,string> = {};
+  const keys = Object.keys(d);
+  if (keys.length > 25) throw new Error("There are too many product detail fields.");
+  for (const key of keys) {
+    if (!/^_[a-z_]+$|^[a-z][a-z0-9_]{0,59}$/.test(key)) continue;
+    if (typeof d[key] !== "string") continue;
+    const value = cleanText(d[key], key === "ingredients" ? 1800 : 1200);
+    if (value) out[key] = value;
+  }
+  return out;
 }
 async function getAccess(token: unknown) {
   if (typeof token !== "string" || !/^[A-Za-z0-9_-]{40,80}$/.test(token)) throw new Error("This product submission link is invalid or has expired.");
@@ -82,7 +93,7 @@ async function getAccess(token: unknown) {
     .eq("token_hash", token_hash).is("revoked_at", null).gt("expires_at", new Date().toISOString()).maybeSingle();
   if (error || !data) throw new Error("This product submission link is invalid or has expired. Ask Anaxx for a fresh link.");
   const { data: store, error: storeError } = await db.from("stores")
-    .select("id,name,currency,status").eq("id", data.store_id).maybeSingle();
+    .select("id,name,currency,status,theme").eq("id", data.store_id).maybeSingle();
   if (storeError || !store) throw new Error("This store is not available for product submissions.");
   await db.from("client_catalogue_access").update({ last_used_at: new Date().toISOString() }).eq("id", data.id);
   return { access: data, store };
@@ -130,7 +141,7 @@ async function handle(body: any) {
       }
       rows.push({ ...item, images });
     }
-    return { store: { name: store.name, currency: store.currency || "NGN" }, categories: categories || [], submissions: rows };
+    return { store: { name: store.name, currency: store.currency || "NGN" }, template_id: templateIdFromTheme(store.theme), categories: categories || [], submissions: rows };
   }
 
   if (action === "upload-url") {
@@ -165,7 +176,7 @@ async function handle(body: any) {
     const price = body.price === "" || body.price == null ? null : Number(body.price);
     const priceWas = body.price_was === "" || body.price_was == null ? null : Number(body.price_was);
     const stock = cleanText(body.stock_status, 30) || "in_stock";
-    const details = safeDetails(body.product_details);
+    const details = safeDetails(body.product_details);\n    details._template_id = templateIdFromTheme(store.theme);
     const variants = safeVariants(body.variants);
     const imageIds = Array.isArray(body.image_upload_ids) ? body.image_upload_ids : [];
     if (name.length < 2 || !category) throw new Error("Enter a product name and choose a category.");
