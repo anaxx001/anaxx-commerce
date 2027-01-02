@@ -127,3 +127,37 @@ describe("editable decorative images", () => {
     assert.equal(vm.runInContext('decorativeImagesBlock("wig", {})', context), "");
   });
 });
+
+
+describe("new storefront creation is Growth-only", () => {
+  it("offers only Growth templates while leaving existing-store template settings separate", () => {
+    const ctx = {
+      esc: (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"),
+      TEMPLATE_STANDARD_LABELS: { create: "Standard (no template)" },
+      STORE_TEMPLATES: [
+        { id: "wig-starter", label: "Wig Starter", minTier: "starter" },
+        { id: "wig-growth", label: "Wig Growth", minTier: "growth" },
+        { id: "skin-growth", label: "Skin Growth", minTier: "growth" }
+      ]
+    };
+    vm.createContext(ctx);
+    vm.runInContext(declaration("growthTemplateSelect"), ctx);
+    const html = vm.runInContext('growthTemplateSelect("sc-template", null, "Standard (no template)")', ctx);
+    assert.match(html, /wig-growth/);
+    assert.match(html, /skin-growth/);
+    assert.doesNotMatch(html, /wig-starter/);
+  });
+
+  it("locks the new-store form to Growth and persists Growth regardless of intake preference", () => {
+    assert.match(source, /growthTemplateSelect\("sc-template", null, TEMPLATE_STANDARD_LABELS\.create\)/);
+    assert.match(source, /id="sc-tier" value="growth" readonly/);
+    assert.match(source, /\$\("#sc-tier"\)\.value = "growth";/);
+    assert.match(source, /tier: "growth",/);
+    assert.doesNotMatch(source, /tier: templateTierFor\(tpl, \$\("#sc-tier"\)\.value\) \|\| "starter"/);
+  });
+
+  it("does not remove Starter templates from the existing-store template picker", () => {
+    assert.match(source, /function templateSelect\(id, current, standardLabel\)/);
+    assert.match(source, /STORE_TEMPLATES\.forEach\(function \(t\)/);
+  });
+});
