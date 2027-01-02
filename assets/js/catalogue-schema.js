@@ -132,7 +132,16 @@ var aliases={
   food:"food","food-growth":"food","bakery":"food","restaurant":"food","catering":"food","consumables":"food",
   service:"service","services":"service","service-growth":"service","services-growth":"service","bookings":"service","booking":"service","booking-growth":"service","bookings-growth":"service","booking-services":"service","service-booking":"service","appointments":"service","appointments-growth":"service"
 };
-function resolve(templateId){var key=String(templateId||"").trim().toLowerCase();var id=aliases[key];if(!id){if(/wig|hair/.test(key))id="hair";else if(/skin|beauty|cosmetic/.test(key))id="beauty";else if(/gadget|electronic|device/.test(key))id="gadget";else if(/fashion|clothing|apparel|accessor/.test(key))id="fashion";else if(/food|bakery|restaurant|catering|consumable/.test(key))id="food";else if(/service|booking|appointment/.test(key))id="service";else id="generic";}return Object.assign({templateId:key||"generic",supported:id!=="generic"},profiles[id]);}
+function resolve(templateId,categoryName){var key=String(templateId||"").trim().toLowerCase();var id=aliases[key];if(!id){if(/wig|hair/.test(key))id="hair";else if(/skin|beauty|cosmetic/.test(key))id="beauty";else if(/gadget|electronic|device/.test(key))id="gadget";else if(/fashion|clothing|apparel|accessor/.test(key))id="fashion";else if(/food|bakery|restaurant|catering|consumable/.test(key))id="food";else if(/service|booking|appointment/.test(key))id="service";else id="generic";}
+var category=String(categoryName||"").trim().toLowerCase(),categoryId=null;
+if(/wig|hair|lace|bundle|closure|extension|weave/.test(category))categoryId="hair";
+else if(/skin|beauty|cosmetic|lip|gloss|balm|scrub|eyeliner|makeup|serum|cream|toner|lotion/.test(category))categoryId="beauty";
+else if(/gadget|electronic|phone|laptop|computer|device/.test(category))categoryId="gadget";
+else if(/fashion|clothing|apparel|shoe|dress|bag|jewel|accessor/.test(category))categoryId="fashion";
+else if(/food|bakery|cake|meal|drink|snack|beverage|catering/.test(category))categoryId="food";
+else if(/service|booking|appointment|consultation/.test(category))categoryId="service";
+if(categoryId&&id!=="service"&&(id==="generic"||id===categoryId||(id==="hair"&&categoryId==="beauty")||(id==="beauty"&&categoryId==="hair")))id=categoryId;
+return Object.assign({templateId:key||"generic",supported:id!=="generic"},profiles[id]);}
 function templateFromTheme(theme){var data=theme;if(typeof data==="string"){try{data=JSON.parse(data);}catch(e){data={};}}return data&&typeof data==="object"?(data.template||data.template_id||"generic"):"generic";}
 function labelForKey(key){return String(key||"").replace(/^_/,"").replace(/_/g," ").replace(/\b\w/g,function(c){return c.toUpperCase();});}
 root.AnaxxCatalogueSchemas={resolve:resolve,templateFromTheme:templateFromTheme,labelForKey:labelForKey};
