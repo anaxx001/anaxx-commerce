@@ -2313,3 +2313,52 @@ html[data-theme="dark"] .admin-shell .panel-head{background:rgba(24,21,16,.72)!i
     grid-template-columns:minmax(0,1fr);
   }
 }
+
+
+/* Native touch scrolling across the admin workspace.
+   Long tables previously became capped, nested vertical scrollers on phones;
+   this made ordinary page scrolling feel like it was sticking. Let the page
+   own vertical movement on touch devices while preserving horizontal table
+   panning and the independently scrollable sidebar. */
+@media(max-width:1023px){
+  html{
+    overscroll-behavior-y:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  body{
+    min-height:100%;
+    overscroll-behavior-y:auto;
+  }
+  .admin-shell{
+    height:auto;
+    min-height:100vh;
+    min-height:100svh;
+    overflow:visible;
+  }
+  .admin-shell .main,
+  .admin-shell .main .view{
+    min-height:0;
+    overflow:visible;
+    overscroll-behavior-y:auto;
+  }
+  .admin-shell .main{
+    -webkit-overflow-scrolling:touch;
+    padding-bottom:calc(110px + env(safe-area-inset-bottom,0px));
+  }
+  .admin-shell .table-wrap,
+  .admin-shell .table-scroll{
+    max-height:none;
+    overscroll-behavior:auto;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-x pan-y;
+  }
+  .admin-shell .sidebar-scroll{
+    overscroll-behavior-y:auto;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+  }
+  .admin-shell .care-thread{
+    overscroll-behavior:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+}
