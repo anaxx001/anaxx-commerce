@@ -401,9 +401,14 @@
       + cache.portfolio.filter(function (x) { return x.status === "draft"; }).length
       + cache.pricing.filter(function (x) { return x.status === "draft"; }).length
       + cache.sections.filter(function (x) { return x.status === "draft"; }).length;
-    $("#content-status").innerHTML = drafts > 0
-      ? '<span class="badge badge-draft">● ' + drafts + " draft item(s) unpublished</span>"
-      : '<span class="badge badge-published">● All content published</span>';
+    var contentUnavailable = ["Services", "Portfolio", "Pricing", "Website sections"].some(function (label) {
+      return (cache.loadErrors || []).indexOf(label) >= 0;
+    });
+    $("#content-status").innerHTML = contentUnavailable
+      ? '<span class="badge badge-draft">● Content status unavailable</span>'
+      : drafts > 0
+        ? '<span class="badge badge-draft">● ' + drafts + " draft item(s) unpublished</span>"
+        : '<span class="badge badge-published">● All content published</span>';
     var recent = cache.enquiries.slice(0, 5);
     $("#recent-enquiries").innerHTML = (cache.loadErrors || []).indexOf("Enquiries") >= 0 ? '<tr><td colspan="4">Enquiries could not be loaded. Reload the admin console to try again.</td></tr>' : recent.length ? recent.map(function (e) {
       return "<tr><td>" + esc(e.name) + "</td><td>" + esc(e.email || e.phone || "—") + "</td><td>" + esc(new Date(e.created_at).toLocaleString()) + '</td><td><span class="badge badge-' + esc(e.status) + '">' + esc(e.status) + "</span></td></tr>";
