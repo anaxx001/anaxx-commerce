@@ -401,7 +401,7 @@
       + cache.portfolio.filter(function (x) { return x.status === "draft"; }).length
       + cache.pricing.filter(function (x) { return x.status === "draft"; }).length
       + cache.sections.filter(function (x) { return x.status === "draft"; }).length;
-    var contentUnavailable = ["Services", "Portfolio", "Pricing", "Website sections"].some(function (label) {
+    var contentUnavailable = ["Services", "Portfolio", "Pricing", "FAQs", "Testimonials", "Navigation", "Social links", "Website sections"].some(function (label) {
       return (cache.loadErrors || []).indexOf(label) >= 0;
     });
     $("#content-status").innerHTML = contentUnavailable
