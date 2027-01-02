@@ -82,6 +82,13 @@
     var data=await api("load");
     state.store=data.store;state.categories=data.categories||[];state.submissions=data.submissions||[];state.profile=window.AnaxxCatalogueSchemas.resolve(data.template_id||window.AnaxxCatalogueSchemas.templateFromTheme(data.store&&data.store.theme));
     renderTemplateFields(null);mountVariants([]);
+    var base=state.profile.base||{};
+    $("#product-name").closest(".field").querySelector("label").textContent=base.nameLabel||"Product name";
+    $("#product-name").placeholder=base.namePlaceholder||"Enter the exact product name";
+    $("#product-description").closest(".field").querySelector("label").textContent=base.descriptionLabel||"Product description";
+    $("#product-price").closest(".field").querySelector("label").innerHTML=(base.priceLabel||"Price")+' (<span id="product-currency">'+esc(state.store.currency)+'</span>)';
+    $("#product-stock").closest(".field").querySelector("label").textContent=base.availabilityLabel||"Availability";
+    if(base.availabilityOptions)Array.prototype.forEach.call($("#product-stock").options,function(option){if(base.availabilityOptions[option.value])option.textContent=base.availabilityOptions[option.value];});
     $("#catalogue-store-name").textContent=state.store.name;
     $("#catalogue-form-subtitle").textContent="Add the details customers need for "+state.profile.label.toLowerCase()+". The fields below are tailored to this store.";
     $("#catalogue-currency").textContent=state.store.currency;
