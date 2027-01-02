@@ -95,3 +95,51 @@ html[data-site-theme] .admin-shell .bnav-btn.active .bnav-txt{color:var(--bronze
 html[data-site-theme] .admin-shell tbody tr:hover td{background:color-mix(in srgb,var(--bronze-2) 14%,transparent)!important}
 html[data-site-theme] .admin-shell :focus-visible{outline-color:var(--bronze-2)!important}
 @media(max-width:1023px){html[data-site-theme] .admin-shell .bottom-nav{box-shadow:0 -8px 24px color-mix(in srgb,var(--charcoal) 12%,transparent)!important}}
+
+
+/* Admin contrast guard: keep control labels readable in every palette.
+   Use the theme's paired sidebar surface/ink tokens for primary actions; those
+   are intentionally chosen as a high-contrast pair in both light and dark
+   variants, unlike the general charcoal/ivory tokens which can converge in
+   dark mode. */
+html[data-site-theme] .admin-shell .btn-primary,
+html[data-site-theme] #login-screen .btn-primary{
+  background:var(--side-bg)!important;
+  border-color:var(--side-bg)!important;
+  color:var(--side-ink)!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+html[data-site-theme] .admin-shell .btn-primary:hover,
+html[data-site-theme] #login-screen .btn-primary:hover,
+html[data-site-theme] .admin-shell .btn-primary:focus-visible{
+  background:var(--side-bg)!important;
+  border-color:var(--bronze-2)!important;
+  color:var(--side-ink)!important;
+}
+html[data-site-theme] .admin-shell .btn-outline,
+html[data-site-theme] .admin-shell .btn-ghost,
+html[data-site-theme] #login-screen .btn-outline,
+html[data-site-theme] #login-screen .btn-ghost{
+  color:var(--ink)!important;
+  text-shadow:none!important;
+}
+html[data-site-theme] .admin-shell .btn-danger,
+html[data-site-theme] #login-screen .btn-danger{
+  color:#fff!important;
+  text-shadow:none!important;
+}
+html[data-site-theme] .admin-shell .btn[disabled],
+html[data-site-theme] .admin-shell .btn:disabled,
+html[data-site-theme] #login-screen .btn[disabled],
+html[data-site-theme] #login-screen .btn:disabled{
+  opacity:1!important;
+  background:var(--surface-2)!important;
+  border-color:var(--line-strong)!important;
+  color:var(--ink)!important;
+  box-shadow:none!important;
+  filter:saturate(.65);
+  cursor:not-allowed;
+}
+html[data-site-theme] .admin-shell .btn svg,
+html[data-site-theme] #login-screen .btn svg{color:currentColor!important;opacity:1!important}
