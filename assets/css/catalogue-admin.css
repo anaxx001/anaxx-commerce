@@ -39,3 +39,24 @@
 .catalogue-admin-variant>strong{display:block;margin-bottom:7px;font-size:.78rem}
 @media(max-width:760px){.catalogue-workspace-panel>.panel-head{align-items:flex-start;flex-wrap:wrap}.catalogue-admin-workflow{margin-top:2px}.catalogue-admin-profile-grid{grid-template-columns:1fr;gap:13px}}
 @media(max-width:560px){.catalogue-admin-profile-top{align-items:flex-start;flex-wrap:wrap}.catalogue-admin-profile-status{margin-left:55px}.catalogue-admin-link-card .store-link-controls{flex-direction:column}.catalogue-admin-link-card .store-link-controls .btn{width:100%}.catalogue-admin-detail-grid{grid-template-columns:1fr}.catalogue-workspace-panel>.panel-head{padding:0 0 14px}}
+
+/* Keep template detection readable and horizontally composed across catalogue families. */
+.catalogue-admin-profile-top{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;column-gap:13px;row-gap:8px}
+.catalogue-admin-profile-copy{min-width:0}
+.catalogue-admin-profile-labels{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:3px 0 5px}
+.catalogue-admin-profile-labels span{display:inline-flex;align-items:center;max-width:100%;padding:5px 9px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);font-size:.78rem;font-weight:750;line-height:1.25;overflow-wrap:anywhere}
+.catalogue-admin-profile-copy p{max-width:68ch}
+.catalogue-admin-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:560px){
+ .catalogue-admin-profile-top{grid-template-columns:36px minmax(0,1fr);align-items:start;column-gap:10px}
+ .catalogue-admin-monogram{width:36px;height:36px;flex-basis:36px}
+ .catalogue-admin-profile-status{grid-column:2;justify-self:start;margin:0}
+ .catalogue-admin-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .catalogue-admin-meta-label{font-size:.61rem;letter-spacing:.045em}
+ .catalogue-admin-chips{gap:5px}
+ .catalogue-admin-chips span{font-size:.65rem;padding:5px 6px}
+ .catalogue-admin-profile-labels span{font-size:.72rem}
+}
+@media(max-width:380px){
+ .catalogue-admin-profile-grid{grid-template-columns:1fr}
+}
