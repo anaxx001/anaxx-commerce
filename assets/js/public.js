@@ -503,25 +503,47 @@
     linkedin: { label: "LinkedIn", d: "M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.5h4V21H3V9.5Zm6.5 0h3.8v1.6h.05c.5-.95 1.8-1.95 3.7-1.95 3.95 0 4.68 2.6 4.68 6V21h-4v-5.1c0-1.2 0-2.8-1.7-2.8-1.7 0-2 1.33-2 2.7V21h-4V9.5Z" }
   };
 
+  SOCIAL_META["facebook-page"] = { label: "Facebook Page", d: SOCIAL_META.facebook.d };
+  SOCIAL_META["facebook-profile"] = { label: "Facebook Profile", d: SOCIAL_META.facebook.d };
+
+  function socialPlatformKey(value) {
+    var key = String(value || "").toLowerCase().trim().replace(/[_\\s]+/g, "-");
+    if (key === "twitter") return "x";
+    if (key === "wa") return "whatsapp";
+    return key;
+  }
+
   function socialMeta(slug) {
-    var key = String(slug || "").toLowerCase().trim();
+    var key = socialPlatformKey(slug);
     if (SOCIAL_META[key]) return SOCIAL_META[key];
-    var label = key ? key.charAt(0).toUpperCase() + key.slice(1) : "Link";
+    var label = key ? key.replace(/-/g, " ").replace(/\\b\\w/g, function (c) { return c.toUpperCase(); }) : "Link";
     return { label: label, d: "" };
   }
 
-  /* The footer connect row is static markup in index.html and privacy.html
-     (three icon-only links, no text). This renderer stays as a fallback for
-     any page that still wants the database list, and skips containers that
-     are marked static so it never wipes the hand-written icons. */
+  /* Admin-managed social links are rendered into the public footer. Keep the
+     existing WhatsApp shortcut and retain legacy TikTok/X links as fallbacks
+     until the owner adds managed entries for those platforms. */
   function renderSocials() {
-    var el = $("#social-links"); if (!el || el.hasAttribute("data-static")) return;
+    var el = $("#social-links"); if (!el) return;
     var items = state.socials.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
-    el.innerHTML = items.map(function (s) {
+    if (!items.length) return;
+    var configured = {};
+    items.forEach(function (item) { configured[socialPlatformKey(item.platform)] = true; });
+    var preserved = [];
+    if (el.hasAttribute("data-static")) {
+      Array.prototype.forEach.call(el.querySelectorAll("a"), function (anchor) {
+        var classes = String(anchor.className || "");
+        var match = classes.match(/(?:^|\\s)social-([a-z0-9-]+)/i);
+        var key = match ? socialPlatformKey(match[1]) : "";
+        if (key === "whatsapp" || !configured[key]) preserved.push(anchor.outerHTML);
+      });
+    }
+    var managed = items.map(function (s) {
       var m = socialMeta(s.platform);
       var icon = m.d ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="' + m.d + '"/></svg>' : "";
-      return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener" aria-label="' + esc(m.label) + '">' + icon + "<span>" + esc(m.label) + "</span></a>";
-    }).join("");
+      return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener" aria-label="' + esc(m.label) + '" title="' + esc(m.label) + '">' + icon + "<span>" + esc(m.label) + "</span></a>";
+    });
+    el.innerHTML = preserved.concat(managed).join("");
   }
 
   /* ---------- Dynamic sections: reorder + create ---------- */
