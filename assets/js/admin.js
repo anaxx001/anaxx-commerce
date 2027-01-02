@@ -1185,11 +1185,41 @@
   }
   function socialForm(s) {
     s = s || { platform: "", url: "", status: "published", sort_order: (cache.socials.length + 1) * 10 };
-    openModal(s.id ? "Edit social link" : "Add social link", '<form id="sc-form"><div class="field"><label>Platform *</label><input id="sc-p" required value="' + esc(s.platform) + '" placeholder="Instagram"></div><div class="field"><label>URL *</label><input id="sc-u" required value="' + esc(s.url) + '"></div><div class="field"><label>Status</label><select id="sc-s"><option value="published"' + (s.status === "published" ? " selected" : "") + '>Published</option><option value="draft"' + (s.status === "draft" ? " selected" : "") + '>Draft</option></select></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="sc-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
+    var rawPlatform = String(s.platform || "").trim();
+    var platformKey = rawPlatform.toLowerCase().replace(/[_\\s]+/g, "-");
+    if (platformKey === "twitter") platformKey = "x";
+    if (platformKey === "facebook-page" || platformKey === "facebook-profile" || platformKey === "linkedin" || platformKey === "tiktok" || platformKey === "x") {
+      // Keep the recognised platform key.
+    } else if (platformKey === "facebook") {
+      platformKey = "custom";
+    } else if (!platformKey) {
+      platformKey = "linkedin";
+    } else {
+      platformKey = "custom";
+    }
+    var customPlatform = platformKey === "custom" ? rawPlatform : "";
+    openModal(s.id ? "Edit social link" : "Add social link", '<form id="sc-form"><div class="field"><label for="sc-p">Social profile *</label><select id="sc-p" required><option value="linkedin"' + (platformKey === "linkedin" ? " selected" : "") + '>LinkedIn profile</option><option value="facebook-page"' + (platformKey === "facebook-page" ? " selected" : "") + '>Facebook Page</option><option value="facebook-profile"' + (platformKey === "facebook-profile" ? " selected" : "") + '>Facebook personal profile</option><option value="tiktok"' + (platformKey === "tiktok" ? " selected" : "") + '>TikTok</option><option value="x"' + (platformKey === "x" ? " selected" : "") + '>X</option><option value="custom"' + (platformKey === "custom" ? " selected" : "") + '>Other social link</option></select></div><div class="field" id="sc-custom-wrap"' + (platformKey === "custom" ? "" : ' hidden') + '><label for="sc-custom">Platform name *</label><input id="sc-custom" value="' + esc(customPlatform) + '" placeholder="Enter platform name"' + (platformKey === "custom" ? " required" : "") + '></div><div class="field"><label for="sc-u">Profile or page URL *</label><input id="sc-u" type="url" inputmode="url" autocomplete="url" required value="' + esc(s.url) + '" placeholder="https://…"><p class="hint">Paste the full public link to the exact profile or page.</p></div><div class="field"><label for="sc-s">Status</label><select id="sc-s"><option value="published"' + (s.status === "published" ? " selected" : "") + '>Published</option><option value="draft"' + (s.status === "draft" ? " selected" : "") + '>Draft</option></select></div><div class="modal-actions"><button type="button" class="btn btn-ghost" id="sc-cancel">Cancel</button><button class="btn btn-primary">Save</button></div></form>');
     $("#sc-cancel").addEventListener("click", closeModal);
+    $("#sc-p").addEventListener("change", function () {
+      var custom = this.value === "custom";
+      $("#sc-custom-wrap").hidden = !custom;
+      $("#sc-custom").required = custom;
+      if (custom) $("#sc-custom").focus();
+    });
     $("#sc-form").addEventListener("submit", async function (e) {
       e.preventDefault();
-      var row = { platform: $("#sc-p").value.trim(), url: $("#sc-u").value.trim(), status: $("#sc-s").value, sort_order: s.sort_order || 0 };
+      var selectedPlatform = $("#sc-p").value;
+      var platform = selectedPlatform === "custom" ? $("#sc-custom").value.trim() : selectedPlatform;
+      var url = $("#sc-u").value.trim();
+      try {
+        var parsedUrl = new URL(url);
+        if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") throw new Error("Use a valid https:// or http:// profile URL.");
+      } catch (urlError) {
+        toast(urlError.message === "Use a valid https:// or http:// profile URL." ? urlError.message : "Enter a valid full profile URL beginning with https://.");
+        return;
+      }
+      if (!platform) { toast("Enter a platform name."); return; }
+      var row = { platform: platform, url: url, status: $("#sc-s").value, sort_order: s.sort_order || 0 };
       if (s.id) row.id = s.id;
       try { var saved = await saveRow("social_links", row); await snapshotAfterChange("social_links", saved.id, saved, "Saved"); closeModal(); await loadAll(); renderNavSocial(); toast("Saved."); } catch (err) { toast("Error: " + err.message); }
     });
