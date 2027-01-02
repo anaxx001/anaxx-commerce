@@ -49,7 +49,7 @@ describe("client catalogue intake portal", () => {
 
 describe("template-aware catalogue workspace", () => {
   it("detects supported store templates and provides dedicated field profiles", () => {
-    for (const template of ["wig", "skin-growth", "gadget-growth", "fashion-growth", "bookings", "services"]) assert.match(schema, new RegExp(template.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\describe("admin catalogue review", () => {"), "i"));
+    for (const template of ["wig", "skin-growth", "gadget-growth", "fashion-growth", "bookings", "services"]) assert.ok(schema.includes(template));
     assert.match(schema, /Wig & hair catalogue/);
     assert.match(schema, /Skincare & beauty catalogue/);
     assert.match(schema, /Gadgets & electronics catalogue/);
