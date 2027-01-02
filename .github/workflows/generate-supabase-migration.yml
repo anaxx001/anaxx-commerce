@@ -58,6 +58,10 @@ jobs:
             echo "::error::Branch $BRANCH_NAME already exists. Use a new migration name or resolve the existing branch."
             exit 1
           fi
+          if compgen -G "supabase/migrations/*_${MIGRATION_NAME}.sql" >/dev/null; then
+            echo "::error::A migration with this name already exists. Choose a new migration name."
+            exit 1
+          fi
 
           supabase migration new "$MIGRATION_NAME"
 
