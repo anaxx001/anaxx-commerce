@@ -44,14 +44,16 @@ function safeVariants(input: unknown) {
   if (input == null) return [];
   if (!Array.isArray(input) || input.length > 12) throw new Error("Check the product variations and try again.");
   const seen = new Set<string>();
-  return input.map((raw: any) => {
+  const seenIds = new Set<string>();
+  return input.map((raw: any, index: number) => {
     const name = cleanText(raw?.name, 60);
     const options = Array.isArray(raw?.options) ? raw.options : [];
     const key = name.toLowerCase();
-    if (!name || seen.has(key) || options.length < 1 || options.length > 40) throw new Error("Each variation needs a unique name and at least one option.");
-    seen.add(key);
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || String(index + 1);
+    if (!name || seen.has(key) || seenIds.has(slug) || options.length < 1 || options.length > 40) throw new Error("Each variation needs a unique name and at least one option.");
+    seen.add(key); seenIds.add(slug);
     return {
-      id: "variant-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+      id: "variant-" + slug,
       name,
       required: raw?.required !== false,
       options: options.map((o: any) => {
