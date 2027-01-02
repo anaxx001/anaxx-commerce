@@ -1876,3 +1876,113 @@ html[data-theme="dark"] .admin-shell .panel-head{background:rgba(24,21,16,.72)!i
 .store-review-row-actions{margin-top:10px}
 @media(max-width:900px){.store-reviews-layout{grid-template-columns:1fr}}
 @media(max-width:520px){.store-review-fields{grid-template-columns:1fr}.store-review-row{gap:10px;padding:11px}.store-review-photo{width:44px;height:44px}}
+
+
+/* Store Management — deliberate action hierarchy and compact control geometry.
+   Scoped to store list/detail so other admin modules keep their own patterns. */
+#view-stores .btn,
+#view-store-detail .btn{
+  min-height:36px;
+  padding:8px 13px;
+  border-radius:9px!important;
+  font:600 .78rem/1.2 Inter,"Segoe UI",Arial,sans-serif;
+  letter-spacing:0;
+  box-shadow:none;
+  transform:none;
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease;
+}
+#view-stores .btn-sm,
+#view-store-detail .btn-sm{
+  min-height:32px;
+  padding:7px 11px;
+  font-size:.74rem;
+  border-radius:8px!important;
+}
+#view-stores .btn-primary,
+#view-store-detail .btn-primary{
+  background:var(--anaxx-forest)!important;
+  border:1px solid var(--anaxx-forest)!important;
+  color:#F4F1E8!important;
+  box-shadow:0 2px 5px rgba(30,58,47,.10);
+}
+#view-stores .btn-primary:hover,
+#view-store-detail .btn-primary:hover{
+  background:var(--anaxx-forest-2)!important;
+  border-color:var(--anaxx-forest-2)!important;
+  box-shadow:0 3px 9px rgba(30,58,47,.14);
+}
+#view-stores .btn-outline,
+#view-store-detail .btn-outline{
+  background:var(--surface)!important;
+  color:var(--anaxx-forest-2)!important;
+  border:1px solid var(--line-strong)!important;
+  box-shadow:none;
+}
+#view-stores .btn-outline:hover,
+#view-store-detail .btn-outline:hover{
+  background:var(--surface-2)!important;
+  border-color:var(--anaxx-forest-2)!important;
+  color:var(--anaxx-forest)!important;
+}
+#view-stores .btn-ghost,
+#view-store-detail .btn-ghost{
+  background:transparent!important;
+  border:1px solid transparent!important;
+  color:var(--muted)!important;
+  box-shadow:none;
+}
+#view-stores .btn-ghost:hover,
+#view-store-detail .btn-ghost:hover{
+  background:var(--surface-2)!important;
+  border-color:var(--line)!important;
+  color:var(--ink)!important;
+}
+#view-stores .btn:focus-visible,
+#view-store-detail .btn:focus-visible{
+  outline:2px solid var(--anaxx-sage)!important;
+  outline-offset:2px;
+}
+#view-stores .toolbar,
+#view-store-detail .toolbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px 14px;
+}
+#view-stores .toolbar>.btn,
+#view-store-detail .toolbar>.btn{width:auto;flex:0 0 auto}
+#view-stores .row-actions,
+#view-store-detail .row-actions,
+#view-store-detail .store-review-row-actions,
+#view-store-detail .store-review-actions{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px;
+}
+#view-stores .row-actions .btn,
+#view-store-detail .row-actions .btn,
+#view-store-detail .store-review-row-actions .btn{
+  min-height:30px;
+  padding:6px 9px;
+  font-size:.71rem;
+}
+#view-store-detail .store-link-controls .btn{min-height:36px}
+#view-store-detail .cat-actions .btn{min-width:34px;padding:6px 9px}
+#view-stores .btn:disabled,
+#view-store-detail .btn:disabled{
+  opacity:.48;
+  cursor:not-allowed;
+  box-shadow:none;
+}
+@media(max-width:760px){
+  #view-stores .toolbar,
+  #view-store-detail .toolbar{align-items:center;flex-wrap:wrap}
+  #view-stores .toolbar>.btn,
+  #view-store-detail .toolbar>.btn{width:auto;max-width:100%}
+  #view-stores .row-actions,
+  #view-store-detail .row-actions{gap:5px}
+}
+@media(prefers-reduced-motion:reduce){
+  #view-stores .btn,#view-store-detail .btn{transition:none}
+}
