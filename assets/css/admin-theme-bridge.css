@@ -28,6 +28,7 @@ html[data-site-theme="legacy-presets"][data-theme="dark"]{
   --side-ink:#F0F3EE;--side-ink-dim:var(--admin-site-accent,#A8C3A0);color-scheme:dark;
 }
 html[data-site-theme="copper-gold"]{
+  color-scheme:light;
   --charcoal:#1C1B18;--ink:#2E2B25;--bronze:#A67C44;--bronze-2:#C9A96A;
   --bronze-soft:#E8D9BC;--ivory:#FAF7F1;--ivory-2:#F3EDE2;--sand:#EFE6D6;
   --line:#D8CFB8;--line-strong:#C4B89B;--surface:#fff;--surface-2:#FBF8F2;
@@ -41,6 +42,7 @@ html[data-site-theme="copper-gold"][data-theme="dark"]{
   --side-ink:#EDE6D3;--side-ink-dim:#C7BCA1;--side-line:rgba(201,169,106,.18);color-scheme:dark;
 }
 html[data-site-theme="off-white-deep-night"]{
+  color-scheme:light;
   --charcoal:#15191E;--ink:#202831;--bronze:#48677F;--bronze-2:#7896AD;
   --bronze-soft:#DCE5EC;--ivory:#F4F6F8;--ivory-2:#E9EEF2;--sand:#E2E8ED;
   --line:#D6DEE5;--line-strong:#B8C5D0;--surface:#fff;--surface-2:#F8FAFB;
@@ -268,4 +270,21 @@ html[data-site-theme] .admin-shell .main .view .dashboard-hero .btn-outline{
   html[data-site-theme] .admin-shell #view-navigation .panel-flush .row-actions{
     grid-template-columns:minmax(0,1fr);
   }
+}
+
+
+/* Admin first-paint and legacy-accent correction.
+   The bootstrap sets data-site-theme before styles are evaluated; these rules
+   ensure no Forest & Cream literals leak into the active admin palette. */
+html[data-site-theme] .admin-shell .sidebar-head .monogram{background:var(--side-bg)!important}
+html[data-site-theme] .admin-shell .dashboard-kicker{color:var(--bronze-2)!important}
+html[data-site-theme] .admin-shell .stat::before{
+  background:linear-gradient(90deg,var(--bronze),var(--bronze-2) 55%,transparent)!important;
+}
+html[data-site-theme] .admin-shell .stat::after{
+  background:radial-gradient(circle,color-mix(in srgb,var(--bronze-2) 20%,transparent),transparent 68%)!important;
+}
+html[data-site-theme] .admin-shell .attention-unavailable{border-color:var(--line-strong)!important}
+html[data-site-theme] .admin-shell .bnav-btn:active{
+  background:color-mix(in srgb,var(--bronze-2) 14%,transparent)!important;
 }

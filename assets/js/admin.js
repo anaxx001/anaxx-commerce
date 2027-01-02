@@ -445,6 +445,10 @@
     var theme = settings.public_site_theme;
     if (["legacy-presets", "copper-gold", "off-white-deep-night"].indexOf(theme) < 0) theme = "copper-gold";
     var root = document.documentElement, style = root.style;
+    if (window.AnaxxAdminTheme && typeof window.AnaxxAdminTheme.apply === "function") {
+      window.AnaxxAdminTheme.apply(theme, settings);
+      return;
+    }
     root.setAttribute("data-site-theme", theme);
     if (theme === "legacy-presets") {
       style.setProperty("--admin-site-primary", settings.brand_primary || "#1E3A2F");
