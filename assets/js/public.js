@@ -298,6 +298,7 @@
       var bioText = String(s.founder_bio || "").trim();
       if (bioText) { fBio.textContent = bioText; fBio.hidden = false; } else { fBio.textContent = ""; fBio.hidden = true; }
     }
+    renderFounderSocials(s.founder_social_links);
   }
 
   function renderNav() {
@@ -520,13 +521,13 @@
     return { label: label, d: "" };
   }
 
-  /* Admin-managed social links are rendered into the public footer. Keep the
-     existing WhatsApp shortcut and retain legacy TikTok/X links as fallbacks
-     until the owner adds managed entries for those platforms. */
+  /* Company social links live in the footer. A personal Facebook profile is
+     routed to the founder block, never displayed as an official company account. */
   function renderSocials() {
     var el = $("#social-links"); if (!el) return;
-    var items = state.socials.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
-    if (!items.length) return;
+    var items = state.socials.filter(function (item) {
+      return socialPlatformKey(item.platform) !== "facebook-profile";
+    }).slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
     var configured = {};
     items.forEach(function (item) { configured[socialPlatformKey(item.platform)] = true; });
     var preserved = [];
@@ -538,12 +539,39 @@
         if (key === "whatsapp" || !configured[key]) preserved.push(anchor.outerHTML);
       });
     }
-    var managed = items.map(function (s) {
+    var managed = items.filter(function (s) { return s.status !== "draft" || state.preview; }).map(function (s) {
       var m = socialMeta(s.platform);
-      var icon = m.d ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="' + m.d + '"/></svg>' : "";
-      return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener" aria-label="' + esc(m.label) + '" title="' + esc(m.label) + '">' + icon + "<span>" + esc(m.label) + "</span></a>";
+      var glyph = m.d ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="' + m.d + '"/></svg>' : "";
+      return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener" aria-label="Anaxx Commerce on ' + esc(m.label) + '" title="' + esc(m.label) + '">' + glyph + "<span>" + esc(m.label) + "</span></a>";
     });
     el.innerHTML = preserved.concat(managed).join("");
+  }
+
+  function renderFounderSocials(raw) {
+    var wrap = $("#founder-socials"), el = $("#founder-social-links");
+    if (!wrap || !el) return;
+    var links = [];
+    try {
+      var parsed = typeof raw === "string" ? JSON.parse(raw || "[]") : raw;
+      if (Array.isArray(parsed)) links = parsed;
+    } catch (_) { links = []; }
+    /* Older Facebook personal-profile rows are routed here automatically.
+       A new Founder & About setting takes precedence to prevent duplicates. */
+    if (!links.some(function (item) { return socialPlatformKey(item.platform) === "facebook-profile"; })) {
+      state.socials.filter(function (item) {
+        return socialPlatformKey(item.platform) === "facebook-profile" && (item.status !== "draft" || state.preview);
+      }).forEach(function (item) { links.push(item); });
+    }
+    links = links.filter(function (item) {
+      return item && item.url && item.platform && (item.status !== "draft" || state.preview);
+    }).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+    el.innerHTML = links.map(function (item) {
+      var meta = socialMeta(item.platform);
+      var glyph = meta.d ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="' + meta.d + '"/></svg>' : "";
+      var label = meta.label === "Facebook Profile" ? "Facebook · Personal Profile" : meta.label;
+      return '<a href="' + esc(item.url) + '" target="_blank" rel="noopener" aria-label="Founder on ' + esc(label) + '" title="' + esc(label) + '">' + glyph + '<span>' + esc(label) + '</span></a>';
+    }).join("");
+    wrap.hidden = !links.length;
   }
 
   /* ---------- Dynamic sections: reorder + create ---------- */
