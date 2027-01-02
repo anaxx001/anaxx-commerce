@@ -14,8 +14,14 @@
       pendingRevisionWarning = "";
     }
     var t = $("#toast"); if (!t) return;
-    t.textContent = msg; t.classList.add("show");
-    setTimeout(function () { t.classList.remove("show"); }, 3000);
+    var message = $(".toast-message", t);
+    if (message) message.textContent = msg;
+    else t.textContent = msg;
+    t.classList.remove("show");
+    void t.offsetWidth;
+    t.classList.add("show");
+    if (t._hideTimer) clearTimeout(t._hideTimer);
+    t._hideTimer = setTimeout(function () { t.classList.remove("show"); }, 3600);
   }
 
   // copy a URL to the clipboard with a graceful fallback + button feedback
