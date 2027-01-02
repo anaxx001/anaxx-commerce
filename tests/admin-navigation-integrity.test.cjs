@@ -26,6 +26,13 @@ describe("admin navigation and page structure", () => {
     assert.doesNotMatch(html, /data-view="settings"/);
   });
 
+  it("gives the seven Settings destinations distinct navigation icons", () => {
+    const buttons = [...html.matchAll(/<button class="nav-btn nav-btn-sub" data-view="settings-[^"]+">([\s\S]*?)<\/button>/g)];
+    const icons = buttons.map((match) => (match[1].match(/<svg[\s\S]*?<\/svg>/) || [])[0]);
+    assert.equal(buttons.length, 7);
+    assert.equal(new Set(icons).size, 7);
+  });
+
   it("places Prospects with the dynamically inserted Growth navigation group", () => {
     const applications = html.indexOf('data-view="applications"');
     const prospects = html.indexOf('data-view="prospects"');
