@@ -78,3 +78,77 @@
 .catalogue-image-item{box-shadow:0 4px 12px rgba(25,35,28,.08)}
 .catalogue-page .field input:focus,.catalogue-page .field textarea:focus,.catalogue-page .field select:focus{outline:0;border-color:var(--anaxx-forest-2);box-shadow:0 0 0 3px rgba(168,195,160,.24)}
 @media(max-width:680px){.catalogue-profile-banner{align-items:flex-start;flex-wrap:wrap}.catalogue-profile-tag{margin-left:56px}.catalogue-field-grid{grid-template-columns:1fr}.catalogue-dynamic-field:has(textarea){grid-column:auto}.catalogue-field-group{padding:14px}.catalogue-section-heading{gap:8px}.catalogue-submission-meta .catalogue-status{margin-left:0}}
+
+/* Unified Anaxx client-portal header and horizontal template identity. */
+.catalogue-page .intake-header{
+  position:sticky;top:0;z-index:60;
+  background:color-mix(in srgb,var(--surface) 94%,transparent)!important;
+  color:var(--ink)!important;
+  border-bottom:1px solid var(--line)!important;
+  box-shadow:0 6px 22px rgba(24,42,31,.06);
+  backdrop-filter:blur(14px);
+}
+.catalogue-page .intake-header .header-inner{
+  min-height:76px;padding:12px 0;gap:18px;
+}
+.catalogue-page .intake-header .brand{
+  display:flex;align-items:center;gap:12px;min-width:0;
+  color:var(--anaxx-forest)!important;text-decoration:none;
+}
+html[data-theme="dark"] .catalogue-page .intake-header .brand{color:var(--anaxx-cream)!important}
+.catalogue-page .intake-header .brand img{
+  width:44px;height:44px;flex:0 0 44px;object-fit:contain;
+  background:var(--anaxx-forest);border:1px solid var(--anaxx-sage);
+  box-shadow:0 0 0 3px rgba(168,195,160,.14);
+}
+.catalogue-page .intake-header .brand-text{
+  display:flex;flex-direction:column;justify-content:center;gap:2px;
+  min-width:0;line-height:1.2;white-space:normal;
+}
+.catalogue-page .intake-header .brand-text>span:first-child{
+  display:block;color:var(--ink)!important;font-size:1.05rem;
+  font-weight:800;letter-spacing:-.02em;
+}
+.catalogue-page .intake-header .brand-text>span:last-child{
+  display:block;color:var(--muted)!important;font:600 .72rem/1.35 var(--sans);
+  letter-spacing:.035em;
+}
+.catalogue-page .intake-header .theme-toggle{
+  display:grid!important;place-items:center;flex:0 0 44px;
+  width:44px;height:44px;padding:0;border-radius:50%;
+  background:var(--surface)!important;color:var(--anaxx-forest-2)!important;
+  border:1px solid var(--line-strong)!important;
+  box-shadow:0 5px 14px rgba(30,58,47,.10)!important;
+  opacity:1!important;visibility:visible!important;cursor:pointer;
+}
+html[data-theme="dark"] .catalogue-page .intake-header .theme-toggle{
+  color:var(--anaxx-sage)!important;background:var(--surface)!important;
+}
+.catalogue-page .intake-header .theme-toggle .theme-icon,
+.catalogue-page .intake-header .theme-toggle .theme-icon svg{
+  display:grid;place-items:center;width:20px;height:20px;line-height:0;
+}
+.catalogue-page .intake-header .theme-toggle:focus-visible{
+  outline:2px solid var(--anaxx-forest-2);outline-offset:3px;
+}
+.catalogue-page .catalogue-profile-banner{
+  display:grid;grid-template-columns:42px minmax(0,1fr) auto;
+  align-items:center;gap:12px;padding:14px 16px;
+}
+.catalogue-page .catalogue-profile-banner>div:nth-child(2){
+  display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;
+}
+.catalogue-page .catalogue-profile-banner .catalogue-kicker{line-height:1.25}
+.catalogue-page .catalogue-profile-banner strong{margin:0;line-height:1.3}
+.catalogue-page .catalogue-profile-banner p{max-width:68ch;line-height:1.4}
+.catalogue-page .catalogue-profile-tag{white-space:nowrap}
+@media(max-width:560px){
+ .catalogue-page .intake-header .header-inner{min-height:68px;padding:10px 0}
+ .catalogue-page .intake-header .brand img{width:40px;height:40px;flex-basis:40px}
+ .catalogue-page .intake-header .brand-text>span:first-child{font-size:.94rem}
+ .catalogue-page .intake-header .brand-text>span:last-child{font-size:.66rem}
+ .catalogue-page .intake-header .theme-toggle{width:40px;height:40px;flex-basis:40px}
+ .catalogue-page .catalogue-profile-banner{grid-template-columns:36px minmax(0,1fr);gap:9px}
+ .catalogue-page .catalogue-profile-mark{width:36px;height:36px;flex-basis:36px}
+ .catalogue-page .catalogue-profile-tag{grid-column:2;justify-self:start;margin:0}
+}
