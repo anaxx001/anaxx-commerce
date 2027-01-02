@@ -11,6 +11,8 @@ const adminPage = readFileSync(join(root, "admin/index.html"), "utf8");
 const adminCore = readFileSync(join(root, "assets/js/admin.js"), "utf8");
 const edge = readFileSync(join(root, "supabase/functions/catalogue-intake/index.ts"), "utf8");
 const migration = readFileSync(join(root, "supabase/migrations/20270102130000_client_catalogue_intake.sql"), "utf8");
+const templateMigration = readFileSync(join(root, "supabase/migrations/20270102160000_template_aware_catalogue_details.sql"), "utf8");
+const schema = readFileSync(join(root, "assets/js/catalogue-schema.js"), "utf8");
 
 describe("client catalogue intake portal", () => {
   it("is private, no-index and loads the existing product variation editor", () => {
@@ -39,8 +41,41 @@ describe("client catalogue intake portal", () => {
   it("supports the existing wig variation data model and product details", () => {
     assert.match(client, /AnaxxProductVariants/);
     assert.match(client, /product_details/);
-    assert.match(portal + client, /density/i);
-    assert.match(portal + client, /lace type/i);
+    assert.match(client, /renderTemplateFields/);
+    assert.match(schema, /Density/);
+    assert.match(schema, /Lace type/);
+  });
+});
+
+describe("template-aware catalogue workspace", () => {
+  it("detects supported store templates and provides dedicated field profiles", () => {
+    for (const template of ["wig", "skin-growth", "gadget-growth", "fashion-growth", "bookings", "services"]) assert.match(schema, new RegExp(template.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\describe("admin catalogue review", () => {"), "i"));
+    assert.match(schema, /Wig & hair catalogue/);
+    assert.match(schema, /Skincare & beauty catalogue/);
+    assert.match(schema, /Gadgets & electronics catalogue/);
+    assert.match(schema, /Services & bookings catalogue/);
+  });
+
+  it("loads the detected profile into a tailored form and maps details into structured product data", () => {
+    assert.match(client, /state\.profile=window\.AnaxxCatalogueSchemas\.resolve/);
+    assert.match(client, /data-detail-key/);
+    assert.match(client, /_template_id/);
+    assert.match(edge, /templateIdFromTheme/);
+    assert.match(edge, /details\._template_id/);
+  });
+
+  it("shows the detected template and store categories in the Store Management workspace", () => {
+    assert.match(adminPage, /Product catalogue workspace/);
+    assert.match(admin, /catalogue-admin-profile/);
+    assert.match(admin, /Store categories/);
+    assert.match(admin, /Client form includes/);
+  });
+
+  it("preserves all template-specific product details when importing into the existing product table", () => {
+    assert.match(templateMigration, /jsonb_each_text/);
+    assert.match(templateMigration, /insert into public\.store_products/);
+    assert.match(templateMigration, /v_submission\.variants/);
+    assert.match(templateMigration, /false,\s*false,\s*false/);
   });
 });
 
