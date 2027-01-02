@@ -2003,6 +2003,15 @@
       var el = $(sel); if (el) el.value = heroExtra[sel] || "";
     });
     renderFounderPreview(s.founder_image_url || "");
+    var founderLinks = [];
+    try { founderLinks = JSON.parse(s.founder_social_links || "[]"); } catch (_) { founderLinks = []; }
+    if (!Array.isArray(founderLinks)) founderLinks = [];
+    var founderLinkMap = {};
+    founderLinks.forEach(function (link) { if (link && link.platform) founderLinkMap[link.platform] = link.url || ""; });
+    $("#set-founder-linkedin").value = founderLinkMap.linkedin || "";
+    $("#set-founder-facebook").value = founderLinkMap["facebook-profile"] || "";
+    $("#set-founder-x").value = founderLinkMap.x || "";
+    $("#set-founder-tiktok").value = founderLinkMap.tiktok || "";
     $("#set-about-title").value = s.about_title || "";
     $("#set-about-body").value = s.about_body || "";
     $("#set-mission").value = s.about_mission || "";
@@ -2164,7 +2173,7 @@
       "settings-founder": [
         "founder_studio_line", "about_clients_title", "about_clients_body",
         "founder_image_url", "founder_image_alt", "founder_name",
-        "founder_role", "founder_bio", "about_title", "about_body",
+        "founder_role", "founder_bio", "founder_social_links", "about_title", "about_body",
         "about_mission"
       ],
       "settings-contact": ["whatsapp_number", "email", "address"],
@@ -2198,6 +2207,12 @@
       about_clients_title: $("#set-clients-title").value, about_clients_body: $("#set-clients-body").value,
       founder_image_url: $("#set-founder-img").value, founder_image_alt: $("#set-founder-alt").value,
       founder_name: $("#set-founder-name").value, founder_role: $("#set-founder-role").value, founder_bio: $("#set-founder-bio").value,
+      founder_social_links: JSON.stringify([
+        { platform: "linkedin", url: $("#set-founder-linkedin").value.trim() },
+        { platform: "facebook-profile", url: $("#set-founder-facebook").value.trim() },
+        { platform: "x", url: $("#set-founder-x").value.trim() },
+        { platform: "tiktok", url: $("#set-founder-tiktok").value.trim() }
+      ].filter(function (link) { return !!link.url; })),
       about_title: $("#set-about-title").value, about_body: $("#set-about-body").value, about_mission: $("#set-mission").value,
       whatsapp_number: $("#set-whatsapp").value, email: $("#set-email").value, address: $("#set-address").value,
       seo_title: $("#set-seo-title").value, seo_description: $("#set-seo-desc").value,
@@ -2210,6 +2225,14 @@
       button_style: $("#set-button-style").value, heading_font: $("#set-heading-font").value,
       body_font: $("#set-body-font").value, border_radius: String(radiusValue)
     };
+    if (currentView === "settings-founder") {
+      ["#set-founder-linkedin", "#set-founder-facebook", "#set-founder-x", "#set-founder-tiktok"].forEach(function (selector) {
+        var value = $(selector).value.trim();
+        if (!value) return;
+        var parsed = new URL(value);
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error("Founder social links must use a valid http or https URL.");
+      });
+    }
     var settingsKeys = settingsKeysForView(currentView);
     if (!settingsKeys.length) throw new Error("Open a Settings page before saving.");
 
