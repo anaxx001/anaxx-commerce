@@ -143,9 +143,9 @@ begin
   if not found then raise exception 'The destination store no longer exists.'; end if;
 
   if exists (
-    select 1 from unnest(p_image_urls) as image_url
-    where image_url is null
-       or image_url not like 'https://rartqeehwlaonuwibrzf.supabase.co/storage/v1/object/public/media/stores/' || v_store.slug || '/products/%'
+    select 1 from unnest(p_image_urls) as u(image_url)
+    where u.image_url is null
+       or u.image_url not like 'https://rartqeehwlaonuwibrzf.supabase.co/storage/v1/object/public/media/stores/' || v_store.slug || '/products/%'
   ) then
     raise exception 'Product images must be uploaded to this store media folder.';
   end if;
