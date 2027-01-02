@@ -204,3 +204,30 @@ html[data-theme="dark"] .admin-shell .bnav-btn.active .bnav-txt{color:var(--anax
     box-shadow:0 -8px 24px rgba(0,0,0,.38)!important;
   }
 }
+
+
+/* Safe default when the theme bootstrap has not set data-theme yet. */
+html:not([data-theme]) .admin-shell table td{
+  color:var(--ink)!important;
+  border-bottom-color:var(--line)!important;
+}
+html:not([data-theme]) .admin-shell table tr:hover td{background:rgba(168,195,160,.13)!important}
+html:not([data-theme]) .admin-shell input:not([type=checkbox]):not([type=radio]),
+html:not([data-theme]) .admin-shell select,
+html:not([data-theme]) .admin-shell textarea{
+  background:var(--surface)!important;
+  color:var(--ink)!important;
+  border-color:var(--line-strong)!important;
+}
+html:not([data-theme]) .admin-shell input::placeholder,
+html:not([data-theme]) .admin-shell textarea::placeholder{color:var(--muted)!important}
+html:not([data-theme]) .admin-shell .btn-primary{
+  background:var(--anaxx-forest)!important;
+  color:var(--anaxx-cream)!important;
+  border-color:var(--anaxx-forest)!important;
+}
+html:not([data-theme]) .admin-shell .btn-primary:hover{
+  background:var(--anaxx-forest-2)!important;
+  color:#fff!important;
+  border-color:var(--anaxx-forest-2)!important;
+}
