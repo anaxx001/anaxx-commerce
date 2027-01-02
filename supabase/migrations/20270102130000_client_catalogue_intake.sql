@@ -142,6 +142,14 @@ begin
   select * into v_store from public.stores where id = v_submission.store_id;
   if not found then raise exception 'The destination store no longer exists.'; end if;
 
+  if exists (
+    select 1 from unnest(p_image_urls) as image_url
+    where image_url is null
+       or image_url not like 'https://rartqeehwlaonuwibrzf.supabase.co/storage/v1/object/public/media/stores/' || v_store.slug || '/products/%'
+  ) then
+    raise exception 'Product images must be uploaded to this store media folder.';
+  end if;
+
   v_description := concat_ws(E'\n\n',
     nullif(btrim(coalesce(v_submission.description,'')), ''),
     nullif(concat_ws(E'\n',
