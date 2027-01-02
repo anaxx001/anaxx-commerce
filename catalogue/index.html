@@ -15,7 +15,8 @@
 <script defer src="../assets/js/config.js?v=brand-system-20270101"></script>
 <script defer src="../assets/js/vendor/supabase-2.120.0.min.js"></script>
 <script defer src="../assets/js/supabase-client.js"></script>
-<script defer src="../assets/js/product-variants-editor.js?v=variation-editor-20261230"></script>
+<script defer src="../assets/js/catalogue-schema.js?v=template-catalogue-20270102"></script>
+<script defer src="../assets/js/product-variants-editor.js?v=template-catalogue-20270102"></script>
 <script defer src="../assets/js/catalogue-portal.js?v=catalogue-intake-1"></script>
 </head>
 <body class="catalogue-page">
@@ -53,7 +54,8 @@
       </div>
       <div class="catalogue-layout">
         <section class="catalogue-card">
-          <div class="catalogue-card-head"><div><p class="catalogue-kicker">Product details</p><h2 id="product-form-title">Add a product</h2></div><span class="catalogue-step">One product per submission</span></div>
+          <div class="catalogue-card-head"><div><p class="catalogue-kicker">Catalogue workspace</p><h2 id="product-form-title">Add a product</h2><p class="catalogue-card-subtitle" id="catalogue-form-subtitle">A guided product setup for this store.</p></div><span class="catalogue-step">01 · Product</span></div>
+            <div id="catalogue-profile-banner" class="catalogue-profile-banner"></div>
           <form id="catalogue-product-form" novalidate>
             <div class="catalogue-honeypot" aria-hidden="true"><label for="catalogue-website">Website</label><input id="catalogue-website" name="website" tabindex="-1" autocomplete="off"></div>
             <input type="hidden" id="catalogue-submission-id">
@@ -65,16 +67,10 @@
               <div class="field"><label for="product-price-was">Previous price (optional)</label><input id="product-price-was" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Must be higher than current price"></div>
             </div>
             <div class="field"><label for="product-stock">Availability</label><select id="product-stock"><option value="in_stock">In stock</option><option value="low_stock">Low stock</option><option value="sold_out">Sold out</option></select></div>
-            <div class="catalogue-detail-box">
-              <h3>Additional product details <span class="catalogue-optional">where applicable</span></h3>
-              <div class="field"><label for="detail-size">Size / quantity</label><input id="detail-size" maxlength="100" placeholder="e.g. 100 ml, 50 g, 20 inches"></div>
-              <div class="field"><label for="detail-shade">Shade / colour</label><input id="detail-shade" maxlength="120" placeholder="e.g. Brown, clear, natural black"></div>
-              <div class="field"><label for="detail-ingredients">Ingredients / materials</label><textarea id="detail-ingredients" rows="2" maxlength="1200" placeholder="List only details supplied by the brand or manufacturer."></textarea></div>
-              <div class="field"><label for="detail-usage">How to use / care instructions</label><textarea id="detail-usage" rows="2" maxlength="800" placeholder="Optional instructions supplied by the brand."></textarea></div>
-            </div>
-            <div class="catalogue-detail-box">
-              <h3>Product variations <span class="catalogue-optional">optional</span></h3>
-              <p class="hint">For wigs, add the options customers can actually choose, such as length, texture, lace type, lace size, colour, density and cap size. Remove anything that does not apply. Add price differences only where they are real.</p>
+            <div id="catalogue-template-fields" class="catalogue-template-fields"></div>
+            <div class="catalogue-detail-box catalogue-variation-box">
+              <div class="catalogue-section-heading"><div><p class="catalogue-kicker">Customer choices</p><h3>Options & variations</h3></div><span class="catalogue-optional">Optional</span></div>
+              <p class="hint" id="catalogue-variation-guidance">Add options customers can select, and only include genuine price differences.</p>
               <div id="catalogue-variants-editor"></div>
             </div>
             <div class="field">
@@ -90,7 +86,7 @@
           </form>
         </section>
         <aside class="catalogue-card catalogue-submissions">
-          <div class="catalogue-card-head"><div><p class="catalogue-kicker">Your catalogue</p><h2>Submitted products</h2></div><span id="catalogue-submission-count" class="catalogue-count">0</span></div>
+          <div class="catalogue-card-head"><div><p class="catalogue-kicker">Progress</p><h2>Your submitted products</h2><p class="catalogue-card-subtitle">Track each item and respond to any requested changes.</p></div><span id="catalogue-submission-count" class="catalogue-count">0</span></div>
           <div id="catalogue-submission-list"><p class="hint">Your submitted products will appear here.</p></div>
           <button type="button" id="catalogue-add-another" class="btn btn-outline catalogue-add-another">+ Add another product</button>
         </aside>
