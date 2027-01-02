@@ -40,6 +40,8 @@ describe("admin module integration after Settings page split", () => {
     assert.match(admin, /verifyOtp\(\{ type: "recovery", token_hash:/);
     assert.match(admin, /updateUser\(\{ password: newPw \}\)/);
     assert.match(admin, /switchView\("settings-security"\)/);
+    assert.match(admin, /finally \{\s*loginButton\.disabled = false/);
+    assert.match(admin, /catch \(resetError\)/);
   });
 
   it("uses the dedicated Account & Security page after password recovery", () => {
