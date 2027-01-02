@@ -17,7 +17,7 @@ const schema = readFileSync(join(root, "assets/js/catalogue-schema.js"), "utf8")
 describe("client catalogue intake portal", () => {
   it("is private, no-index and loads the existing product variation editor", () => {
     assert.match(portal, /noindex,nofollow/);
-    assert.match(portal, /catalogue-schema\\.js/);
+    assert.match(portal, /catalogue-schema\.js/);
     assert.match(portal, /product-variants-editor\.js/);
     assert.match(portal, /catalogue-portal\.js/);
     assert.match(portal, /multiple/);
