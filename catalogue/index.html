@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1E3A2F">
+<title>Product catalogue submission — Anaxx Commerce</title>
+<meta name="description" content="Secure product catalogue submission for Anaxx Commerce clients.">
+<link rel="icon" type="image/jpeg" href="https://rartqeehwlaonuwibrzf.supabase.co/storage/v1/object/public/media/brand/1797979800670-3087b04f-5b49-4162-827d-2ecf4e3c1701-1208425.jpg">
+<link rel="stylesheet" href="../assets/css/main.css?v=more-dropdown-light-20261231">
+<link rel="stylesheet" href="../assets/css/brand-system.css?v=forest-cream-20270101c">
+<link rel="stylesheet" href="../assets/css/catalogue-portal.css?v=catalogue-intake-1">
+<script src="../assets/js/theme-init.js"></script>
+<script defer src="../assets/js/config.js?v=brand-system-20270101"></script>
+<script defer src="../assets/js/vendor/supabase-2.120.0.min.js"></script>
+<script defer src="../assets/js/supabase-client.js"></script>
+<script defer src="../assets/js/product-variants-editor.js?v=variation-editor-20261230"></script>
+<script defer src="../assets/js/catalogue-portal.js?v=catalogue-intake-1"></script>
+</head>
+<body class="catalogue-page">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header intake-header">
+  <div class="container header-inner">
+    <a class="brand" href="../index.html" aria-label="Anaxx Commerce home">
+      <img src="https://rartqeehwlaonuwibrzf.supabase.co/storage/v1/object/public/media/brand/1798665298921-87eadec9-4d71-4ec3-bd76-5787bb6774aa-1154736.png" alt="" width="40" height="40">
+      <span class="brand-text"><span>Anaxx Commerce</span><span>Product catalogue intake</span></span>
+    </a>
+    <button class="theme-toggle" id="theme-toggle" aria-label="Switch theme" aria-pressed="false" title="Toggle dark / light mode"><span class="theme-icon" aria-hidden="true">◐</span></button>
+  </div>
+</header>
+<main id="main" class="catalogue-main">
+  <div class="container catalogue-wrap">
+    <section class="catalogue-intro">
+      <p class="eyebrow">Private client submission</p>
+      <h1 id="catalogue-title">Send your products to Anaxx</h1>
+      <p class="lead">Add each product with its details and photos. Your submissions go to Anaxx for review before anything is added to your storefront.</p>
+    </section>
+    <div class="catalogue-notice" role="note">
+      <strong>Before you start</strong>
+      <ul>
+        <li>Use the exact product names, prices and options you currently sell.</li>
+        <li>Upload clear product photos you have permission to use.</li>
+        <li>Submitting a product does not publish it. Anaxx reviews and adds approved products to your store.</li>
+      </ul>
+    </div>
+    <div id="catalogue-loading" class="catalogue-state" role="status">Checking your private submission link…</div>
+    <div id="catalogue-error" class="catalogue-state catalogue-error" role="alert" hidden></div>
+    <section id="catalogue-content" hidden>
+      <div class="catalogue-store-card">
+        <div><span class="catalogue-kicker">Submitting products for</span><h2 id="catalogue-store-name"></h2></div>
+        <span class="catalogue-currency" id="catalogue-currency"></span>
+      </div>
+      <div class="catalogue-layout">
+        <section class="catalogue-card">
+          <div class="catalogue-card-head"><div><p class="catalogue-kicker">Product details</p><h2 id="product-form-title">Add a product</h2></div><span class="catalogue-step">One product per submission</span></div>
+          <form id="catalogue-product-form" novalidate>
+            <div class="catalogue-honeypot" aria-hidden="true"><label for="catalogue-website">Website</label><input id="catalogue-website" name="website" tabindex="-1" autocomplete="off"></div>
+            <input type="hidden" id="catalogue-submission-id">
+            <div class="field"><label for="product-name">Product name <span aria-hidden="true">*</span></label><input id="product-name" maxlength="120" required placeholder="e.g. 20-inch Body Wave Wig"></div>
+            <div class="field"><label for="product-category">Category <span aria-hidden="true">*</span></label><select id="product-category" required><option value="">Choose a category</option></select></div>
+            <div class="field"><label for="product-description">Product description</label><textarea id="product-description" rows="4" maxlength="3000" placeholder="Describe the product accurately: material, features, fit, finish or other useful details. Avoid claims you cannot verify."></textarea><span class="hint">Tell customers what the product is and what they should know before ordering.</span></div>
+            <div class="catalogue-two-col">
+              <div class="field"><label for="product-price">Price (<span id="product-currency">NGN</span>)</label><input id="product-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Leave blank if customers must enquire"></div>
+              <div class="field"><label for="product-price-was">Previous price (optional)</label><input id="product-price-was" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Must be higher than current price"></div>
+            </div>
+            <div class="field"><label for="product-stock">Availability</label><select id="product-stock"><option value="in_stock">In stock</option><option value="low_stock">Low stock</option><option value="sold_out">Sold out</option></select></div>
+            <div class="catalogue-detail-box">
+              <h3>Additional product details <span class="catalogue-optional">where applicable</span></h3>
+              <div class="field"><label for="detail-size">Size / quantity</label><input id="detail-size" maxlength="100" placeholder="e.g. 100 ml, 50 g, 20 inches"></div>
+              <div class="field"><label for="detail-shade">Shade / colour</label><input id="detail-shade" maxlength="120" placeholder="e.g. Brown, clear, natural black"></div>
+              <div class="field"><label for="detail-ingredients">Ingredients / materials</label><textarea id="detail-ingredients" rows="2" maxlength="1200" placeholder="List only details supplied by the brand or manufacturer."></textarea></div>
+              <div class="field"><label for="detail-usage">How to use / care instructions</label><textarea id="detail-usage" rows="2" maxlength="800" placeholder="Optional instructions supplied by the brand."></textarea></div>
+            </div>
+            <div class="catalogue-detail-box">
+              <h3>Product variations <span class="catalogue-optional">optional</span></h3>
+              <p class="hint">For wigs, add the options customers can actually choose, such as length, texture, lace type, lace size, colour, density and cap size. Remove anything that does not apply. Add price differences only where they are real.</p>
+              <div id="catalogue-variants-editor"></div>
+            </div>
+            <div class="field">
+              <label for="product-photos">Product photos <span aria-hidden="true">*</span></label>
+              <input id="product-photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+              <span class="hint">JPG, PNG, WebP or GIF · up to 6 photos · maximum 5 MB each. Use clear, well-lit photos of the actual product.</span>
+              <div id="catalogue-image-preview" class="catalogue-image-preview"></div>
+            </div>
+            <div class="field"><label for="product-client-note">Note for Anaxx <span class="catalogue-optional">optional</span></label><textarea id="product-client-note" rows="2" maxlength="1000" placeholder="Anything Anaxx should know about this product?"></textarea></div>
+            <div id="catalogue-form-error" class="catalogue-form-error" role="alert" hidden></div>
+            <div class="catalogue-form-actions"><button type="button" id="catalogue-cancel-edit" class="btn btn-ghost" hidden>Cancel edit</button><button type="submit" id="catalogue-submit" class="btn btn-primary">Submit product for review</button></div>
+            <p class="catalogue-privacy">Your product details and uploaded photos are shared privately with Anaxx for preparing your storefront. They are not published by submitting this form.</p>
+          </form>
+        </section>
+        <aside class="catalogue-card catalogue-submissions">
+          <div class="catalogue-card-head"><div><p class="catalogue-kicker">Your catalogue</p><h2>Submitted products</h2></div><span id="catalogue-submission-count" class="catalogue-count">0</span></div>
+          <div id="catalogue-submission-list"><p class="hint">Your submitted products will appear here.</p></div>
+          <button type="button" id="catalogue-add-another" class="btn btn-outline catalogue-add-another">+ Add another product</button>
+        </aside>
+      </div>
+    </section>
+  </div>
+</main>
+<footer class="catalogue-footer"><span>Anaxx Commerce</span><span>Private product submission</span></footer>
+</body>
+</html>
