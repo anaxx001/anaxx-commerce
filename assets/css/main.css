@@ -257,8 +257,8 @@ html[data-theme="dark"] .content-error .content-error-box{background:#1E1B15;bor
 .founder-socials[hidden]{display:none}
 .founder-socials-label{margin:0;font-size:.68rem;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);opacity:.9}
 .founder-social-row{justify-content:center}
-.founder-social-row a{color:var(--ink);border-color:var(--line);background:var(--surface)}
-.founder-social-row a:hover{color:var(--bronze);border-color:var(--bronze);background:var(--surface)}
+.founder-social-row a{color:var(--ink);border-color:var(--line);background:var(--white)}
+.founder-social-row a:hover{color:var(--bronze);border-color:var(--bronze);background:var(--white)}
 
 /* Toast + reveal (JS-gated so content shows if JS is disabled) */
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--charcoal);color:#FAF7F1;padding:12px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease;z-index:100;box-shadow:var(--shadow-lg);max-width:92vw;text-align:center;font-weight:700}
