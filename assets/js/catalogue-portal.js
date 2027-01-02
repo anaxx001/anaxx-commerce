@@ -1,0 +1,142 @@
+(function () {
+  "use strict";
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]; }); };
+  var token = (window.location.hash || "").replace(/^#/, "");
+  var state = { store:null, categories:[], submissions:[], db:null, editing:null, existingImages:[], newFiles:[], variantEditor:null, objectUrls:[] };
+  var API = "";
+  function showError(message) { var e=$("#catalogue-error");e.hidden=false;e.textContent=message;$("#catalogue-loading").hidden=true; }
+  function formError(message) { var e=$("#catalogue-form-error");e.hidden=!message;e.textContent=message||""; }
+  async function api(action, payload) {
+    var res = await fetch(API, { method:"POST", headers:{ "Content-Type":"application/json", "apikey":window.ANAXX_CONFIG.SUPABASE_ANON_KEY }, body:JSON.stringify(Object.assign({action:action,token:token,website:$("#catalogue-website").value},payload||{})) });
+    var data = await res.json().catch(function(){return {};});
+    if (!res.ok || data.error) throw new Error(data.error || "The request could not be completed. Please try again.");
+    return data.data;
+  }
+  function statusLabel(s) { return ({submitted:"Under review",needs_changes:"Changes requested",rejected:"Not accepted",imported:"Added to catalogue"})[s] || s; }
+  function dateLabel(v) { try { return new Date(v).toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"}); } catch(e){return "";} }
+  function cleanupUrls() { state.objectUrls.forEach(function(u){URL.revokeObjectURL(u);});state.objectUrls=[]; }
+  function imageItems() {
+    var existing=state.existingImages.map(function(x){return {id:x.id,url:x.url,kind:"existing"};});
+    var fresh=state.newFiles.map(function(f,i){var u=URL.createObjectURL(f);state.objectUrls.push(u);return {id:String(i),url:u,kind:"new"};});
+    return existing.concat(fresh);
+  }
+  function renderImages() {
+    cleanupUrls();
+    var items=imageItems(), host=$("#catalogue-image-preview");
+    host.innerHTML=items.map(function(x,i){return '<div class="catalogue-image-item"><img src="'+esc(x.url)+'" alt="Product photo preview"><button type="button" data-image-remove="'+i+'" aria-label="Remove photo">×</button></div>';}).join("");
+    host.querySelectorAll("[data-image-remove]").forEach(function(b){b.addEventListener("click",function(){
+      var item=items[Number(b.getAttribute("data-image-remove"))];
+      if(item.kind==="existing")state.existingImages=state.existingImages.filter(function(x){return x.id!==item.id;});
+      else state.newFiles.splice(Number(item.id),1);
+      renderImages();
+    });});
+  }
+  function mountVariants(initial) {
+    state.variantEditor = window.AnaxxProductVariants ? window.AnaxxProductVariants.mount("catalogue-variants-editor",initial||[]) : null;
+  }
+  function renderForm(p) {
+    state.editing=p||null;
+    state.existingImages=p?(p.images||[]).map(function(x){return {id:x.id,url:x.url};}):[];
+    state.newFiles=[];
+    $("#catalogue-submission-id").value=p?p.id:"";
+    $("#product-form-title").textContent=p?"Update product details":"Add a product";
+    $("#product-name").value=p?p.product_name:"";
+    $("#product-category").value=p?p.category:"";
+    $("#product-description").value=p?p.description||"":"";
+    $("#product-price").value=p&&p.price!=null?p.price:"";
+    $("#product-price-was").value=p&&p.price_was!=null?p.price_was:"";
+    $("#product-stock").value=p?p.stock_status||"in_stock":"in_stock";
+    var d=p&&p.product_details||{};
+    $("#detail-size").value=d.size||"";
+    $("#detail-shade").value=d.shade||"";
+    $("#detail-ingredients").value=d.ingredients||"";
+    $("#detail-usage").value=d.usage||"";
+    $("#product-client-note").value=p?p.client_response||"":"";
+    $("#product-photos").value="";
+    $("#catalogue-cancel-edit").hidden=!p;
+    $("#catalogue-submit").textContent=p?"Resubmit for review":"Submit product for review";
+    mountVariants(p?p.variants:[]);
+    renderImages();formError("");
+    $("#catalogue-product-form").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function renderSubmissions() {
+    var host=$("#catalogue-submission-list"), rows=state.submissions;
+    $("#catalogue-submission-count").textContent=String(rows.length);
+    if(!rows.length){host.innerHTML='<p class="hint">No products submitted yet. Start with your first product above.</p>';return;}
+    host.innerHTML=rows.map(function(p){return '<article class="catalogue-submission-item"><strong>'+esc(p.product_name)+'</strong><div class="catalogue-submission-meta"><span>'+esc(p.category)+'</span><span>·</span><span>'+esc(dateLabel(p.created_at))+'</span><span class="catalogue-status '+esc(p.status)+'">'+esc(statusLabel(p.status))+'</span></div>'+(p.admin_note?'<p class="catalogue-admin-note"><strong>Note from Anaxx:</strong> '+esc(p.admin_note)+'</p>':'')+(p.status==="needs_changes"?'<button type="button" class="btn btn-outline btn-sm catalogue-edit-btn" data-edit-submission="'+esc(p.id)+'">Edit and resubmit</button>':'')+'</article>';}).join("");
+    host.querySelectorAll("[data-edit-submission]").forEach(function(b){b.addEventListener("click",function(){var p=rows.find(function(x){return x.id===b.getAttribute("data-edit-submission");});if(p)renderForm(p);});});
+  }
+  async function load() {
+    var data=await api("load");
+    state.store=data.store;state.categories=data.categories||[];state.submissions=data.submissions||[];
+    $("#catalogue-store-name").textContent=state.store.name;
+    $("#catalogue-currency").textContent=state.store.currency;
+    $("#product-currency").textContent=state.store.currency;
+    $("#product-category").innerHTML='<option value="">Choose a category</option>'+state.categories.map(function(c){return '<option value="'+esc(c.name)+'">'+esc(c.name)+'</option>';}).join("");
+    $("#catalogue-loading").hidden=true;$("#catalogue-content").hidden=false;
+    renderSubmissions();
+  }
+  async function uploadFile(file) {
+    var ticket=await api("upload-url",{mime_type:file.type,byte_size:file.size});
+    var uploaded=await state.db.storage.from("catalogue-submissions").uploadToSignedUrl(ticket.path,ticket.token,file,{contentType:file.type});
+    if(uploaded.error)throw uploaded.error;
+    return ticket.upload_id;
+  }
+  function readForm() {
+    var variants=state.variantEditor?state.variantEditor.get():[];
+    return {
+      submission_id:$("#catalogue-submission-id").value||null,
+      product_name:$("#product-name").value.trim(),
+      category:$("#product-category").value,
+      description:$("#product-description").value.trim(),
+      price:$("#product-price").value.trim(),
+      price_was:$("#product-price-was").value.trim(),
+      stock_status:$("#product-stock").value,
+      product_details:{size:$("#detail-size").value.trim(),shade:$("#detail-shade").value.trim(),ingredients:$("#detail-ingredients").value.trim(),usage:$("#detail-usage").value.trim()},
+      variants:variants||[],
+      client_response:$("#product-client-note").value.trim(),
+      image_upload_ids:state.existingImages.map(function(x){return x.id;})
+    };
+  }
+  async function submit(e) {
+    e.preventDefault();formError("");
+    var btn=$("#catalogue-submit"), payload;
+    try {
+      payload=readForm();
+      if(payload.product_name.length<2)throw new Error("Enter the product name.");
+      if(!payload.category)throw new Error("Choose a product category.");
+      if(payload.image_upload_ids.length+state.newFiles.length<1)throw new Error("Add at least one product photo.");
+      if(payload.image_upload_ids.length+state.newFiles.length>6)throw new Error("A product can have up to six photos.");
+      for(var i=0;i<state.newFiles.length;i++){
+        btn.disabled=true;btn.textContent="Uploading photo "+(i+1)+" of "+state.newFiles.length+"…";
+        payload.image_upload_ids.push(await uploadFile(state.newFiles[i]));
+      }
+      btn.disabled=true;btn.textContent="Sending for review…";
+      await api("submit",payload);
+      state.editing=null;renderForm(null);await load();
+      $("#catalogue-submission-list").scrollIntoView({behavior:"smooth",block:"start"});
+    } catch(err) { formError(err.message||"Could not submit this product. Please try again."); }
+    finally {btn.disabled=false;btn.textContent=state.editing?"Resubmit for review":"Submit product for review";}
+  }
+  function boot() {
+    if(!token){showError("This private product submission link is missing its access code. Ask Anaxx to send you a fresh link.");return;}
+    if(!window.ANAXX_CONFIG||!window.ANAXX_CONFIG.SUPABASE_URL||!window.ANAXX_CONFIG.SUPABASE_ANON_KEY){showError("The submission page could not connect. Refresh the page or contact Anaxx.");return;}
+    API=window.ANAXX_CONFIG.SUPABASE_URL.replace(/\/$/,"")+"/functions/v1/catalogue-intake";
+    state.db=window.AnaxxDB&&window.AnaxxDB.getClient();
+    if(!state.db){showError("The secure upload service did not load. Refresh the page or contact Anaxx.");return;}
+    $("#catalogue-product-form").addEventListener("submit",submit);
+    $("#catalogue-cancel-edit").addEventListener("click",function(){renderForm(null);});
+    $("#catalogue-add-another").addEventListener("click",function(){renderForm(null);});
+    $("#product-photos").addEventListener("change",function(){
+      var files=Array.prototype.slice.call(this.files||[]);
+      if(state.existingImages.length+state.newFiles.length+files.length>6){formError("A product can have up to six photos.");this.value="";return;}
+      for(var i=0;i<files.length;i++){
+        if(!["image/jpeg","image/png","image/webp","image/gif"].includes(files[i].type)||files[i].size>5*1024*1024){formError("Use JPG, PNG, WebP or GIF photos no larger than 5 MB each.");this.value="";return;}
+      }
+      state.newFiles=state.newFiles.concat(files);this.value="";renderImages();formError("");
+    });
+    load().catch(function(err){showError(err.message||"This submission link could not be opened.");});
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+})();
