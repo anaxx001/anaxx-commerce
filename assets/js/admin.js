@@ -2609,13 +2609,19 @@
     { id: "skin-starter", label: "Skin Starter", tagline: "Cleansers, serums and one honest routine",
       preset: "sand-espresso", marker: "skin-starter", markers: ["skin-starter", "skinstarter"],
       minTier: "starter", lockTier: true, capNote: "Starter catalogues cap at 20 products.",
-      categories: ["Cleansers", "Serums & treatments", "Moisturisers", "Sunscreen"] }
+      categories: ["Cleansers", "Serums & treatments", "Moisturisers", "Sunscreen"] },
+    /* Gadget Commerce has no Starter variant. The Growth lock here also keeps
+       the existing new-store selector from offering this template on Starter. */
+    { id: "gadget-growth", label: "Gadget Commerce", tagline: "Phones, laptops and accessories",
+      preset: "navy-amber", marker: "gadget-growth", markers: ["gadget-growth", "gadgetgrowth", "gadget"],
+      minTier: "growth", lockTier: true,
+      categories: ["Phones", "Laptops", "Smart watches", "Audio", "Power & accessories"] }
     /* The old generic "Skincare" entry is retired. It painted nothing of its
        own: it was a colour preset wearing a template label. The approved Skin
        Growth master replaces it, and per the owner's rule a new master
        replaces the old rendering instead of sitting beside it, so the picker
-       offers Wig Starter, Wig Growth, Skin Starter, Skin Growth and nothing
-       else. A store already carrying a plain preset theme keeps its palette. */
+       offers the approved Wig, Skin and Gadget templates only. A store already
+       carrying a plain preset theme keeps its palette. */
   ];
   var STORE_STATUSES = ["draft", "live", "archived"];
   /* Every code the runtime's currencySymbol() (src/lib/format.ts) can render.
@@ -4384,6 +4390,7 @@
   function templateNote(id) {
     var t = templateSpec(id);
     if (!t) return "Standard storefront: the shared runtime's default layout, at whatever tier this store is on.";
+    if (t.id === "gadget-growth") return t.label + " is available on Growth only. New Gadget stores cannot use Starter. Changing the colour design later keeps the template.";
     if (t.id === "skin-growth") {
       return t.label + " renders the approved Skin Growth master and needs the Growth tier, so the tier above is locked to Growth while it is selected."
         + (t.capNote ? " " + t.capNote : "") + " Changing the colour design later keeps the template.";
@@ -4403,7 +4410,7 @@
     return t.label + " prefills the design, tagline idea and starter categories.";
   }
   /* One picker, two forms. The settings editor and the New store form both list
-     the same four approved templates plus an explicit "no template" option, so
+     the approved templates plus an explicit "no template" option, so
      a store can be created on the right rendering instead of being created
      standard and fixed up afterwards. The standard label differs because the
      create form has no store yet to be "standard" of: it is the plain runtime
@@ -6393,6 +6400,7 @@
     if (!store) { switchView("stores"); return; }
     p = p || { name: "", description: "", price: "", price_was: "", currency: store.currency || "NGN", category: "", image_url: "", stock_status: "in_stock", is_visible: true, is_featured: false, is_new: false, sort_order: (cache.storeProducts.length + 1) * 10 };
     var nextSort = p.sort_order || (cache.storeProducts.length + 1) * 10;
+    var gadgetStore = !!(window.AnaxxProductGadget && window.AnaxxProductGadget.storeIsGadget(store));
     openModal(isNew ? "Add product" : "Edit product",
       '<form id="product-form"><div id="product-alert" class="alert" style="display:none"></div>' +
       '<div class="field"><label>Product name</label><input id="pr-name" value="' + esc(p.name) + '" required placeholder="Shea body butter"></div>' +
@@ -6403,6 +6411,7 @@
       '<div class="field"><label for="pr-sort">Sort order</label><input id="pr-sort" type="number" step="1" value="' + esc(nextSort) + '"></div></div>' +
       galleryFieldHtml("prg") +
       '<div id="pr-variants-editor"></div>' +
+      (gadgetStore ? '<div id="pr-gadget-editor"></div>' : '') +
       '<div class="two-col"><div class="field"><label>Stock</label><select id="pr-stock">' + STOCK_STATES.map(function (t) { return '<option value="' + t + '"' + (t === p.stock_status ? " selected" : "") + ">" + t.replace(/_/g, " ") + "</option>"; }).join("") + "</select></div>" +
       '<div class="field"><label><input type="checkbox" id="pr-visible"' + (p.is_visible ? " checked" : "") + "> Visible on the storefront</label></div></div>" +
       '<div class="two-col"><div class="field"><label><input type="checkbox" id="pr-featured"' + (p.is_featured ? " checked" : "") + '> Show in Bestsellers</label></div>' +
@@ -6412,6 +6421,7 @@
 
     $("#pr-cancel").addEventListener("click", closeModal);
     var variantsEditor = window.AnaxxProductVariants.mount("pr-variants-editor", p.variants || []);
+    var gadgetEditor = gadgetStore ? window.AnaxxProductGadget.mount("pr-gadget-editor", p) : null;
     var gallery = wireGallery("prg", productImages(p), function (file) {
       return uploadImage(file, "stores/" + (store.slug || "store"));
     });
@@ -6445,11 +6455,26 @@
         if (row.price_was != null && (!Number.isFinite(row.price_was) || row.price_was < 0)) throw new Error("Was price must be a valid non-negative number.");
         if (row.price != null && row.price_was != null && row.price_was <= row.price) throw new Error("The was price must be higher than the current price.");
         if (!Number.isFinite(row.sort_order)) throw new Error("Sort order must be a valid number.");
+        var gadgetMigrationWarning = "";
+        if (gadgetEditor) {
+          var gadget = gadgetEditor.get();
+          window.AnaxxProductGadget.fields.forEach(function (field) { row[field] = gadget[field]; });
+        }
         if (p.id) row.id = p.id;
-        await saveRow("store_products", row);
+        try {
+          await saveRow("store_products", row);
+        } catch (saveErr) {
+          var saveMsg = String((saveErr && saveErr.message) || saveErr || "");
+          var missingGadgetColumn = /(?:could not find|column|schema cache).{0,120}\b(?:brand|model|sku|condition|warranty_text|authenticity_note|specs|compatible_models)\b|(?:brand|model|sku|condition|warranty_text|authenticity_note|specs|compatible_models).{0,120}\b(?:column|schema cache|does not exist|not exist)\b/i.test(saveMsg);
+          if (!gadgetEditor || !missingGadgetColumn) throw saveErr;
+          var retryRow = Object.assign({}, row);
+          window.AnaxxProductGadget.fields.forEach(function (field) { delete retryRow[field]; });
+          await saveRow("store_products", retryRow);
+          gadgetMigrationWarning = " Gadget attributes were not saved because their database columns are missing. Apply supabase/migrations/20270102180000_gadget_product_attributes.sql, then reopen this product to save them.";
+        }
         closeModal();
         await loadStores(); await renderStoreDetail();
-        toast(p.id ? "Product saved." : "Product added.");
+        toast((p.id ? "Product saved." : "Product added.") + gadgetMigrationWarning);
       } catch (err) {
         stuckAlert("product-alert", "Could not save the product: " + (err.message || "unknown error"), false);
         btn.disabled = false; btn.textContent = "Save product";
