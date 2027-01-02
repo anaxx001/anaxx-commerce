@@ -3,7 +3,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]; }); };
   var token = (window.location.hash || "").replace(/^#/, "");
-  var state = { store:null, categories:[], submissions:[], db:null, editing:null, existingImages:[], newFiles:[], variantEditor:null, objectUrls:[] };
+  var state = { store:null, categories:[], submissions:[], db:null, editing:null, existingImages:[], newFiles:[], variantEditor:null, objectUrls:[], profile:null };
   var API = "";
   function showError(message) { var e=$("#catalogue-error");e.hidden=false;e.textContent=message;$("#catalogue-loading").hidden=true; }
   function formError(message) { var e=$("#catalogue-form-error");e.hidden=!message;e.textContent=message||""; }
@@ -69,8 +69,8 @@
   }
   async function load() {
     var data=await api("load");
-    state.store=data.store;state.categories=data.categories||[];state.submissions=data.submissions||[];
-    $("#catalogue-store-name").textContent=state.store.name;
+    state.store=data.store;state.categories=data.categories||[];state.submissions=data.submissions||[];state.profile=window.AnaxxCatalogueSchemas.resolve(data.template_id||window.AnaxxCatalogueSchemas.templateFromTheme(data.store&&data.store.theme));
+    $("#catalogue-store-name").textContent=state.store.name;\n    $("#catalogue-form-subtitle").textContent="Add the details customers need for "+state.profile.label.toLowerCase()+". The fields below are tailored to this store.";
     $("#catalogue-currency").textContent=state.store.currency;
     $("#product-currency").textContent=state.store.currency;
     $("#product-category").innerHTML='<option value="">Choose a category</option>'+state.categories.map(function(c){return '<option value="'+esc(c.name)+'">'+esc(c.name)+'</option>';}).join("");
@@ -93,7 +93,7 @@
       price:$("#product-price").value.trim(),
       price_was:$("#product-price-was").value.trim(),
       stock_status:$("#product-stock").value,
-      product_details:{size:$("#detail-size").value.trim(),shade:$("#detail-shade").value.trim(),ingredients:$("#detail-ingredients").value.trim(),usage:$("#detail-usage").value.trim()},
+      product_details:Object.assign({_template_id:state.profile.templateId},Array.prototype.reduce.call(document.querySelectorAll("[data-detail-key]"),function(out,el){var value=String(el.value||"").trim();if(value)out[el.getAttribute("data-detail-key")]=value;return out;},{})),
       variants:variants||[],
       client_response:$("#product-client-note").value.trim(),
       image_upload_ids:state.existingImages.map(function(x){return x.id;})
@@ -105,7 +105,7 @@
     try {
       payload=readForm();
       if(payload.product_name.length<2)throw new Error("Enter the product name.");
-      if(!payload.category)throw new Error("Choose a product category.");
+      if(!payload.category)throw new Error("Choose a product category.");\n      var missing=Array.prototype.slice.call(document.querySelectorAll("[data-detail-key][required]")).find(function(el){return !String(el.value||"").trim();});if(missing)throw new Error("Complete "+(missing.closest(".field").querySelector("label").textContent||"the required store-specific field")+".");
       if(payload.image_upload_ids.length+state.newFiles.length<1)throw new Error("Add at least one product photo.");
       if(payload.image_upload_ids.length+state.newFiles.length>6)throw new Error("A product can have up to six photos.");
       for(var i=0;i<state.newFiles.length;i++){
