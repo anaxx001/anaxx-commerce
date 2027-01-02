@@ -3379,6 +3379,7 @@
     updateStoreWhatsAppWarning(s, cache.storeProducts, true);
     renderStoreProducts();
     renderCategories();
+    if (window.AnaxxCatalogueAdmin) await window.AnaxxCatalogueAdmin.render(s, db, user);
   }
 
   function updateStoreWhatsAppWarning(s, products, productsLoaded) {
