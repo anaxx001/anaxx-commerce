@@ -136,6 +136,11 @@ async function handle(body: any) {
     if (!ALLOWED.has(mime) || !Number.isFinite(size) || size < 1 || size > MAX_BYTES) {
       throw new Error("Use a JPG, PNG, WebP or GIF image no larger than 5 MB.");
     }
+    const { count: uploadsToday } = await db.from("client_catalogue_uploads")
+      .select("id", { count: "exact", head: true })
+      .eq("access_id", access.id)
+      .gte("created_at", new Date(Date.now() - 86400000).toISOString());
+    if ((uploadsToday || 0) >= 240) throw new Error("The daily photo upload limit has been reached. Contact Anaxx if you need help.");
     const ext = ({ "image/jpeg":"jpg", "image/png":"png", "image/webp":"webp", "image/gif":"gif" } as Record<string,string>)[mime];
     const path = access.store_id + "/" + access.id + "/" + crypto.randomUUID() + "." + ext;
     const { data: signed, error } = await db.storage.from(BUCKET).createSignedUploadUrl(path, { upsert: false });
@@ -173,11 +178,13 @@ async function handle(body: any) {
 
     const editingId = isUuid(body.submission_id) ? body.submission_id : null;
     let existing = null;
+    let previousImageIds: string[] = [];
     if (editingId) {
-      const { data, error } = await db.from("client_catalogue_submissions").select("id,status")
+      const { data, error } = await db.from("client_catalogue_submissions").select("id,status,image_upload_ids")
         .eq("id", editingId).eq("access_id", access.id).maybeSingle();
       if (error || !data || data.status !== "needs_changes") throw new Error("Only products sent back for changes can be edited.");
       existing = data;
+      previousImageIds = data.image_upload_ids || [];
     }
     await verifyUploads(access, imageIds, editingId || undefined);
     const row = {
@@ -200,6 +207,17 @@ async function handle(body: any) {
       saved = data;
     }
     await db.from("client_catalogue_uploads").update({ submission_id: saved.id }).in("id", imageIds).eq("access_id", access.id);
+    if (existing) {
+      const removed = previousImageIds.filter(id => !imageIds.includes(id));
+      if (removed.length) {
+        const { data: oldUploads } = await db.from("client_catalogue_uploads")
+          .select("id,object_path").eq("access_id", access.id).in("id", removed);
+        if (oldUploads?.length) {
+          await db.storage.from(BUCKET).remove(oldUploads.map(x => x.object_path));
+          await db.from("client_catalogue_uploads").delete().in("id", oldUploads.map(x => x.id)).eq("access_id", access.id);
+        }
+      }
+    }
     return { id: saved.id, message: "Product sent to Anaxx for review." };
   }
 
