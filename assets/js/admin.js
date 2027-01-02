@@ -183,7 +183,15 @@
     var recError = null;
     if (rec.active) recError = await establishRecoverySession(rec);
 
-    var sessionRes = await db.auth.getSession();
+    var sessionRes;
+    try { sessionRes = await db.auth.getSession(); }
+    catch (sessionError) {
+      showLogin();
+      $("#login-alert").className = "alert alert-warn";
+      $("#login-alert").textContent = "Could not verify your sign-in session. Check the connection and reload the admin console.";
+      $("#login-alert").style.display = "";
+      return;
+    }
     if (sessionRes.error) {
       showLogin();
       $("#login-alert").className = "alert alert-warn";
