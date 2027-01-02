@@ -95,3 +95,177 @@ html[data-site-theme] .admin-shell .bnav-btn.active .bnav-txt{color:var(--bronze
 html[data-site-theme] .admin-shell tbody tr:hover td{background:color-mix(in srgb,var(--bronze-2) 14%,transparent)!important}
 html[data-site-theme] .admin-shell :focus-visible{outline-color:var(--bronze-2)!important}
 @media(max-width:1023px){html[data-site-theme] .admin-shell .bottom-nav{box-shadow:0 -8px 24px color-mix(in srgb,var(--charcoal) 12%,transparent)!important}}
+
+
+/* Admin contrast guard: keep control labels readable in every palette.
+   Use the theme's paired sidebar surface/ink tokens for primary actions; those
+   are intentionally chosen as a high-contrast pair in both light and dark
+   variants, unlike the general charcoal/ivory tokens which can converge in
+   dark mode. */
+html[data-site-theme] .admin-shell .btn-primary,
+html[data-site-theme] #login-screen .btn-primary{
+  background:var(--side-bg)!important;
+  border-color:var(--side-bg)!important;
+  color:var(--side-ink)!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+html[data-site-theme] .admin-shell .btn-primary:hover,
+html[data-site-theme] #login-screen .btn-primary:hover,
+html[data-site-theme] .admin-shell .btn-primary:focus-visible{
+  background:var(--side-bg)!important;
+  border-color:var(--bronze-2)!important;
+  color:var(--side-ink)!important;
+}
+html[data-site-theme] .admin-shell .btn-outline,
+html[data-site-theme] .admin-shell .btn-ghost,
+html[data-site-theme] #login-screen .btn-outline,
+html[data-site-theme] #login-screen .btn-ghost{
+  color:var(--ink)!important;
+  text-shadow:none!important;
+}
+html[data-site-theme] .admin-shell .btn-danger,
+html[data-site-theme] #login-screen .btn-danger{
+  color:#fff!important;
+  text-shadow:none!important;
+}
+html[data-site-theme] .admin-shell .btn[disabled],
+html[data-site-theme] .admin-shell .btn:disabled,
+html[data-site-theme] #login-screen .btn[disabled],
+html[data-site-theme] #login-screen .btn:disabled{
+  opacity:1!important;
+  background:var(--surface-2)!important;
+  border-color:var(--line-strong)!important;
+  color:var(--ink)!important;
+  box-shadow:none!important;
+  filter:saturate(.65);
+  cursor:not-allowed;
+}
+html[data-site-theme] .admin-shell .btn svg,
+html[data-site-theme] #login-screen .btn svg{color:currentColor!important;opacity:1!important}
+
+
+/* Full admin text-contrast pass.
+   Content surfaces always use the palette's readable foreground token;
+   secondary copy uses the dedicated muted token. Keep dark hero/sidebar
+   surfaces on their paired light foreground instead. */
+html[data-site-theme] .admin-shell .main .view :is(h1,h2,h3,h4,p,small,label,strong,td,th,li,summary,.hint,.empty,.stat-label,.stat-note),
+html[data-site-theme] #login-screen :is(h1,h2,h3,h4,p,small,label,strong){
+  color:var(--ink)!important;
+}
+html[data-site-theme] .admin-shell .main .view :is(.hint,.muted,.help-text,.field small),
+html[data-site-theme] #login-screen :is(.hint,.login-note,.login-foot){
+  color:var(--muted)!important;
+}
+html[data-site-theme] .admin-shell .main .view a:not(.btn){
+  color:var(--ink)!important;
+  text-decoration-color:var(--bronze-2);
+  overflow-wrap:anywhere;
+}
+html[data-site-theme] .admin-shell .main .view .btn{
+  color:var(--ink)!important;
+  text-shadow:none!important;
+}
+html[data-site-theme] .admin-shell .main .view .btn-primary,
+html[data-site-theme] #login-screen .btn-primary{
+  background:var(--side-bg)!important;
+  border-color:var(--side-bg)!important;
+  color:var(--side-ink)!important;
+}
+html[data-site-theme] .admin-shell .main .view .btn-danger,
+html[data-site-theme] #login-screen .btn-danger{color:#fff!important}
+html[data-site-theme] .admin-shell .main .view .dashboard-hero,
+html[data-site-theme] .admin-shell .main .view .dashboard-hero :is(h1,h2,h3,h4,p,small,strong,span,a){
+  color:var(--side-ink)!important;
+}
+html[data-site-theme] .admin-shell .main .view .dashboard-hero .btn-outline{
+  color:var(--side-ink)!important;
+}
+
+/* Navigation & Social: phone layout becomes stacked, readable link cards.
+   Desktop table layout remains unchanged. */
+@media(max-width:640px){
+  html[data-site-theme] .admin-shell #view-navigation>.toolbar{
+    display:flex;
+    align-items:stretch;
+    flex-direction:column;
+    gap:10px;
+    margin:18px 0 10px;
+  }
+  html[data-site-theme] .admin-shell #view-navigation>.toolbar .grow{
+    min-width:0;
+    width:100%;
+    flex:none;
+  }
+  html[data-site-theme] .admin-shell #view-navigation>.toolbar .btn{
+    width:100%;
+    min-height:46px;
+  }
+  html[data-site-theme] .admin-shell #view-navigation .panel-flush{
+    padding:8px;
+    overflow:hidden;
+    border-radius:16px;
+  }
+  html[data-site-theme] .admin-shell #view-navigation .panel-flush .table-wrap{
+    overflow:visible;
+    width:100%;
+  }
+  html[data-site-theme] .admin-shell #view-navigation .panel-flush table,
+  html[data-site-theme] .admin-shell #view-navigation .panel-flush tbody{
+    display:block;
+    width:100%;
+    min-width:0!important;
+  }
+  html[data-site-theme] .admin-shell #view-navigation .panel-flush thead{
+    position:absolute;
+    width:1px;height:1px;
+    padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0,0,0,0);white-space:nowrap;border:0;
+  }
+  html[data-site-theme] .admin-shell #view-navigation .panel-flush tbody tr{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+    width:100%;
+    padding:13px;
+    margin:0 0 9px;
+    border:1px solid var(--line);
+    border-radius:13px;
+    background:var(--surface-2);
+  }
+  html[data-site-theme] .admin-shell #view-navigation .panel-flush tbody tr:last-child{margin-bottom:0}
+  html[data-site-theme] .admin-shell #view-navigation .panel-flush tbody td{
+    display:block;
+    min-width:0;
+    padding:0;
+    border:0;
+    overflow-wrap:anywhere;
+    word-break:break-word;
+  }
+  html[data-site-theme] .admin-shell #view-navigation .panel-flush tbody td:nth-child(2){
+    font-size:.82rem;
+  }
+  html[data-site-theme] .admin-shell #view-navigation .panel-flush tbody td:nth-child(3){
+    padding-top:5px;
+  }
+  html[data-site-theme] .admin-shell #view-navigation .panel-flush .row-actions{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+    width:100%;
+  }
+  html[data-site-theme] .admin-shell #view-navigation .panel-flush .row-actions .btn{
+    width:100%;
+    min-width:0;
+    min-height:42px;
+    padding:7px 8px;
+    white-space:normal;
+    line-height:1.2;
+  }
+  html[data-site-theme] .admin-shell #view-navigation .panel-flush .table-fade{display:none}
+}
+@media(max-width:380px){
+  html[data-site-theme] .admin-shell #view-navigation .panel-flush .row-actions{
+    grid-template-columns:minmax(0,1fr);
+  }
+}
