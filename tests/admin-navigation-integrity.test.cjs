@@ -18,8 +18,8 @@ describe("admin navigation and page structure", () => {
   it("keeps the seven Settings pages separate and removes the obsolete combined route", () => {
     const settingsViews = [...html.matchAll(/<section\b[^>]*id="view-(settings-[^"]+)"/g)].map((match) => match[1]);
     assert.deepEqual(settingsViews.sort(), [
-      "settings-account", "settings-business", "settings-contact",
-      "settings-design", "settings-founder", "settings-offers", "settings-security"
+      "settings-business", "settings-contact",
+      "settings-design", "settings-founder", "settings-offers", "settings-seo", "settings-security"
     ].sort());
     assert.doesNotMatch(html, /id="view-settings"/);
     assert.doesNotMatch(html, /data-view="settings"/);
