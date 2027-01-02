@@ -6420,12 +6420,39 @@
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="pr-cancel">Cancel</button><button class="btn btn-primary">Save product</button></div></form>');
 
     $("#pr-cancel").addEventListener("click", closeModal);
-    var variantsEditor = window.AnaxxProductVariants.mount("pr-variants-editor", p.variants || [], gadgetStore ? { presets: window.AnaxxProductGadget.variationPresets } : undefined);
+    function selectedProductCategory() {
+      var control = $("#pr-cat");
+      var newCategory = $("#pr-cat-new");
+      if (!control) return "";
+      if (control.tagName === "SELECT" && control.value === "__new") return newCategory ? newCategory.value : "";
+      return control.value || "";
+    }
+    function mountProductVariants(initial) {
+      var config = gadgetStore
+        ? { presets: window.AnaxxProductGadget.presetsForCategory(selectedProductCategory()) }
+        : undefined;
+      return window.AnaxxProductVariants.mount("pr-variants-editor", initial || [], config);
+    }
+    var variantsEditor = mountProductVariants(p.variants || []);
     var gadgetEditor = gadgetStore ? window.AnaxxProductGadget.mount("pr-gadget-editor", p) : null;
     var gallery = wireGallery("prg", productImages(p), function (file) {
       return uploadImage(file, "stores/" + (store.slug || "store"));
     });
     wireCategorySelect("pr-cat");
+    if (gadgetStore) {
+      function refreshGadgetVariantSuggestions() {
+        var current = [];
+        try { current = variantsEditor ? (variantsEditor.get() || []) : []; }
+        catch (err) { toast("Resolve duplicate variation names before changing the product category."); return; }
+        variantsEditor = mountProductVariants(current);
+      }
+      var categoryControl = $("#pr-cat");
+      var newCategoryControl = $("#pr-cat-new");
+      if (categoryControl) {
+        categoryControl.addEventListener(categoryControl.tagName === "SELECT" ? "change" : "input", refreshGadgetVariantSuggestions);
+      }
+      if (newCategoryControl) newCategoryControl.addEventListener("input", refreshGadgetVariantSuggestions);
+    }
     $("#product-form").addEventListener("submit", async function (e) {
       e.preventDefault();
       var btn = $("#product-form").querySelector(".btn-primary");

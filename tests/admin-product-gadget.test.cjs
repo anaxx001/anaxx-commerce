@@ -6,6 +6,7 @@ const vm = require("node:vm");
 
 const root = join(__dirname, "..");
 const editorSource = readFileSync(join(root, "assets/js/product-gadget-editor.js"), "utf8");
+const variantsSource = readFileSync(join(root, "assets/js/product-variants-editor.js"), "utf8");
 const admin = readFileSync(join(root, "assets/js/admin.js"), "utf8");
 const adminPage = readFileSync(join(root, "admin/index.html"), "utf8");
 const migration = readFileSync(join(root, "supabase/migrations/20270102180000_gadget_product_attributes.sql"), "utf8");
@@ -16,6 +17,13 @@ function loadEditor() {
   vm.createContext(sandbox);
   vm.runInContext(editorSource, sandbox, { filename: "product-gadget-editor.js" });
   return sandbox.window.AnaxxProductGadget;
+}
+
+function loadVariants() {
+  const sandbox = { window: {}, document: { getElementById: () => null } };
+  vm.createContext(sandbox);
+  vm.runInContext(variantsSource, sandbox, { filename: "product-variants-editor.js" });
+  return sandbox.window.AnaxxProductVariants;
 }
 
 describe("Gadget product editor integration", () => {
@@ -39,22 +47,53 @@ describe("Gadget product editor integration", () => {
     assert.match(admin, /\(gadgetStore \? '<div id="pr-gadget-editor"><\/div>' : ''\)/);
     assert.match(admin, /var gadgetEditor = gadgetStore \? window\.AnaxxProductGadget\.mount\("pr-gadget-editor", p\) : null;/);
     assert.match(admin, /window\.AnaxxProductGadget\.fields\.forEach\(function \(field\) \{ row\[field\] = gadget\[field\]; \}\)/);
-    assert.match(admin, /window\.AnaxxProductVariants\.mount\("pr-variants-editor", p\.variants \|\| \[\], gadgetStore \? \{ presets: window\.AnaxxProductGadget\.variationPresets \} : undefined\)/);
+    assert.match(admin, /var variantsEditor = mountProductVariants\(p\.variants \|\| \[\]\)/);
+    assert.match(admin, /presetsForCategory\(selectedProductCategory\(\)\)/);
     assert.doesNotMatch(admin, /AnaxxProductGadget\.mount\("pr-gadget-editor", p\) : window\.AnaxxProductGadget\.mount/);
   });
 
-  it("uses Gadget-specific variation suggestions and exposes compatibility without wig presets", () => {
+  it("uses category-specific Gadget variation suggestions and never returns wig presets", () => {
     const gadget = loadEditor();
-    assert.ok(gadget.variationPresets);
-    for (const name of ["Storage", "Memory / RAM", "Colour", "Connectivity", "Plug type"]) {
-      assert.ok(gadget.variationPresets[name], name + " Gadget variation preset should exist");
-    }
-    for (const name of ["Length", "Texture", "Lace type", "Lace size", "Density", "Cap size"]) {
-      assert.equal(gadget.variationPresets[name], undefined, name + " wig preset must not appear for Gadget stores");
+    const phones = gadget.presetsForCategory("Phones");
+    assert.deepEqual(Object.keys(phones).sort(), ["Colour", "Connectivity", "Memory / RAM", "Storage"].sort());
+    const laptops = gadget.presetsForCategory("Laptops");
+    assert.ok(laptops["Screen size"]);
+    assert.ok(laptops["Memory / RAM"]);
+    const audio = gadget.presetsForCategory("Audio");
+    assert.ok(audio.Colour);
+    assert.ok(audio.Connectivity);
+    assert.equal(audio.Storage, undefined);
+    const headphones = gadget.presetsForCategory("Headphones");
+    assert.equal(headphones.Storage, undefined, "headphones must not be classified as phones");
+    assert.ok(headphones["Cable length"]);
+    const power = gadget.presetsForCategory("Power & accessories");
+    assert.ok(power["Plug type"]);
+    assert.ok(power["Cable length"]);
+    assert.deepEqual(Object.keys(gadget.presetsForCategory("")).length, 0);
+    assert.deepEqual(Object.keys(gadget.presetsForCategory("Unknown category")).length, 0);
+    for (const presets of [phones, laptops, audio, power]) {
+      for (const name of ["Length", "Texture", "Lace type", "Lace size", "Density", "Cap size"]) {
+        assert.equal(presets[name], undefined, name + " wig preset must not appear for Gadget stores");
+      }
     }
     assert.match(editorSource, /Compatibility \/ compatible models/);
     assert.match(editorSource, /compatible device or model names/);
-    assert.match(admin, /AnaxxProductVariants\.mount\("pr-variants-editor", p\.variants \|\| \[\], gadgetStore \? \{ presets: window\.AnaxxProductGadget\.variationPresets \} : undefined\)/);
+  });
+
+  it("does not fall back to wig presets when a template explicitly supplies an empty preset set", () => {
+    const variants = loadVariants();
+    const noSuggestions = variants.resolvePresets({ presets: {} });
+    assert.deepEqual(Object.keys(noSuggestions), []);
+    assert.ok(variants.resolvePresets(undefined).Length, "the legacy default remains available to existing Wig forms");
+    assert.ok(variants.resolvePresets({ presets: { Storage: ["128 GB"] } }).Storage);
+  });
+
+  it("refreshes Gadget variation suggestions when the product category changes without discarding existing variants", () => {
+    assert.match(admin, /presets: window\.AnaxxProductGadget\.presetsForCategory\(selectedProductCategory\(\)\)/);
+    assert.match(admin, /function refreshGadgetVariantSuggestions\(\)/);
+    assert.match(admin, /categoryControl\.addEventListener\(categoryControl\.tagName === "SELECT" \? "change" : "input", refreshGadgetVariantSuggestions\)/);
+    assert.match(admin, /newCategoryControl\.addEventListener\("input", refreshGadgetVariantSuggestions\)/);
+    assert.match(admin, /variantsEditor = mountProductVariants\(current\)/);
   });
 
   it("offers Gadget as a Growth-locked template without changing new-store filtering", () => {
