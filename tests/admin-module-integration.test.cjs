@@ -10,6 +10,7 @@ const businessPartners = readFileSync(join(root, "assets/js/business-partners-ad
 const adminPage = readFileSync(join(root, "admin/index.html"), "utf8");
 const admin = readFileSync(join(root, "assets/js/admin.js"), "utf8");
 const adminCss = readFileSync(join(root, "assets/css/admin.css"), "utf8");
+const brandCss = readFileSync(join(root, "assets/css/brand-system.css"), "utf8");
 
 describe("admin module integration after Settings page split", () => {
   it("mounts international prices and global discounts in Offers & Pricing", () => {
@@ -44,6 +45,12 @@ describe("admin module integration after Settings page split", () => {
   it("uses the dedicated Account & Security page after password recovery", () => {
     assert.match(admin, /currentView === "settings-security"/);
     assert.doesNotMatch(admin, /currentView === "settings"/);
+  });
+
+  it("preserves the Forest & Cream dark theme on the admin shell", () => {
+    assert.match(brandCss, /\.admin-shell\{[\s\S]*?var\(--ivory\)!important/);
+    assert.match(brandCss, /html\[data-theme="dark"\] \.admin-shell \.topbar/);
+    assert.match(brandCss, /html\[data-theme="dark"\] \.admin-shell \.panel/);
   });
 
   it("verifies international price and global discount writes before reporting success", () => {
