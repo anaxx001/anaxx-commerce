@@ -761,34 +761,40 @@ td img.thumb{display:inline-block}
 .modal-actions .btn,.modal-actions button{flex:0 0 auto}
 
 .toast{
-  position:fixed;left:50%;bottom:24px;z-index:120;
-  display:flex;align-items:center;gap:11px;
-  width:max-content;max-width:min(520px,calc(100vw - 28px));
-  min-height:52px;padding:11px 19px 11px 14px;
-  border:1px solid rgba(201,169,106,.42);
-  border-radius:16px;
-  background:linear-gradient(145deg,#29261f,#171612);
-  color:#F8F1E2;
-  font-size:.86rem;font-weight:650;line-height:1.4;
-  text-align:left;overflow-wrap:anywhere;
-  box-shadow:0 16px 42px rgba(18,15,10,.28),inset 0 1px 0 rgba(255,255,255,.08);
-  opacity:0;pointer-events:none;
-  transform:translate(-50%,14px) scale(.985);
-  transition:opacity .22s ease,transform .28s var(--ease);
+  position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:120;
+  display:flex;align-items:center;gap:12px;
+  width:max-content;max-width:min(540px,calc(100vw - 32px));
+  min-height:56px;padding:10px 20px 10px 12px;
+  border:1px solid rgba(201,169,106,.34);
+  border-radius:999px;
+  background:rgba(31,29,24,.96);
+  color:#F8F3E9;
+  font-family:var(--sans);font-size:.875rem;font-weight:600;line-height:1.45;
+  letter-spacing:.005em;text-align:left;overflow-wrap:anywhere;
+  box-shadow:0 18px 48px rgba(18,15,10,.28),inset 0 1px 0 rgba(255,255,255,.09);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translate(-50%,14px) scale(.97);
+  transition:opacity .22s ease,transform .28s var(--ease),visibility .22s ease;
 }
-.toast::before{
-  content:"";display:block;flex:0 0 8px;width:8px;height:8px;
-  border-radius:50%;background:var(--bronze-2);
-  box-shadow:0 0 0 4px rgba(201,169,106,.13),0 0 12px rgba(201,169,106,.28);
+.toast-mark{
+  display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;
+  border-radius:50%;background:rgba(201,169,106,.16);
+  color:#E0BD83;border:1px solid rgba(201,169,106,.28);
 }
-.toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.toast-mark svg{display:block;width:17px;height:17px}
+.toast-message{display:block;min-width:0;max-width:450px}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0) scale(1)}
 html[data-theme="dark"] .toast{
-  background:linear-gradient(145deg,#F5EFE0,#E9DFC9);
-  border-color:rgba(166,124,68,.42);color:#211F1A;
-  box-shadow:0 16px 42px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.8);
+  background:rgba(247,242,231,.97);border-color:rgba(166,124,68,.3);
+  color:#25221C;box-shadow:0 18px 48px rgba(0,0,0,.42),inset 0 1px 0 #fff;
 }
-html[data-theme="dark"] .toast::before{
-  background:#98703A;box-shadow:0 0 0 4px rgba(152,112,58,.14);
+html[data-theme="dark"] .toast-mark{
+  background:rgba(152,112,58,.13);border-color:rgba(152,112,58,.25);color:#805B2E;
+}
+@media(max-width:480px){
+  .toast{bottom:calc(18px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 28px);min-height:54px;padding:9px 16px 9px 10px;gap:10px;font-size:.83rem}
+  .toast-mark{flex-basis:32px;width:32px;height:32px}
 }
 
 /* ============================================================
