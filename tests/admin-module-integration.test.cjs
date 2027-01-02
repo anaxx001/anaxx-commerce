@@ -23,7 +23,7 @@ describe("admin module integration after Settings page split", () => {
   it("keeps table headers and columns usable on narrow screens", () => {
     assert.match(adminCss, /\.admin-shell \.main thead\{display:table-header-group\}/);
     assert.match(adminCss, /\.admin-shell \.main tbody\{display:table-row-group\}/);
-    assert.match(adminCss, /\.admin-shell \.main table\{display:table;width:100%;min-width:600px\}/);
+    assert.match(adminCss, /\.admin-shell \.main table\{display:table;width:100%\}/);
     assert.doesNotMatch(adminCss, /\.admin-shell \.main thead\{display:none\}/);
   });
 
