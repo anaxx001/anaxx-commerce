@@ -65,6 +65,13 @@ describe("template-aware catalogue workspace", () => {
     assert.match(edge, /details\._template_id/);
   });
 
+  it("switches detail profiles when a client selects a different product category", () => {
+    assert.match(schema, /function resolve\(templateId,categoryName\)/);
+    assert.match(schema, /lip\|gloss\|balm/);
+    assert.match(client, /product-category.*addEventListener\("change"/);
+    assert.match(admin, /profiles\.push\(next\)/);
+  });
+
   it("shows the detected template and store categories in the Store Management workspace", () => {
     assert.match(adminPage, /Product catalogue workspace/);
     assert.match(admin, /catalogue-admin-profile/);
