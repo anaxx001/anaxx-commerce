@@ -43,6 +43,20 @@ describe("Gadget product editor integration", () => {
     assert.doesNotMatch(admin, /AnaxxProductGadget\.mount\("pr-gadget-editor", p\) : window\.AnaxxProductGadget\.mount/);
   });
 
+  it("uses Gadget-specific variation suggestions and exposes compatibility without wig presets", () => {
+    const gadget = loadEditor();
+    assert.ok(gadget.variationPresets);
+    for (const name of ["Storage", "Memory / RAM", "Colour", "Connectivity", "Plug type"]) {
+      assert.ok(gadget.variationPresets[name], name + " Gadget variation preset should exist");
+    }
+    for (const name of ["Length", "Texture", "Lace type", "Lace size", "Density", "Cap size"]) {
+      assert.equal(gadget.variationPresets[name], undefined, name + " wig preset must not appear for Gadget stores");
+    }
+    assert.match(editorSource, /Compatibility \/ compatible models/);
+    assert.match(editorSource, /compatible device or model names/);
+    assert.match(admin, /AnaxxProductVariants\.mount\("pr-variants-editor", p\.variants \|\| \[\], gadgetStore \? \{ presets: window\.AnaxxProductGadget\.variationPresets \} : undefined\)/);
+  });
+
   it("offers Gadget as a Growth-locked template without changing new-store filtering", () => {
     assert.match(admin, /\{ id: "gadget-growth", label: "Gadget Commerce", tagline:/);
     assert.match(admin, /marker: "gadget-growth", markers: \["gadget-growth", "gadgetgrowth", "gadget"\]/);
